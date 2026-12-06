@@ -1,0 +1,269 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { lista, mensajeDe } from '../../../core/models/api.models';
+import { MenuService } from '../../../core/services/menu.service';
+import { PermisosService } from '../../../core/services/permisos.service';
+import { SesionService } from '../../../core/services/sesion.service';
+import { Mensaje } from '../../../shared/components/mensaje/mensaje';
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { BotonAccion } from '../../../shared/components/boton-accion/boton-accion';
+import { InsigniaEstado } from '../../../shared/components/insignia-estado/insignia-estado';
+import { INDICADORES_ROL, DashboardService, normalizarAlertas, textoAlertas } from './dashboard.service';
+
+interface Tarjeta {
+  titulo: string;
+  valor: string | number;
+  ruta: string;
+  params?: Record<string, string>;
+  fragmento?: string;
+}
+
+interface PedidoReciente {
+  id: string | number;
+  usuario?: { login?: string };
+  userId?: string;
+  createdAt?: string;
+  estado?: string;
+  estadoNombre?: string;
+  total?: number | string;
+}
+
+/** `/admin`: indicadores del rol, resumen, alertas de inventario, pedidos recientes y accesos rápidos. */
+@Component({
+  selector: 'app-dashboard',
+  imports: [RouterLink, DatePipe, CurrencyPipe, PageHeader, Mensaje, BotonAccion, InsigniaEstado],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .indicador { text-decoration: none; color: inherit; }
+    .valor { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+  `,
+  template: `
+    <app-page-header titulo="Dashboard" />
+    <app-mensaje tipo="error" [texto]="error()" />
+
+    @if (accesos().length) {
+      <section class="mb-4" aria-labelledby="titulo-rapidos">
+        <h2 id="titulo-rapidos" class="h5">Accesos rápidos</h2>
+        <div class="d-flex flex-wrap gap-2">
+          @for (a of accesos(); track a.texto) {
+            <a class="btn btn-outline-primary" [routerLink]="a.enlace.ruta" [queryParams]="a.enlace.params" [fragment]="a.enlace.fragmento">
+              <i class="bi" [class]="'bi-' + a.icono" aria-hidden="true"></i> {{ a.texto }}
+            </a>
+          }
+        </div>
+      </section>
+    }
+
+    @if (indicadoresRol().length || cargandoRol()) {
+      <section class="mb-4" aria-labelledby="titulo-mi-rol" [attr.aria-busy]="cargandoRol()">
+        <h2 id="titulo-mi-rol" class="h5">Indicadores de tu rol</h2>
+        <div class="row g-3">
+          @for (t of indicadoresRol(); track t.titulo) {
+            <div class="col-6 col-lg-3">
+              <div class="card h-100"><div class="card-body">
+                <p class="small text-body-secondary mb-1">{{ t.titulo }}</p>
+                <p class="valor mb-1">{{ t.valor }}</p>
+                <a class="small" [routerLink]="t.ruta" [queryParams]="t.params" [fragment]="t.fragmento">Ver detalle<span class="visually-hidden">: {{ t.titulo }}</span></a>
+              </div></div>
+            </div>
+          } @empty {
+            <div class="col-12"><span class="pf-skeleton"></span></div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (puedeMarcar()) {
+      <section class="mb-4" aria-labelledby="titulo-asistencia">
+        <div class="card"><div class="card-body">
+          <h2 id="titulo-asistencia" class="h5">Mi asistencia</h2>
+          <div class="d-flex flex-wrap gap-2">
+            <app-boton-accion [cargando]="marcando() === 'entrada'" [deshabilitado]="marcando() !== ''" icono="box-arrow-in-right" (pulsado)="marcar('entrada')">Marcar entrada</app-boton-accion>
+            <app-boton-accion tipo="secundario" [cargando]="marcando() === 'salida'" [deshabilitado]="marcando() !== ''" icono="box-arrow-right" (pulsado)="marcar('salida')">Marcar salida</app-boton-accion>
+          </div>
+          <app-mensaje [tipo]="resultadoAsistencia().tipo" [texto]="resultadoAsistencia().texto" />
+        </div></div>
+      </section>
+    }
+
+    @if (puedeResumen()) {
+      <section class="mb-4" aria-labelledby="titulo-indicadores" [attr.aria-busy]="cargando()">
+        <h2 id="titulo-indicadores" class="h5">Resumen del gimnasio</h2>
+        <div class="row g-3">
+          @for (t of tarjetas(); track t.titulo) {
+            <div class="col-6 col-lg-4 col-xl-2">
+              <a class="card h-100 indicador" [routerLink]="t.ruta" [queryParams]="t.params">
+                <div class="card-body">
+                  <p class="small text-body-secondary mb-1">{{ t.titulo }}</p>
+                  <p class="valor mb-0">{{ cargando() ? '…' : t.valor }}</p>
+                </div>
+              </a>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="mb-4" aria-labelledby="titulo-alertas">
+        <div class="card"><div class="card-body">
+          <h2 id="titulo-alertas" class="h5">Alertas de inventario</h2>
+          <app-mensaje tipo="advertencia" [texto]="avisoAlertas()" />
+          <app-mensaje tipo="error" [texto]="errorAlertas()" />
+          <div class="row g-2">
+            <div class="col-6 col-lg-4"><a class="d-block p-2 rounded border" routerLink="/admin/inventario"><span class="small d-block">Lotes por caducar</span><strong class="h4 mb-0">{{ alertas().porCaducar }}</strong></a></div>
+            <div class="col-6 col-lg-4"><a class="d-block p-2 rounded border" routerLink="/admin/inventario"><span class="small d-block">Caducados con unidades</span><strong class="h4 mb-0">{{ alertas().caducados }}</strong></a></div>
+            <div class="col-6 col-lg-4"><a class="d-block p-2 rounded border" routerLink="/admin/inventario"><span class="small d-block">Sin stock o stock mínimo</span><strong class="h4 mb-0">{{ alertas().sinStock }}</strong></a></div>
+          </div>
+        </div></div>
+      </section>
+
+      @if (puedePedidos()) {
+        <section class="mb-4" aria-labelledby="titulo-recientes">
+          <div class="card"><div class="card-body">
+            <h2 id="titulo-recientes" class="h5">Pedidos recientes</h2>
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <caption class="visually-hidden">Pedidos recientes</caption>
+                <thead><tr><th scope="col">Pedido</th><th scope="col">Cliente</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col" class="text-end">Total</th></tr></thead>
+                <tbody>
+                  @for (p of pedidos(); track p.id) {
+                    <tr>
+                      <th scope="row">{{ p.id }}</th>
+                      <td>{{ p.usuario?.login || p.userId || '' }}</td>
+                      <td>{{ p.createdAt | date: 'dd/MM/yyyy' }}</td>
+                      <td><app-insignia-estado tipo="pedido" [codigo]="p.estado" [extras]="{ texto: p.estadoNombre }" /></td>
+                      <td class="text-end">{{ p.total | currency: 'USD' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="5" class="text-center text-body-secondary">No hay pedidos recientes.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <a class="btn btn-outline-primary btn-sm" routerLink="/admin/pedidos">Ir a pedidos</a>
+          </div></div>
+        </section>
+      }
+    }
+
+    <section aria-labelledby="titulo-accesos">
+      <div class="card"><div class="card-body">
+        <h2 id="titulo-accesos" class="h5">Todas tus pantallas</h2>
+        <div class="row g-3">
+          @for (g of grupos(); track g.grupo) {
+            <div class="col-12 col-md-6 col-xl-4">
+              <h3 class="h6">{{ g.grupo }}</h3>
+              <ul class="list-unstyled mb-0">
+                @for (e of g.entradas; track e.texto) {
+                  <li><a class="d-inline-block py-1" [routerLink]="menu.enlace(e).ruta" [queryParams]="menu.enlace(e).params" [fragment]="e.fragmento">{{ e.texto }}</a></li>
+                }
+              </ul>
+            </div>
+          } @empty {
+            <p class="mb-0 text-body-secondary">Todavía no tienes pantallas asignadas.</p>
+          }
+        </div>
+      </div></div>
+    </section>
+  `,
+})
+export class Dashboard implements OnInit {
+  protected readonly menu = inject(MenuService);
+  private readonly permisos = inject(PermisosService);
+  private readonly sesion = inject(SesionService);
+  private readonly datos = inject(DashboardService);
+
+  protected readonly error = signal('');
+  protected readonly cargando = signal(false);
+  protected readonly cargandoRol = signal(false);
+  protected readonly indicadoresRol = signal<Tarjeta[]>([]);
+  protected readonly resumen = signal<Record<string, unknown>>({});
+  protected readonly alertas = signal(normalizarAlertas(null));
+  protected readonly avisoAlertas = signal('');
+  protected readonly errorAlertas = signal('');
+  protected readonly pedidos = signal<PedidoReciente[]>([]);
+  protected readonly marcando = signal<'' | 'entrada' | 'salida'>('');
+  protected readonly resultadoAsistencia = signal<{ tipo: 'exito' | 'error'; texto: string }>({ tipo: 'exito', texto: '' });
+
+  protected readonly accesos = computed(() => {
+    this.sesion.usuario();
+    return this.menu.accesosRapidos();
+  });
+  protected readonly grupos = computed(() => {
+    this.sesion.usuario();
+    return this.menu.visible();
+  });
+  protected readonly puedeResumen = computed(() => this.permisos.puede('resumen:ver'));
+  protected readonly puedePedidos = computed(() => this.permisos.puede('pedidos:leer'));
+  protected readonly puedeMarcar = computed(() => this.permisos.puede(['asistencia:marcar', 'asistencia:gestionar']));
+  protected readonly tarjetas = computed<Tarjeta[]>(() => {
+    const r = this.resumen();
+    const n = (...claves: string[]): number => Number(claves.map((c) => r[c]).find((v) => v !== undefined && v !== null) ?? 0);
+    const filas: Tarjeta[] = [
+      { titulo: 'Productos a la venta', valor: n('productosActivos', 'productos'), ruta: '/admin/productos' },
+      { titulo: 'Bajo stock mínimo', valor: this.alertas().sinStock || n('bajoStock'), ruta: '/admin/inventario' },
+      { titulo: 'Pedidos por atender', valor: n('pedidosPendientes', 'pedidos'), ruta: '/admin/pedidos', params: { estado: 'R' } },
+      { titulo: 'Clientes activos', valor: n('clientesActivos', 'clientes'), ruta: '/admin/clientes', params: { estado: 'A' } },
+      { titulo: 'Planes web por cobrar', valor: n('inscripcionesPendientes', 'inscripciones'), ruta: '/admin/inscripciones', params: { estado: 'P', canal: 'W' } },
+      { titulo: 'Mensajes sin responder', valor: n('mensajesPendientes'), ruta: '/admin/mensajes', params: { estado: 'P' } },
+    ];
+    return filas;
+  });
+
+  ngOnInit(): void {
+    void this.cargarIndicadoresRol();
+    // Sin `resumen:ver` (por ejemplo, sin permisos del servidor) no se consulta /admin/resumen.
+    if (this.puedeResumen()) void this.cargarResumen();
+  }
+
+  private async cargarIndicadoresRol(): Promise<void> {
+    const roles = this.sesion.codigosRol().filter((c) => INDICADORES_ROL[c]);
+    const definiciones = roles.flatMap((r) => INDICADORES_ROL[r]).filter((d) => this.permisos.puede(d.permiso));
+    if (!definiciones.length) return;
+    this.cargandoRol.set(true);
+    const tarjetas = await Promise.all(
+      definiciones.map(async (d): Promise<Tarjeta> => {
+        try {
+          return { titulo: d.titulo, valor: await this.datos.valorIndicador(d.clave), ruta: d.ruta, params: d.params, fragmento: d.fragmento };
+        } catch {
+          return { titulo: d.titulo, valor: 'Sin datos', ruta: d.ruta, params: d.params, fragmento: d.fragmento };
+        }
+      }),
+    );
+    this.indicadoresRol.set(tarjetas);
+    this.cargandoRol.set(false);
+  }
+
+  private async cargarResumen(): Promise<void> {
+    this.cargando.set(true);
+    try {
+      const [resumen, pedidos, alertas] = await Promise.all([
+        this.datos.resumen(),
+        this.puedePedidos() ? this.datos.pedidosRecientes() : Promise.resolve([]),
+        this.datos.alertas().catch((e: unknown) => ({ __error: e })),
+      ]);
+      const falla = (alertas as { __error?: unknown } | null)?.__error;
+      const normal = normalizarAlertas(falla ? null : alertas);
+      this.resumen.set(resumen);
+      this.alertas.set(normal);
+      this.avisoAlertas.set(textoAlertas(normal));
+      if (falla) this.errorAlertas.set(`No se pudieron cargar las alertas: ${mensajeDe(falla, 'intenta de nuevo más tarde')}`);
+      this.pedidos.set(lista<PedidoReciente>(pedidos as never));
+    } catch (error) {
+      this.error.set(mensajeDe(error, 'No se pudo cargar el dashboard.'));
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  protected async marcar(tipo: 'entrada' | 'salida'): Promise<void> {
+    this.marcando.set(tipo);
+    try {
+      this.resultadoAsistencia.set({ tipo: 'exito', texto: await this.datos.marcar(tipo) });
+    } catch (error) {
+      this.resultadoAsistencia.set({ tipo: 'error', texto: mensajeDe(error, 'No se pudo registrar la asistencia.') });
+    } finally {
+      this.marcando.set('');
+    }
+  }
+}

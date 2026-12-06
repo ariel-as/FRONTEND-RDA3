@@ -46,7 +46,7 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
             <ul class="list-unstyled mb-0">
               @for (e of g.entradas; track e.texto) {
                 <li>
-                  <a class="enlace" [routerLink]="e.ruta" [fragment]="e.fragmento" routerLinkActive="active" ariaCurrentWhenActive="page">
+                  <a class="enlace" [routerLink]="menu.enlace(e).ruta" [queryParams]="menu.enlace(e).params" [fragment]="e.fragmento" routerLinkActive="active" ariaCurrentWhenActive="page">
                     <i class="bi" [class]="'bi-' + e.icono" aria-hidden="true"></i> {{ e.texto }}
                   </a>
                 </li>
