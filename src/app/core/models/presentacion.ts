@@ -63,3 +63,10 @@ export const etiquetaIva = (porcentaje: unknown): string => (Number(porcentaje ?
 export const formatearPrecio = (valor: unknown): string => `$${Number(valor || 0).toFixed(2)}`;
 /** Solo imágenes https de productos (imagenUrl); si no, se usa la imagen fija. */
 export const urlImagenValida = (url: unknown): string | null => (typeof url === 'string' && /^https:\/\/\S+$/i.test(url.trim()) ? url.trim() : null);
+
+/** Fecha corta en UTC (las fechas de inscripción y rutina vienen sin hora). */
+export function fechaCorta(valor: unknown): string {
+  if (!valor) return '-';
+  const f = new Date(String(valor));
+  return Number.isNaN(f.getTime()) ? String(valor) : f.toLocaleDateString('es-EC', { timeZone: 'UTC' });
+}
