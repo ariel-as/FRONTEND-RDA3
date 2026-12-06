@@ -41,6 +41,7 @@ const SECCIONES_ADMIN: [string, string][] = [
 const REALES: Record<string, () => Promise<unknown>> = {
   caja: () => import('./features/admin/caja/caja').then((m) => m.Caja),
   ventas: () => import('./features/admin/ventas/ventas').then((m) => m.Ventas),
+  inscripciones: () => import('./features/admin/inscripciones/inscripciones').then((m) => m.Inscripciones),
   productos: () => import('./features/admin/productos/productos').then((m) => m.Productos),
   tablas: () => import('./features/admin/tablas/tablas').then((m) => m.Tablas),
 };

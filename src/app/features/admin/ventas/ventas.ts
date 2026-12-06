@@ -18,6 +18,7 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
 import { DetalleDialogoService } from '../../../shared/detalle-dialogo/detalle-dialogo.service';
 import { fechaLocal } from '../../../shared/etiquetas';
+import { opcionesDeClientes } from '../../../shared/opciones-clientes';
 import { FacturaDialogoService } from '../../../shared/factura/factura-dialogo.service';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { hoyGimnasio } from '../caja/caja.logic';
@@ -284,10 +285,7 @@ export class Ventas implements OnInit, OnDestroy {
   private async cargarClientes(buscar: string): Promise<void> {
     try {
       const r = await firstValueFrom(this.clientes.listar({ limit: 20, ...(buscar ? { buscar } : {}) }));
-      const opciones = lista<Fila>(r as never).map((c) => {
-        const cedula = String(c['cedula'] ?? c['id']);
-        return { valor: cedula, texto: `${c['nombre'] ?? ''} ${c['apellido'] ?? ''}`.trim() || cedula, detalle: cedula };
-      });
+      const opciones = opcionesDeClientes(r);
       this.opcionesClientes.set([{ valor: CONSUMIDOR_FINAL, texto: 'CONSUMIDOR FINAL', detalle: CONSUMIDOR_FINAL }, ...opciones.filter((o) => o.valor !== CONSUMIDOR_FINAL)]);
     } catch (e) {
       this.mensajes.advertencia(`No se pudo buscar clientes: ${mensajeDe(e, 'intenta de nuevo')}.`);
