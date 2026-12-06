@@ -1,0 +1,298 @@
+import { NgTemplateOutlet, ViewportScroller } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Registro } from '../../../core/models/dominio.models';
+import { CatalogoService, ResultadoCatalogo } from '../../../core/services/catalogo.service';
+import { CarritoService } from '../../../core/services/carrito.service';
+import { IdentidadService } from '../../../core/services/identidad.service';
+import { MensajesService } from '../../../core/services/mensajes.service';
+import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vacio';
+import { TarjetaClase } from '../tarjetas/tarjeta-clase';
+import { TarjetaEntrenador } from '../tarjetas/tarjeta-entrenador';
+import { TarjetaPlan } from '../tarjetas/tarjeta-plan';
+import { TarjetaProducto } from '../tarjetas/tarjeta-producto';
+import { TarjetaServicio } from '../tarjetas/tarjeta-servicio';
+import { Contacto } from './contacto';
+
+const DETALLE_NIVEL: Record<string, string> = {
+  PRI: 'Técnica básica, adaptación y rutinas de cuerpo completo para empezar con seguridad.',
+  INT: 'Rutinas divididas por grupos musculares y más volumen para seguir progresando.',
+  AVA: 'Planificación exigente de fuerza e hipertrofia con seguimiento del entrenador.',
+};
+const ORDEN_NIVEL: Record<string, number> = { PRI: 1, INT: 2, AVA: 3 };
+const NUMEROS: Record<string, number> = { uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12 };
+
+/** Ordena a los entrenadores por el número de su nombre ("Entrenador uno") y luego por registro. */
+function numeroDelNombre(e: Registro): number | null {
+  const m = String(e['nombre'] ?? '').toLocaleLowerCase('es').match(/\b(?:uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|\d+)\b/);
+  if (!m) return null;
+  return /^\d+$/.test(m[0]) ? Number(m[0]) : (NUMEROS[m[0]] ?? null);
+}
+export function compararEntrenadores(a: Registro, b: Registro): number {
+  const na = numeroDelNombre(a);
+  const nb = numeroDelNombre(b);
+  if (na !== null && nb !== null && na !== nb) return na - nb;
+  if (na !== null && nb === null) return -1;
+  if (na === null && nb !== null) return 1;
+  const fecha = (e: Registro): number => {
+    const t = new Date(String(e['createdAt'] ?? e['fechaRegistro'] ?? e['fechaAlta'] ?? e['fechaIngreso'] ?? e.id)).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  };
+  return fecha(a) - fecha(b) || String(a.id).localeCompare(String(b.id), 'es');
+}
+
+/** Inicio público: hero, planes, tienda, clases, entrenadores, rutinas, nutrición y contacto (mismas anclas que index.html). */
+@Component({
+  selector: 'app-inicio',
+  imports: [NgTemplateOutlet, RouterLink, TarjetaProducto, TarjetaPlan, TarjetaClase, TarjetaEntrenador, TarjetaServicio, EstadoVacio, Contacto],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    section { scroll-margin-top: 1rem; }
+    .hero { background: var(--color-superficie); border: 1px solid var(--color-borde-suave); border-radius: .5rem; }
+  `,
+  template: `
+    <section id="inicio" class="hero text-center px-3 py-5 mb-5" aria-labelledby="titulo-hero">
+      <h1 id="titulo-hero" class="display-4 fw-bold text-uppercase">Entrena. Supera. Evoluciona.</h1>
+      <p class="lead mx-auto mt-3" style="max-width: 40rem">Un gimnasio de dos pisos con tres entrenadores y rutinas creadas según tu nivel. La constancia empieza hoy.</p>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <a routerLink="/" fragment="planes" class="btn btn-primary btn-lg">Ver planes</a>
+        <a routerLink="/" fragment="tienda" class="btn btn-outline-secondary btn-lg">Ver tienda</a>
+      </div>
+      <p class="small text-body-secondary mt-4 mb-0">{{ identidad.datos().direccion }}</p>
+      <p id="mensaje-dinamico" class="small fw-semibold mt-2 mb-0" role="status" aria-live="polite">{{ mensajeCatalogo() }}</p>
+    </section>
+
+    <section id="planes" class="mb-5" aria-labelledby="titulo-planes" [attr.aria-busy]="cargando()">
+      <h2 id="titulo-planes" class="h2 text-uppercase">Planes</h2>
+      <p class="text-body-secondary">Tres planes mensuales. Todos incluyen acceso a los 2 pisos, pesas, cardio, boxeo, bailoterapia y rutina según nivel. Puedes agregar el plan al carrito sin iniciar sesión.</p>
+      @if (cargando()) {
+        <p class="placeholder-glow" role="status"><span class="placeholder col-12 py-5"></span><span class="visually-hidden">Cargando planes…</span></p>
+      } @else if (planes().origen === 'error') {
+        <ng-container [ngTemplateOutlet]="falla" [ngTemplateOutletContext]="{ mensaje: planes().mensaje }" />
+      } @else if (!planes().datos.length) {
+        <app-estado-vacio titulo="No hay planes disponibles por ahora." mensaje="Consulta los precios vigentes en recepción." icono="card-list" />
+      } @else {
+        <div class="row g-4">
+          @for (p of planes().datos; track p.id) {
+            <div class="col-12 col-md-6 col-lg-4"><app-tarjeta-plan [plan]="p" (elegir)="elegirPlan($event)" /></div>
+          }
+        </div>
+      }
+      <p class="mt-3 text-body-secondary">Planes individuales y para 2 o 3 personas: consulta los precios vigentes en recepción.</p>
+      <h3 id="titulo-como-contratar" class="h4 text-uppercase mt-5">Cómo elegir tu plan</h3>
+      <ol class="row g-3 list-unstyled mt-1">
+        @for (paso of pasos; track paso[0]) {
+          <li class="col-12 col-md-6 col-lg-3"><div class="card h-100 card-body"><p class="fw-bold mb-1">{{ paso[0] }}</p><p class="small mb-0">{{ paso[1] }}</p></div></li>
+        }
+      </ol>
+      <p class="small text-body-secondary">Horarios de atención: lunes a viernes de 06:00 a 21:00, sábado de 09:00 a 12:00, domingo cerrado.</p>
+    </section>
+
+    <section id="tienda" class="mb-5" aria-labelledby="titulo-tienda" [attr.aria-busy]="cargando()">
+      <h2 id="titulo-tienda" class="h2 text-uppercase">Tienda</h2>
+      <p class="text-body-secondary">Suplementos, alimentación y ropa deportiva. Agrega al carrito sin iniciar sesión.</p>
+      @if (productos().origen === 'indexeddb') {
+        <p class="alert alert-info" role="status"><i class="bi bi-info-circle-fill" aria-hidden="true"></i> {{ productos().mensaje }}</p>
+      }
+      @if (cargando()) {
+        <p class="placeholder-glow" role="status"><span class="placeholder col-12 py-5"></span><span class="visually-hidden">Cargando productos…</span></p>
+      } @else if (productos().origen === 'error') {
+        <ng-container [ngTemplateOutlet]="falla" [ngTemplateOutletContext]="{ mensaje: productos().mensaje }" />
+      } @else if (!productos().datos.length) {
+        <app-estado-vacio titulo="No hay productos disponibles por ahora." mensaje="Vuelve pronto: estamos reponiendo la tienda." icono="bag" />
+      } @else {
+        @for (g of categorias(); track g[0]) {
+          <section class="mb-4" [attr.aria-labelledby]="'categoria-' + $index">
+            <h3 class="h4" [id]="'categoria-' + $index">{{ g[0] }}</h3>
+            <div class="row g-4">
+              @for (p of g[1]; track p.id) {
+                <div class="col-12 col-md-6 col-lg-3"><app-tarjeta-producto [producto]="p" (agregar)="agregarProducto($event)" /></div>
+              }
+            </div>
+          </section>
+        }
+      }
+    </section>
+
+    <section id="clases" class="mb-5" aria-labelledby="titulo-clases">
+      <h2 id="titulo-clases" class="h2 text-uppercase">Clases</h2>
+      <p class="text-body-secondary">Cada clase se realiza con un entrenador. Consulta el día, la hora y el lugar antes de venir.</p>
+      @if (!cargando() && !clases().datos.length) {
+        <app-estado-vacio titulo="No hay clases disponibles por ahora." icono="calendar-x" />
+      } @else {
+        <div class="row g-4">
+          @for (c of clases().datos; track c.id) {
+            <div class="col-12 col-lg-6"><app-tarjeta-clase [clase]="c" [entrenador]="entrenadorDe(c)" /></div>
+          }
+        </div>
+      }
+      <h3 id="titulo-entrenadores" class="h4 text-uppercase mt-5">Entrenadores</h3>
+      <p class="text-body-secondary">Consulta con un entrenador para recibir una rutina según tu nivel.</p>
+      @if (!cargando() && !entrenadores().length) {
+        <app-estado-vacio titulo="No hay entrenadores disponibles por ahora." icono="people" />
+      } @else {
+        <div class="row g-4">
+          @for (e of entrenadores(); track e.id) {
+            <div class="col-12 col-md-6 col-lg-4"><app-tarjeta-entrenador [entrenador]="e" /></div>
+          }
+        </div>
+      }
+    </section>
+
+    <section id="rutinas" class="mb-5" aria-labelledby="titulo-rutinas">
+      <h2 id="titulo-rutinas" class="h2 text-uppercase">Rutinas</h2>
+      <p class="text-body-secondary">Tu rutina se define según el nivel con el que entrenas. Los entrenadores la ajustan en el gimnasio y se puede cambiar cuando mejore tu condición.</p>
+      <ul class="row g-3 list-unstyled">
+        @for (n of niveles(); track n.id) {
+          <li class="col-12 col-md-4"><div class="card h-100 card-body"><h3 class="h5">{{ n['descripcion'] || n.id }}</h3><p class="small mb-0">{{ detalleNivel(n) }}</p></div></li>
+        }
+      </ul>
+      <p class="text-body-secondary">
+        {{ textoPlanesRutina() }}
+        <a routerLink="/" fragment="planes">Ver planes</a>
+      </p>
+      @if (servicios().length) {
+        <h3 class="h4 text-uppercase mt-5">Servicios</h3>
+        <p class="text-body-secondary">Dos pisos, máquinas de pesas, cardio, clases dirigidas y asesoría nutricional.</p>
+        <div class="row g-4">
+          @for (s of servicios(); track $index) {
+            <div class="col-12 col-md-6 col-lg-4"><app-tarjeta-servicio [servicio]="s" /></div>
+          }
+        </div>
+      }
+    </section>
+
+    <section id="nutricion" class="mb-5" aria-labelledby="titulo-nutricion">
+      <h2 id="titulo-nutricion" class="h2 text-uppercase">Nutrición</h2>
+      <p>En Planeta Fitness la nutricionista realiza evaluación, análisis personalizado y asesoría nutricional. La asesoría nutricional tiene un precio diferente y se obtiene mediante cita.</p>
+      <ul>
+        <li>Evaluación nutricional.</li>
+        <li>Análisis personalizado.</li>
+        <li>Asesoría nutricional mediante cita.</li>
+      </ul>
+      <p class="alert alert-secondary">El precio de la asesoría nutricional se consulta en el gimnasio. No se muestra un precio fijo.</p>
+      <a routerLink="/cliente/nutricion" class="btn btn-outline-secondary">Solicitar información</a>
+    </section>
+
+    <section id="contacto" class="mb-5" aria-labelledby="titulo-contacto">
+      <h2 id="titulo-contacto" class="h2 text-uppercase">Contacto</h2>
+      <p class="text-body-secondary">Planeta Fitness es un gimnasio ubicado en la Avenida San Rio de Janeiro y Panamá, en Quito, con dos pisos de entrenamiento. Puedes registrarte para asistencia, solicitar un plan, consultar con los entrenadores y recibir una rutina de acuerdo con tu nivel.</p>
+      <div class="row g-4">
+        <div class="col-12 col-lg-6">
+          <h3 class="h5">{{ identidad.datos().nombre }}</h3>
+          <p class="mb-1">{{ identidad.datos().direccion }}</p>
+          <p class="mb-1"><a [attr.href]="'mailto:' + identidad.datos().correo">{{ identidad.datos().correo }}</a></p>
+          @if (identidad.datos().telefono) {
+            <p class="mb-1"><a [attr.href]="'tel:' + identidad.datos().telefono">{{ identidad.datos().telefono }}</a></p>
+          }
+          <h3 class="h5 mt-4">Horarios de atención</h3>
+          <ul class="list-unstyled">
+            @for (h of horarios(); track $index) {
+              <li><strong>{{ h.dia }}:</strong> {{ h.abierto === 'N' ? 'Cerrado' : (h.horaApertura || '').slice(0, 5) + ' a ' + (h.horaCierre || '').slice(0, 5) }}</li>
+            } @empty {
+              <li>Lunes a viernes de 06:00 a 21:00, sábado de 09:00 a 12:00, domingo cerrado.</li>
+            }
+          </ul>
+        </div>
+        <div class="col-12 col-lg-6"><app-contacto /></div>
+      </div>
+    </section>
+
+    <ng-template #falla let-mensaje="mensaje">
+      <div class="alert alert-danger" role="alert">
+        <p class="mb-2">{{ mensaje || 'No se pudo cargar el catálogo.' }}</p>
+        <button type="button" class="btn btn-outline-secondary" (click)="cargar()"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Reintentar carga</button>
+      </div>
+    </ng-template>
+  `,
+})
+export class Inicio implements OnInit {
+  protected readonly catalogo = inject(CatalogoService);
+  private readonly carrito = inject(CarritoService);
+  private readonly mensajes = inject(MensajesService);
+  protected readonly identidad = inject(IdentidadService);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly scroller = inject(ViewportScroller);
+
+  private static readonly VACIO: ResultadoCatalogo<Registro> = { datos: [], origen: 'api', mensaje: '' };
+  protected readonly cargando = signal(true);
+  protected readonly productos = signal(Inicio.VACIO);
+  protected readonly planes = signal(Inicio.VACIO);
+  protected readonly clases = signal(Inicio.VACIO);
+  private readonly entrenadoresCrudos = signal(Inicio.VACIO);
+  protected readonly niveles = signal<Registro[]>([]);
+  protected readonly servicios = signal<Registro[]>([]);
+  protected readonly horarios = computed(() => this.identidad.datos().horarios);
+
+  protected readonly entrenadores = computed(() => [...this.entrenadoresCrudos().datos].sort(compararEntrenadores));
+  protected readonly categorias = computed<[string, Registro[]][]>(() => {
+    const grupos = new Map<string, Registro[]>();
+    this.productos().datos.forEach((p) => {
+      const c = String(p['categoria'] ?? p['categoriaId'] ?? 'Productos');
+      grupos.set(c, [...(grupos.get(c) ?? []), p]);
+    });
+    return [...grupos.entries()];
+  });
+  protected readonly mensajeCatalogo = computed(() => {
+    const avisos = [this.productos(), this.planes(), this.clases(), this.entrenadoresCrudos()].filter((r) => r.origen !== 'api').map((r) => r.mensaje);
+    return [...new Set(avisos)].join(' ');
+  });
+  protected readonly textoPlanesRutina = computed(() => {
+    const con = this.planes().datos.filter((p) => p['incluyeRutina']).map((p) => String(p['nombre']));
+    return con.length ? `Incluyen rutina personalizada: ${con.join(', ')}.` : 'Consulta en recepción qué planes incluyen rutina personalizada.';
+  });
+
+  protected readonly pasos: [string, string][] = [
+    ['1. Elige tu plan', 'Pulsa “Elegir plan” y se agrega al carrito.'],
+    ['2. Agrega productos', 'Puedes sumar suplementos o ropa deportiva.'],
+    ['3. Inicia sesión', 'Se pide solo al finalizar la compra.'],
+    ['4. Retíralo en el gym', 'Confirmas el pedido y lo recoges aquí.'],
+  ];
+
+  ngOnInit(): void {
+    void this.cargar();
+  }
+
+  async cargar(): Promise<void> {
+    this.cargando.set(true);
+    const [productos, planes, clases, entrenadores, gimnasio, niveles] = await Promise.all([
+      this.catalogo.productos(), this.catalogo.planes(), this.catalogo.clases(), this.catalogo.entrenadores(),
+      this.catalogo.gimnasio(), this.catalogo.niveles().catch(() => [] as Registro[]),
+    ]);
+    this.productos.set(productos);
+    this.planes.set(planes);
+    this.clases.set(clases);
+    this.entrenadoresCrudos.set(entrenadores);
+    this.servicios.set((gimnasio['servicios'] as Registro[]) ?? []);
+    this.niveles.set([...niveles].sort((a, b) => (ORDEN_NIVEL[String(a.id)] ?? 9) - (ORDEN_NIVEL[String(b.id)] ?? 9)));
+    this.identidad.refrescarActualizacion();
+    this.cargando.set(false);
+    const errores = [productos, planes, clases, entrenadores].filter((r) => r.origen === 'error');
+    if (errores.length) this.mensajes.error([...new Set(errores.map((r) => r.mensaje))].join(' '));
+    // Las anclas apuntan a contenido que aparece al terminar la carga: se alinea el destino del hash después.
+    const fragmento = this.ruta.snapshot.fragment;
+    if (fragmento) setTimeout(() => this.scroller.scrollToAnchor(fragmento));
+  }
+
+  protected entrenadorDe(clase: Registro): Registro | null {
+    return this.entrenadoresCrudos().datos.find((e) => String(e.id) === String(clase['entrenadorId'])) ?? null;
+  }
+
+  protected detalleNivel(n: Registro): string {
+    return DETALLE_NIVEL[String(n.id)] ?? '';
+  }
+
+  protected agregarProducto(producto: Registro): void {
+    if (producto['disponible'] === false || Number(producto['stock'] ?? 0) <= 0) {
+      this.mensajes.error('Este producto no está disponible.');
+      return;
+    }
+    this.carrito.agregar({ ...producto, id: String(producto.id), tipo: 'producto' } as never, 1);
+    this.mensajes.exito(`${producto['nombre']} se agregó al carrito.`);
+  }
+
+  protected elegirPlan(plan: Registro): void {
+    this.carrito.agregar({ id: String(plan.id), nombre: String(plan['nombre']), precio: Number(plan['precioConIva'] ?? plan['precio'] ?? 0), porcentajeIva: plan['porcentajeIva'] as number, imagen: plan['imagen'] as string, tipo: 'plan', membresiaId: String(plan.id) }, 1);
+    this.mensajes.exito(Number(plan['personas']) > 1 ? `${plan['nombre']} se agregó al carrito. Tus acompañantes se registran en recepción.` : `${plan['nombre']} se agregó al carrito.`);
+  }
+}

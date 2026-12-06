@@ -102,7 +102,18 @@ export class CatalogoService {
   }
 
   /** Datos del gimnasio con sus servicios ya presentados; si falla devuelve `error: true`. */
-  async gimnasio(): Promise<Registro> {
+  gimnasio(): Promise<Registro> {
+    // Una sola llamada a /gimnasio por carga de la página (la reutilizan el pie y el inicio); si falla, se reintenta.
+    this.gimnasioPendiente ??= this.pedirGimnasio().then((g) => {
+      if (g['error']) this.gimnasioPendiente = null;
+      return g;
+    });
+    return this.gimnasioPendiente;
+  }
+
+  private gimnasioPendiente: Promise<Registro> | null = null;
+
+  private async pedirGimnasio(): Promise<Registro> {
     try {
       const data = await firstValueFrom(this.api.gimnasio());
       const servicios = ((data['servicios'] as Registro[]) || []).map((s) => ({

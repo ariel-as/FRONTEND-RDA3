@@ -76,6 +76,17 @@ export class StorageService {
     }
   }
 
+  /** Cookie simple (aviso de cookies): `SameSite=Lax`, ruta raíz. */
+  escribirCookie(nombre: string, valor: string, dias: number): void {
+    const vence = new Date(Date.now() + dias * 86400000).toUTCString();
+    document.cookie = `${encodeURIComponent(nombre)}=${encodeURIComponent(valor)}; expires=${vence}; path=/; SameSite=Lax`;
+  }
+  leerCookie(nombre: string): string | null {
+    const prefijo = `${encodeURIComponent(nombre)}=`;
+    const par = document.cookie.split('; ').find((c) => c.startsWith(prefijo));
+    return par ? decodeURIComponent(par.slice(prefijo.length)) : null;
+  }
+
   guardarTokenYUsuario(token: string | undefined, usuario: unknown): void {
     if (token) this.escribirSesion(CLAVES.sesionToken, token);
     if (usuario) this.escribirSesion(CLAVES.sesionUsuario, usuario);

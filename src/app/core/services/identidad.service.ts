@@ -1,6 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { CatalogoApi } from '../api/catalogo.api';
+import { CatalogoService } from './catalogo.service';
 import { CLAVES, StorageService } from './storage.service';
 
 export interface DatosGimnasio {
@@ -8,6 +7,14 @@ export interface DatosGimnasio {
   direccion: string;
   correo: string;
   telefono: string;
+  horarios: Horario[];
+}
+
+export interface Horario {
+  dia?: string;
+  abierto?: string;
+  horaApertura?: string;
+  horaCierre?: string;
 }
 
 const BASE: DatosGimnasio = {
@@ -15,26 +22,34 @@ const BASE: DatosGimnasio = {
   direccion: 'Avenida San Rio de Janeiro y Panamá, Quito, Ecuador',
   correo: 'planetafitness@gmail.com',
   telefono: '',
+  horarios: [],
 };
 const CLAVE_CACHE = 'pf_identidad';
 
 /** Datos del gimnasio (nombre, dirección, correo, teléfono) que la referencia cargaba de /gimnasio. */
 @Injectable({ providedIn: 'root' })
 export class IdentidadService {
-  private readonly api = inject(CatalogoApi);
+  private readonly catalogo = inject(CatalogoService);
   private readonly storage = inject(StorageService);
 
   readonly datos = signal<DatosGimnasio>({ ...BASE, ...this.storage.leerSesion<Partial<DatosGimnasio>>(CLAVE_CACHE, {}) });
   readonly ultimaActualizacion = signal<string | null>(this.storage.leerLocal<string | null>(CLAVES.ultimaActualizacion, null));
 
+  /** Vuelve a leer la fecha del último catálogo cargado (la escribe CatalogoService). */
+  refrescarActualizacion(): void {
+    this.ultimaActualizacion.set(this.storage.leerLocal<string | null>(CLAVES.ultimaActualizacion, null));
+  }
+
   async cargar(): Promise<void> {
     try {
-      const g = (await firstValueFrom(this.api.gimnasio())) as Partial<DatosGimnasio>;
+      const g = (await this.catalogo.gimnasio()) as Partial<DatosGimnasio> & { error?: boolean };
+      if (g.error) return;
       const nuevos: DatosGimnasio = {
         nombre: g.nombre || BASE.nombre,
         direccion: g.direccion || BASE.direccion,
         correo: g.correo || BASE.correo,
         telefono: g.telefono || BASE.telefono,
+        horarios: Array.isArray(g.horarios) ? g.horarios : [],
       };
       this.datos.set(nuevos);
       this.storage.escribirSesion(CLAVE_CACHE, nuevos);

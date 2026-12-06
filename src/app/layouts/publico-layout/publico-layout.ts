@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { CarritoService } from '../../core/services/carrito.service';
 import { IdentidadService } from '../../core/services/identidad.service';
 import { SesionService } from '../../core/services/sesion.service';
+import { AvisoCookies } from '../../features/publico/carrito/aviso-cookies';
+import { PanelCarrito } from '../../features/publico/carrito/panel-carrito';
 import { Campana } from '../../shared/components/campana/campana';
 import { SelectorTema } from '../../shared/components/selector-tema/selector-tema';
 
@@ -20,7 +22,7 @@ const SECCIONES: [string, string][] = [
 /** Sitio público: encabezado con logo, navegación, carrito y cuenta; contenido; pie con los datos del gimnasio. */
 @Component({
   selector: 'app-publico-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SelectorTema, Campana],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, SelectorTema, Campana, PanelCarrito, AvisoCookies],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .logo { height: 56px; width: auto; }
@@ -71,10 +73,10 @@ const SECCIONES: [string, string][] = [
             } @else {
               <a routerLink="/cliente/login" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Ingresar</a>
             }
-            <a routerLink="/checkout" class="btn btn-primary" [attr.aria-label]="'Carrito, ' + carrito.cantidad() + (carrito.cantidad() === 1 ? ' artículo' : ' artículos')">
+            <button type="button" class="btn btn-primary" aria-haspopup="dialog" [attr.aria-expanded]="carrito.panelAbierto()" [attr.aria-label]="'Carrito, ' + carrito.cantidad() + (carrito.cantidad() === 1 ? ' artículo' : ' artículos')" (click)="carrito.abrirPanel()">
               <i class="bi bi-cart3" aria-hidden="true"></i> Carrito
               <span class="contador" aria-hidden="true">{{ carrito.cantidad() }}</span>
-            </a>
+            </button>
           </div>
         </div>
       </nav>
@@ -116,8 +118,11 @@ const SECCIONES: [string, string][] = [
           }
         </div>
       </div>
-      <p class="container small text-center mt-3 mb-0">© {{ anio }} {{ identidad.datos().nombre }}. Proyecto académico.</p>
+      <p class="container small text-center text-body-secondary mt-3 mb-1">Catálogo actualizado: {{ ultima() }}</p>
+      <p class="container small text-center mt-0 mb-0">© {{ anio }} {{ identidad.datos().nombre }}. Proyecto académico.</p>
     </footer>
+    <app-panel-carrito />
+    <app-aviso-cookies />
   `,
 })
 export class PublicoLayout implements OnInit {
@@ -128,6 +133,11 @@ export class PublicoLayout implements OnInit {
 
   protected readonly secciones = SECCIONES;
   protected readonly anio = new Date().getFullYear();
+  protected readonly ultima = computed(() => {
+    const t = this.identidad.ultimaActualizacion();
+    const f = t ? new Date(t) : null;
+    return f && !Number.isNaN(f.getTime()) ? f.toLocaleString('es-EC') : 'sin registro';
+  });
   protected readonly menuAbierto = signal(false);
   protected readonly cuentaAbierta = signal(false);
 

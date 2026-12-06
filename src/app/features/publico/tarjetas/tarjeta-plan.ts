@@ -1,0 +1,44 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { Registro } from '../../../core/models/dominio.models';
+import { etiquetaIva, formatearPrecio } from '../../../core/models/presentacion';
+
+/** Tarjeta de plan: precio mensual, servicios incluidos y "Elegir plan". */
+@Component({
+  selector: 'app-tarjeta-plan',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <article class="card h-100" [attr.data-plan]="plan().id">
+      <img [src]="plan()['imagen']" class="card-img-top img-fluid" [alt]="nombre() + ' de Planeta Fitness'" loading="lazy" width="600" height="450" />
+      <div class="card-body d-flex flex-column gap-2">
+        <h3 class="h4 mb-0">{{ nombre() }}</h3>
+        @if (plan()['descripcion']) {
+          <p class="small mb-0">{{ plan()['descripcion'] }}</p>
+        }
+        <p class="mb-0"><span class="fs-2 fw-bold">{{ precio() }}</span> <span class="small">/ mes</span></p>
+        <p class="small text-body-secondary mb-0">{{ iva() }}</p>
+        @if (personas() > 1) {
+          <p class="small mb-0"><strong>Plan para {{ personas() }} personas:</strong> lo contratas tú como titular; tus acompañantes se registran en recepción con su cédula.</p>
+        }
+        @if (beneficios().length) {
+          <h4 class="h6 text-uppercase mb-0">Incluye</h4>
+          <ul class="list-unstyled small flex-grow-1 mb-0">
+            @for (b of beneficios(); track b) {
+              <li><i class="bi bi-check2 text-success" aria-hidden="true"></i> {{ b }}</li>
+            }
+          </ul>
+        }
+        <button type="button" class="btn btn-primary w-100 mt-auto" [attr.aria-label]="'Elegir plan: ' + nombre() + ', ' + precio() + ' al mes'" (click)="elegir.emit(plan())">Elegir plan</button>
+      </div>
+    </article>
+  `,
+})
+export class TarjetaPlan {
+  readonly plan = input.required<Registro>();
+  readonly elegir = output<Registro>();
+
+  protected readonly nombre = computed(() => String(this.plan()['nombre'] ?? ''));
+  protected readonly precio = computed(() => formatearPrecio(this.plan()['precio']));
+  protected readonly iva = computed(() => etiquetaIva(this.plan()['porcentajeIva']));
+  protected readonly personas = computed(() => Number(this.plan()['personas'] ?? 1));
+  protected readonly beneficios = computed(() => (this.plan()['beneficios'] as string[]) ?? []);
+}
