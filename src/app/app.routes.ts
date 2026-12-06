@@ -48,7 +48,7 @@ export const routes: Routes = [
     loadComponent: () => import('./layouts/publico-layout/publico-layout').then((m) => m.PublicoLayout),
     children: [
       { path: '', loadComponent: () => import('./features/publico/inicio/inicio').then((m) => m.Inicio), title: 'Inicio' + marca },
-      pantalla('checkout', 'Finalizar compra', { canActivate: [clienteGuard] }),
+      { path: 'checkout', loadComponent: () => import('./features/publico/checkout/checkout').then((m) => m.Checkout), canActivate: [clienteGuard], title: 'Finalizar compra' + marca },
       pantalla('cliente/login', 'Ingresar o crear cuenta'),
       pantalla('cliente/mi-cuenta', 'Mi cuenta', { canActivate: [clienteGuard] }),
       pantalla('cliente/mis-pedidos', 'Mis pedidos', { canActivate: [clienteGuard] }),
