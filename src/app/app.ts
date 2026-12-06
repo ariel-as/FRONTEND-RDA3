@@ -18,7 +18,9 @@ import { Mensaje } from './shared/components/mensaje/mensaje';
     <app-dialogo-confirmacion />
     <app-formulario-dialogo />
     <app-detalle-dialogo />
-    <app-factura-dialogo />
+    @defer (on idle) {
+      <app-factura-dialogo />
+    }
     <app-aviso-servidor />
   `,
 })

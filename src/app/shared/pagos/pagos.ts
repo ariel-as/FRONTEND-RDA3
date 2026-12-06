@@ -1,10 +1,11 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { NotasCreditoApi } from '../../core/api/fase2.api';
 import { lista, mensajeDe } from '../../core/models/api.models';
 import { PagoCobro } from '../../core/models/dominio.models';
 import { PermisosService } from '../../core/services/permisos.service';
+import { FormularioDialogoService } from '../formulario-dialogo/formulario-dialogo.service';
 import { CuentaTransferencia } from '../components/cuenta-transferencia/cuenta-transferencia';
 import {
   ErrorPagos,
@@ -121,6 +122,8 @@ export class Pagos {
   readonly clienteId = input('');
   readonly metodos = input<('EF' | 'TR')[]>(['EF', 'TR']);
   readonly permitirAmbos = input(true);
+  /** Dentro del diálogo de formulario: se registra en el servicio para validar y leer los pagos al enviar. */
+  readonly registrar = input(false);
 
   protected readonly metodo = signal<MetodoPagos>('EF');
   protected readonly montoEf = signal('');
@@ -158,6 +161,15 @@ export class Pagos {
   private clienteCargado: string | null = null;
 
   constructor() {
+    const dialogos = inject(FormularioDialogoService);
+    const destruccion = inject(DestroyRef);
+    effect(() => {
+      if (!this.registrar()) return;
+      dialogos.pagosRef.set(this);
+      destruccion.onDestroy(() => {
+        if (dialogos.pagosRef() === this) dialogos.pagosRef.set(null);
+      });
+    });
     // Cuando cambia el total que manda la pantalla, se reajustan los montos y las notas.
     effect(() => {
       this.total();

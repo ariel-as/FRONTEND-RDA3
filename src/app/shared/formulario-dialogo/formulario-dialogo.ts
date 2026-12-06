@@ -104,7 +104,11 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
               @if (p.nota?.(valores()); as nota) {
                 <p class="small mb-2">{{ nota }}</p>
               }
-              <app-pagos [total]="totalPagos(s)" [clienteId]="clientePagos(s)" />
+              @defer {
+                <app-pagos [registrar]="true" [total]="totalPagos(s)" [clienteId]="clientePagos(s)" />
+              } @placeholder {
+                <p class="small text-body-secondary">Cargando la forma de pago…</p>
+              }
             }
           }
           @if (servicio.errorGeneral(); as texto) {
@@ -125,13 +129,11 @@ export class FormularioDialogo {
   protected readonly servicio = inject(FormularioDialogoService);
   private readonly doc = inject(DOCUMENT);
   private readonly dialogo = viewChild<ElementRef<HTMLDialogElement>>('dialogo');
-  private readonly pagos = viewChild(Pagos);
   /** Valores actuales del formulario (para el total y el cliente del bloque de pagos). */
   protected readonly valores = signal<Valores>({});
   private previo: Element | null = null;
 
   constructor() {
-    effect(() => this.servicio.pagosRef.set(this.pagos() ?? null));
     effect((onCleanup) => {
       const s = this.servicio.solicitud();
       if (!s) return;

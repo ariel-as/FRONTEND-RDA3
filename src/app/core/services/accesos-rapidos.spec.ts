@@ -49,10 +49,10 @@ describe('menú como comodín de Tablas', () => {
     expect(m.enlace(productos!).ruta).toBe('/admin/productos');
   });
 
-  it('cada opción del menú tiene pantalla real o tabla, salvo Reportes', () => {
+  it('cada opción del menú tiene pantalla real o tabla, salvo Notas de crédito (hasta EXTRA) y Reportes', () => {
     const m = menu(['ADM'], [], true);
-    const sinPantalla = m.visible().flatMap((g) => g.entradas).filter((e) => !e.tabla && !['/admin/productos', '/admin/tablas'].includes(e.ruta));
-    expect(sinPantalla.map((e) => e.texto)).toEqual(['Reportes']);
+    const sinPantalla = m.visible().flatMap((g) => g.entradas).filter((e) => !e.tabla && !['/admin/productos', '/admin/tablas', '/admin/caja', '/admin/ventas', '/admin/inscripciones', '/admin/pedidos'].includes(e.ruta));
+    expect(sinPantalla.map((e) => e.texto)).toEqual(['Notas de crédito', 'Reportes']);
   });
 
   it('la miga de pan de /admin/tablas?tabla=clase nombra «Clases»', () => {

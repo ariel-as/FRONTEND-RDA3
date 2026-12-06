@@ -14,7 +14,17 @@ const proteina = { id: 'PF0001', nombre: 'Proteína', precioConIva: 28.75, stock
 const linea = { producto: proteina, cantidad: 2, descuento: 0 };
 const cot = { total: 57.5, iva: 7.5, subtotales: {} };
 
-type Interno = { agregar(): void; cobrar(): Promise<void>; anular(id: string): Promise<string | null>; lineas: { set(l: unknown[]): void }; cotizacion: { set(c: unknown): void }; cotizando: { set(v: boolean): void }; cliente: { setValue(v: string): void }; cobrable(): boolean; error(): string };
+interface Interno {
+  agregar(): void;
+  cobrar(): Promise<void>;
+  anular(id: string): Promise<string | null>;
+  lineas: { set(l: unknown[]): void };
+  cotizacion: { set(c: unknown): void };
+  cotizando: { set(v: boolean): void };
+  cliente: { setValue(v: string): void };
+  cobrable(): boolean;
+  error(): string;
+}
 
 describe('lógica de ventas', () => {
   it('sin cliente o sin productos no se puede cobrar', () => {

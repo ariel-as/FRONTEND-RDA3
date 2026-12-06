@@ -40,8 +40,8 @@ import { clienteFactura, ivaFactura, lineasFactura, numeroFactura, numeroSri, or
               <p class="small mb-0">RUC {{ g['ruc'] || g['id'] }}@if (g['direccion']) { · {{ g['direccion'] }} }</p>
             </header>
             <p class="mb-1">
-              <strong>Factura N.º {{ numero(f) }}</strong> · <app-insignia-estado tipo="factura" [codigo]="codigo(f)" [extras]="{ texto: f['estadoNombre'] }" />
-              @if (f['fecha']) { · {{ f['fecha'] | date: 'dd/MM/yyyy' }} }
+              <strong>Factura N.º {{ numero(f) }}</strong> · <app-insignia-estado tipo="factura" [codigo]="codigo(f)" [extras]="{ texto: texto(f, 'estadoNombre') }" />
+              @if (texto(f, 'fecha')) { · {{ texto(f, 'fecha') | date: 'dd/MM/yyyy' }} }
             </p>
             @if (sri(f)) {
               <p class="small mb-1">Número del SRI: {{ sri(f) }}</p>
@@ -76,8 +76,8 @@ import { clienteFactura, ivaFactura, lineasFactura, numeroFactura, numeroSri, or
               <caption class="visually-hidden">Totales</caption>
               <tbody>
                 <tr><th scope="row">Subtotal</th><td class="text-end">{{ subtotal(f, lineas) | currency: 'USD' }}</td></tr>
-                <tr><th scope="row">IVA{{ f['porcentajeIva'] != null ? ' ' + f['porcentajeIva'] + ' %' : '' }}</th><td class="text-end">{{ iva(f) | currency: 'USD' }}</td></tr>
-                <tr><th scope="row">Total</th><td class="text-end fw-bold">{{ f['total'] | currency: 'USD' }}</td></tr>
+                <tr><th scope="row">IVA{{ f['porcentajeIva'] !== null && f['porcentajeIva'] !== undefined ? ' ' + f['porcentajeIva'] + ' %' : '' }}</th><td class="text-end">{{ iva(f) | currency: 'USD' }}</td></tr>
+                <tr><th scope="row">Total</th><td class="text-end fw-bold">{{ total(f) | currency: 'USD' }}</td></tr>
               </tbody>
             </table>
           </article>
@@ -119,7 +119,9 @@ export class FacturaDialogo {
   protected origen = origenFactura;
   protected subtotal = subtotalFactura;
   protected iva = ivaFactura;
-  protected codigo = codigoFactura;
+  protected total = (f: Record<string, unknown>): number => Number(f['total'] ?? 0) || 0;
+  protected codigo = (f: Record<string, unknown>): string => codigoFactura(f as never);
+  protected texto = (f: Record<string, unknown>, clave: string): string => String(f[clave] ?? '');
 
   /** Imprime solo la factura: el resto de la página se oculta con la clase `imprimiendo-factura` (solo en impresión). */
   protected imprimir(): void {

@@ -185,13 +185,13 @@ export class Caja implements OnInit {
     this.pestana.set(p);
   }
 
-  protected resumen(t: Fila): [string, unknown][] {
+  protected resumen(t: Fila): [string, number][] {
     return [
-      ['Saldo inicial', t['saldoInicial']],
-      ['Efectivo recibido', t['totalIngresos']],
-      ['Transferencias (aparte)', t['totalTransf']],
-      ['Egresos', t['totalEgresos']],
-      ['Saldo esperado en caja', t['saldoFinal']],
+      ['Saldo inicial', Number(t['saldoInicial'] ?? 0)],
+      ['Efectivo recibido', Number(t['totalIngresos'] ?? 0)],
+      ['Transferencias (aparte)', Number(t['totalTransf'] ?? 0)],
+      ['Egresos', Number(t['totalEgresos'] ?? 0)],
+      ['Saldo esperado en caja', Number(t['saldoFinal'] ?? 0)],
     ];
   }
   protected movimientos = (t: Fila): Fila[] => (Array.isArray(t['movimientos']) ? (t['movimientos'] as Fila[]) : []);
@@ -245,7 +245,7 @@ export class Caja implements OnInit {
   }
 
   protected async abrirTurno(): Promise<void> {
-    let turnos: { valor: string; texto: string }[] = [];
+    let turnos: { valor: string; texto: string }[];
     try {
       turnos = opcionesDe(await firstValueFrom(this.admin.tablaOpciones('turno')));
     } catch (e) {
