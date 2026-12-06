@@ -1,3 +1,78 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
+import { clienteGuard, panelGuard, permisoGuard } from './core/guards/guards';
+import { entradaDeRuta } from './core/services/menu.service';
 
-export const routes: Routes = [];
+const provisional = () => import('./shared/components/pantalla-provisional/pantalla-provisional').then((m) => m.PantallaProvisional);
+const marca = ' · Planeta Fitness';
+
+/** Pantalla provisional con su título; las rutas reales reemplazan `loadComponent` en los bloques B, C y D. */
+function pantalla(path: string, titulo: string, extra: Partial<Route> = {}): Route {
+  const { data, ...resto } = extra;
+  return { path, loadComponent: provisional, title: titulo + marca, data: { titulo, ...data }, ...resto };
+}
+
+/** Rutas del panel; el permiso sale de MenuService para que haya una sola fuente (menu.model.js). */
+const SECCIONES_ADMIN: [string, string][] = [
+  ['aliados', 'Aliados y comisiones'],
+  ['caja', 'Caja'],
+  ['clases', 'Clases'],
+  ['clientes', 'Clientes'],
+  ['compras', 'Compras'],
+  ['entradas', 'Entradas y aforo'],
+  ['facturas', 'Facturas'],
+  ['gimnasio', 'Datos del gimnasio'],
+  ['inscripciones', 'Inscripciones'],
+  ['inventario', 'Lotes y kárdex'],
+  ['membresias', 'Planes y promociones'],
+  ['mensajes', 'Mensajes de contacto'],
+  ['notas-credito', 'Notas de crédito'],
+  ['notificaciones', 'Notificaciones'],
+  ['pedidos', 'Pedidos web'],
+  ['personal', 'Personal'],
+  ['productos', 'Productos'],
+  ['reportes', 'Reportes'],
+  ['rutinas', 'Rutinas'],
+  ['tablas', 'Otras tablas'],
+  ['usuarios', 'Usuarios'],
+  ['ventas', 'Ventas en mostrador'],
+];
+
+function rutaAdmin([path, titulo]: [string, string]): Route {
+  const entrada = entradaDeRuta(`/admin/${path}`);
+  return pantalla(path, titulo, { canActivate: [permisoGuard], data: { permiso: entrada?.permiso ?? null } });
+}
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./layouts/publico-layout/publico-layout').then((m) => m.PublicoLayout),
+    children: [
+      pantalla('', 'Inicio'),
+      pantalla('checkout', 'Finalizar compra', { canActivate: [clienteGuard] }),
+      pantalla('cliente/login', 'Ingresar o crear cuenta'),
+      pantalla('cliente/mi-cuenta', 'Mi cuenta', { canActivate: [clienteGuard] }),
+      pantalla('cliente/mis-pedidos', 'Mis pedidos', { canActivate: [clienteGuard] }),
+      pantalla('cliente/nutricion', 'Nutrición'),
+    ],
+  },
+  // El login del panel va fuera del layout: no tiene sidebar.
+  pantalla('admin/login', 'Acceso administrativo'),
+  {
+    path: 'admin',
+    loadComponent: () => import('./layouts/admin-layout/admin-layout').then((m) => m.AdminLayout),
+    canActivate: [panelGuard],
+    children: [pantalla('', 'Dashboard'), ...SECCIONES_ADMIN.map(rutaAdmin)],
+  },
+  // 404 amigable dentro del layout público, con enlace al inicio.
+  {
+    path: '**',
+    loadComponent: () => import('./layouts/publico-layout/publico-layout').then((m) => m.PublicoLayout),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./shared/components/pantalla-provisional/no-encontrado').then((m) => m.NoEncontrado),
+        title: 'Página no encontrada' + marca,
+      },
+    ],
+  },
+];

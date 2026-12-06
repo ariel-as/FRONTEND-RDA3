@@ -14,3 +14,18 @@ export const CUENTA_TRANSFERENCIA = {
   titular: 'Lenin Caiza',
   ruc: '1799999999',
 } as const;
+
+/*
+ * funciones.model.js: servicios de fase 2 que el frontend ya sabe usar.
+ * Cuando el backend publique un servicio, se cambia aquí a true y la interfaz aparece sin tocar las pantallas.
+ */
+export const FUNCIONES_SERVIDOR = {
+  // PATCH /pedidos/:id/estado con estado C (convertir en venta, con `pagos`) y E (entregado).
+  pedidosConversion: true,
+  // GET /notificaciones y PATCH /notificaciones/:id/leida (campana del panel y de la web).
+  notificaciones: true,
+} as const;
+
+export function funcionDisponible(clave: keyof typeof FUNCIONES_SERVIDOR): boolean {
+  return FUNCIONES_SERVIDOR[clave] === true;
+}

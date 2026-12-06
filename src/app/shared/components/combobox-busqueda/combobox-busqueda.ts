@@ -57,7 +57,7 @@ let contador = 0;
       @if (abierto()) {
         <ul class="lista" role="listbox" [id]="id + '-lista'" [attr.aria-labelledby]="id + '-etiqueta'" (mousedown)="$event.preventDefault()">
           @for (o of visibles(); track o.valor; let i = $index) {
-            <li role="option" [id]="id + '-op-' + i" [attr.aria-selected]="i === activo()" (click)="elegir(o)">
+            <li role="option" [id]="id + '-op-' + i" [attr.aria-selected]="i === activo()" tabindex="-1" (click)="elegir(o)" (keydown.enter)="elegir(o)">
               <span>{{ o.texto }}</span>
               @if (o.detalle) {
                 <span class="small text-nowrap">{{ o.detalle }}</span>
