@@ -37,8 +37,18 @@ const SECCIONES_ADMIN: [string, string][] = [
   ['ventas', 'Ventas en mostrador'],
 ];
 
+/** Pantallas reales del panel (las que aún no se migran caen en su tabla de `/admin/tablas` o en la provisional). */
+const REALES: Record<string, () => Promise<unknown>> = {
+  productos: () => import('./features/admin/productos/productos').then((m) => m.Productos),
+  tablas: () => import('./features/admin/tablas/tablas').then((m) => m.Tablas),
+};
+
 function rutaAdmin([path, titulo]: [string, string]): Route {
-  const entrada = entradaDeRuta(`/admin/${path}`);
+  const entrada = entradaDeRuta(`/admin/${path}`) as { permiso: string | string[] | null; tabla?: string } | null;
+  const real = REALES[path];
+  if (real) return { path, loadComponent: real as Route['loadComponent'], title: titulo + marca, canActivate: [permisoGuard], data: { permiso: entrada?.permiso ?? null } };
+  // Comodín del menú: la pantalla aún no está migrada y se abre su tabla en el panel de Tablas.
+  if (entrada?.tabla) return { path, loadComponent: REALES['tablas'] as Route['loadComponent'], title: titulo + marca, canActivate: [permisoGuard], data: { permiso: entrada.permiso ?? null, tabla: entrada.tabla, titulo } };
   return pantalla(path, titulo, { canActivate: [permisoGuard], data: { permiso: entrada?.permiso ?? null } });
 }
 
@@ -56,12 +66,15 @@ export const routes: Routes = [
     ],
   },
   // El login del panel va fuera del layout: no tiene sidebar.
-  pantalla('admin/login', 'Acceso administrativo'),
+  { path: 'admin/login', loadComponent: () => import('./features/admin/login/login-admin').then((m) => m.LoginAdmin), title: 'Acceso administrativo' + marca },
   {
     path: 'admin',
     loadComponent: () => import('./layouts/admin-layout/admin-layout').then((m) => m.AdminLayout),
     canActivate: [panelGuard],
-    children: [pantalla('', 'Dashboard'), ...SECCIONES_ADMIN.map(rutaAdmin)],
+    children: [
+      { path: '', loadComponent: () => import('./features/admin/dashboard/dashboard').then((m) => m.Dashboard), title: 'Dashboard' + marca },
+      ...SECCIONES_ADMIN.map(rutaAdmin),
+    ],
   },
   // 404 amigable dentro del layout público, con enlace al inicio.
   {

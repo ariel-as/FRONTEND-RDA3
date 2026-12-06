@@ -3,7 +3,7 @@ import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn,
 import { mensajeDe } from '../../core/models/api.models';
 import { aplicarErroresServidor } from '../errores-servidor';
 
-export type TipoCampo = 'text' | 'textarea' | 'number' | 'select' | 'date' | 'email' | 'tel' | 'password' | 'checkbox' | 'checkboxes' | 'url';
+export type TipoCampo = 'text' | 'textarea' | 'number' | 'select' | 'date' | 'time' | 'datetime-local' | 'email' | 'tel' | 'password' | 'checkbox' | 'checkboxes' | 'url';
 
 export interface OpcionCampo {
   valor: string;
