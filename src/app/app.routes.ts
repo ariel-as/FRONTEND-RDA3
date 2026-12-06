@@ -39,6 +39,7 @@ const SECCIONES_ADMIN: [string, string][] = [
 
 /** Pantallas reales del panel (las que aún no se migran caen en su tabla de `/admin/tablas` o en la provisional). */
 const REALES: Record<string, () => Promise<unknown>> = {
+  caja: () => import('./features/admin/caja/caja').then((m) => m.Caja),
   productos: () => import('./features/admin/productos/productos').then((m) => m.Productos),
   tablas: () => import('./features/admin/tablas/tablas').then((m) => m.Tablas),
 };
