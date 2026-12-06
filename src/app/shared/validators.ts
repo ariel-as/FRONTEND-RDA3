@@ -134,6 +134,7 @@ export function mensajeDeErrores(errores: ValidationErrors | null | undefined): 
   if (e['maxlength']) return `Escribe como máximo ${(e['maxlength'] as { requiredLength: number }).requiredLength} caracteres.`;
   if (e['min']) return `El valor mínimo es ${(e['min'] as { min: number }).min}.`;
   if (e['max']) return `El valor máximo es ${(e['max'] as { max: number }).max}.`;
+  if (typeof e['patron'] === 'string') return e['patron'];
   if (e['pattern']) return 'El valor no tiene el formato esperado.';
   if (typeof e['servidor'] === 'string') return e['servidor'];
   return 'Revisa este campo antes de continuar.';

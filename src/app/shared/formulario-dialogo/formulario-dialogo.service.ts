@@ -1,0 +1,180 @@
+import { Injectable, signal } from '@angular/core';
+import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { mensajeDe } from '../../core/models/api.models';
+import { aplicarErroresServidor } from '../errores-servidor';
+
+export type TipoCampo = 'text' | 'textarea' | 'number' | 'select' | 'date' | 'email' | 'tel' | 'password' | 'checkbox' | 'checkboxes' | 'url';
+
+export interface OpcionCampo {
+  valor: string;
+  texto: string;
+}
+
+/** Misma forma de `campos` de `formulario()` en lista-api.controller.js. */
+export interface CampoDialogo {
+  nombre: string;
+  etiqueta: string;
+  tipo?: TipoCampo;
+  requerido?: boolean;
+  opciones?: OpcionCampo[];
+  min?: number;
+  max?: number;
+  maxlength?: number;
+  /** Expresión regular (texto) que debe cumplir el valor. */
+  patron?: string;
+  mensajePatron?: string;
+  ayuda?: string;
+  valor?: string | number | boolean | string[] | null;
+  paso?: string;
+  inputmode?: string;
+  soloLectura?: boolean;
+  /** Select con buscador (combobox) para listas largas de referencias. */
+  buscable?: boolean;
+}
+
+export type Valores = Record<string, string | number | boolean | string[] | undefined>;
+
+export interface OpcionesFormulario<R = unknown> {
+  titulo: string;
+  mensaje?: string;
+  campos: CampoDialogo[];
+  textoConfirmar?: string;
+  /** Acción peligrosa: el botón va en rojo con contorno (H4). */
+  peligro?: boolean;
+  /** Validación extra con todos los valores; devuelve el texto del error o null. */
+  validarExtra?: (valores: Valores) => string | null;
+  alConfirmar?: (valores: Valores) => Promise<R>;
+  /** Mensaje de éxito (o función que lo arma con el resultado). */
+  exito?: string | ((resultado: R, valores: Valores) => string);
+}
+
+export interface ResultadoDialogo<R = unknown> {
+  valores: Valores;
+  resultado: R | null;
+}
+
+export interface SolicitudFormulario extends OpcionesFormulario<unknown> {
+  form: FormGroup;
+  resolver: (r: ResultadoDialogo<unknown> | null) => void;
+}
+
+function validadorPatron(patron: string, mensaje?: string): ValidatorFn {
+  const regex = new RegExp(patron);
+  return (c: AbstractControl): ValidationErrors | null => {
+    const v = String(c.value ?? '');
+    return !v || regex.test(v) ? null : { patron: mensaje || 'El valor no tiene el formato esperado.' };
+  };
+}
+
+/** Arma un Reactive Form con las reglas de cada campo (requerido, min, max, maxlength, patrón). */
+export function construirGrupo(campos: CampoDialogo[]): FormGroup {
+  const controles: Record<string, FormControl> = {};
+  for (const c of campos) {
+    const tipo = c.tipo ?? 'text';
+    const validadores: ValidatorFn[] = [];
+    if (c.requerido) validadores.push(tipo === 'checkbox' ? Validators.requiredTrue : tipo === 'checkboxes' ? (x) => (Array.isArray(x.value) && x.value.length ? null : { required: true }) : Validators.required);
+    if (tipo === 'number') {
+      if (c.min !== undefined) validadores.push(Validators.min(c.min));
+      if (c.max !== undefined) validadores.push(Validators.max(c.max));
+    }
+    if (c.maxlength) validadores.push(Validators.maxLength(c.maxlength));
+    if (c.patron) validadores.push(validadorPatron(c.patron, c.mensajePatron));
+    const inicial = c.valor ?? (tipo === 'checkbox' ? false : tipo === 'checkboxes' ? [] : '');
+    const control = new FormControl(inicial, { nonNullable: true, validators: validadores });
+    if (c.soloLectura) control.disable();
+    controles[c.nombre] = control;
+  }
+  return new FormGroup(controles);
+}
+
+/** Valores listos para enviar: números como número (vacío = no se envía), casillas como booleano. */
+export function valoresDe(campos: CampoDialogo[], form: FormGroup): Valores {
+  const valores: Valores = {};
+  for (const c of campos) {
+    const bruto = form.get(c.nombre)?.value;
+    if (c.tipo === 'number') valores[c.nombre] = bruto === '' || bruto === null || bruto === undefined ? undefined : Number(bruto);
+    else if (c.tipo === 'checkbox') valores[c.nombre] = Boolean(bruto);
+    else if (typeof bruto === 'string') valores[c.nombre] = bruto.trim();
+    else valores[c.nombre] = bruto;
+  }
+  return valores;
+}
+
+/**
+ * `formulario({ titulo, mensaje, campos, alConfirmar, exito })` de lista-api.controller.js.
+ * Abre un diálogo con un Reactive Form; el componente `FormularioDialogo` lo dibuja.
+ * Al enviar valida, muestra el estado de carga y, si el servidor falla, deja el mensaje junto al campo.
+ */
+@Injectable({ providedIn: 'root' })
+export class FormularioDialogoService {
+  readonly solicitud = signal<SolicitudFormulario | null>(null);
+  readonly ocupado = signal(false);
+  readonly errorGeneral = signal('');
+  /** Se incrementa en cada envío para que el resumen de errores enfoque el primer campo. */
+  readonly intentos = signal(0);
+
+  abrir<R = unknown>(opciones: OpcionesFormulario<R>): Promise<ResultadoDialogo<R> | null> {
+    // Un diálogo nuevo cancela el que estuviera abierto.
+    this.solicitud()?.resolver(null);
+    this.ocupado.set(false);
+    this.errorGeneral.set('');
+    this.intentos.set(0);
+    return new Promise((resolve) => {
+      this.solicitud.set({
+        ...(opciones as OpcionesFormulario<unknown>),
+        form: construirGrupo(opciones.campos),
+        resolver: resolve as SolicitudFormulario['resolver'],
+      });
+    });
+  }
+
+  /** Abre, espera y devuelve el mensaje de éxito (o null si se canceló). */
+  async formulario<R = unknown>(opciones: OpcionesFormulario<R>): Promise<string | null> {
+    const r = await this.abrir(opciones);
+    if (!r) return null;
+    const exito = opciones.exito;
+    return typeof exito === 'function' ? exito(r.resultado as R, r.valores) : (exito ?? 'Listo.');
+  }
+
+  async enviar(): Promise<boolean> {
+    const s = this.solicitud();
+    if (!s || this.ocupado()) return false;
+    this.errorGeneral.set('');
+    this.intentos.update((n) => n + 1);
+    s.form.markAllAsTouched();
+    if (s.form.invalid) return false;
+    const valores = valoresDe(s.campos, s.form);
+    const extra = s.validarExtra?.(valores) ?? null;
+    if (extra) {
+      this.errorGeneral.set(extra);
+      return false;
+    }
+    if (!s.alConfirmar) {
+      this.cerrarCon({ valores, resultado: null });
+      return true;
+    }
+    this.ocupado.set(true);
+    try {
+      const resultado = await s.alConfirmar(valores);
+      this.ocupado.set(false);
+      this.cerrarCon({ valores, resultado });
+      return true;
+    } catch (error) {
+      this.ocupado.set(false);
+      aplicarErroresServidor(s.form, error);
+      this.errorGeneral.set(mensajeDe(error, 'No se pudo completar la acción.'));
+      return false;
+    }
+  }
+
+  cancelar(): void {
+    if (this.ocupado()) return;
+    this.cerrarCon(null);
+  }
+
+  private cerrarCon(r: ResultadoDialogo<unknown> | null): void {
+    const s = this.solicitud();
+    this.solicitud.set(null);
+    s?.resolver(r);
+  }
+}

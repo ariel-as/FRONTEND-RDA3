@@ -1,0 +1,160 @@
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { BotonAccion } from '../components/boton-accion/boton-accion';
+import { CampoFormulario } from '../components/campo-formulario/campo-formulario';
+import { ComboboxBusqueda } from '../components/combobox-busqueda/combobox-busqueda';
+import { ResumenErroresFormulario } from '../components/resumen-errores-formulario/resumen-errores-formulario';
+import { CampoDialogo, FormularioDialogoService } from './formulario-dialogo.service';
+
+/**
+ * Diálogo accesible de formulario: `<dialog>` con `showModal()` (foco atrapado, Esc cierra, foco devuelto),
+ * resumen de errores, botón con estado de carga y mensaje del servidor. Se coloca una sola vez en `app.ts`.
+ */
+@Component({
+  selector: 'app-formulario-dialogo',
+  imports: [ReactiveFormsModule, CampoFormulario, ComboboxBusqueda, ResumenErroresFormulario, BotonAccion],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    dialog { border: 1px solid var(--color-borde); border-radius: .5rem; background: var(--color-superficie); color: var(--color-texto); max-width: min(40rem, calc(100vw - 2rem)); width: 100%; padding: 1.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+  `,
+  template: `
+    @if (servicio.solicitud(); as s) {
+      <dialog #dialogo role="dialog" aria-modal="true" aria-labelledby="fd-titulo" [attr.aria-describedby]="s.mensaje ? 'fd-mensaje' : null" (cancel)="$event.preventDefault(); servicio.cancelar()">
+        <h2 id="fd-titulo" class="h5">{{ s.titulo }}</h2>
+        @if (s.mensaje) {
+          <p id="fd-mensaje">{{ s.mensaje }}</p>
+        }
+        <form [formGroup]="s.form" (ngSubmit)="servicio.enviar()" novalidate [attr.aria-busy]="servicio.ocupado() ? 'true' : null">
+          <app-resumen-errores-formulario [form]="s.form" [intentos]="servicio.intentos()" [etiquetas]="etiquetas(s.campos)" [ids]="ids(s.campos)" />
+          @for (c of s.campos; track c.nombre) {
+            @switch (c.tipo ?? 'text') {
+              @case ('checkbox') {
+                <div class="form-check mb-3">
+                  <input class="form-check-input" type="checkbox" [id]="id(c)" [formControlName]="c.nombre" />
+                  <label class="form-check-label" [for]="id(c)">{{ c.etiqueta }}</label>
+                  @if (c.ayuda) {
+                    <div class="form-text">{{ c.ayuda }}</div>
+                  }
+                </div>
+              }
+              @case ('checkboxes') {
+                <fieldset class="mb-3" [id]="id(c)" tabindex="-1">
+                  <legend class="fs-6">{{ c.etiqueta }}@if (c.requerido) { <span aria-hidden="true"> *</span> }</legend>
+                  @for (o of c.opciones ?? []; track o.valor) {
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" [id]="id(c) + '-' + $index" [checked]="marcada(s.form, c, o.valor)" (change)="alternar(s.form, c, o.valor, $event)" />
+                      <label class="form-check-label" [for]="id(c) + '-' + $index">{{ o.texto }}</label>
+                    </div>
+                  } @empty {
+                    <p class="text-body-secondary">No hay opciones registradas.</p>
+                  }
+                  @if (c.ayuda) {
+                    <div class="form-text">{{ c.ayuda }}</div>
+                  }
+                </fieldset>
+              }
+              @case ('select') {
+                @if (c.buscable) {
+                  <div class="mb-3" [id]="id(c)">
+                    <app-combobox-busqueda [etiqueta]="c.etiqueta + (c.requerido ? ' *' : '')" [opciones]="c.opciones ?? []" [formControlName]="c.nombre" [ayuda]="c.ayuda ?? ''" [obligatorio]="!!c.requerido" />
+                    @if (error(s.form, c); as m) {
+                      <div class="small text-danger fw-semibold"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ m }}</div>
+                    }
+                  </div>
+                } @else {
+                  <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''">
+                    <select class="form-select" [id]="id(c)" [formControlName]="c.nombre">
+                      <option value="">{{ c.requerido ? 'Selecciona una opción' : 'Sin asignar' }}</option>
+                      @for (o of c.opciones ?? []; track o.valor) {
+                        <option [value]="o.valor">{{ o.texto }}</option>
+                      }
+                    </select>
+                  </app-campo-formulario>
+                }
+              }
+              @case ('textarea') {
+                <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''">
+                  <textarea class="form-control" rows="3" [id]="id(c)" [formControlName]="c.nombre" [attr.maxlength]="c.maxlength ?? null" [readonly]="!!c.soloLectura"></textarea>
+                </app-campo-formulario>
+              }
+              @default {
+                <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''">
+                  <input
+                    class="form-control"
+                    [id]="id(c)"
+                    [type]="c.tipo ?? 'text'"
+                    [formControlName]="c.nombre"
+                    [attr.min]="c.min ?? null"
+                    [attr.max]="c.max ?? null"
+                    [attr.step]="c.tipo === 'number' ? (c.paso ?? 'any') : null"
+                    [attr.maxlength]="c.maxlength ?? null"
+                    [attr.inputmode]="c.inputmode ?? (c.tipo === 'number' ? 'decimal' : null)"
+                    [attr.autocomplete]="c.tipo === 'password' ? 'new-password' : 'off'"
+                    [readonly]="!!c.soloLectura"
+                  />
+                </app-campo-formulario>
+              }
+            }
+          }
+          @if (servicio.errorGeneral(); as texto) {
+            <div class="alert alert-danger" role="alert" tabindex="-1">
+              <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {{ texto }}
+            </div>
+          }
+          <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary" [disabled]="servicio.ocupado()" (click)="servicio.cancelar()">Cancelar</button>
+            <app-boton-accion type="submit" [tipo]="s.peligro ? 'peligro' : 'primario'" [cargando]="servicio.ocupado()" textoCargando="Procesando…">{{ s.textoConfirmar || 'Guardar' }}</app-boton-accion>
+          </div>
+        </form>
+      </dialog>
+    }
+  `,
+})
+export class FormularioDialogo {
+  protected readonly servicio = inject(FormularioDialogoService);
+  private readonly doc = inject(DOCUMENT);
+  private readonly dialogo = viewChild<ElementRef<HTMLDialogElement>>('dialogo');
+  private previo: Element | null = null;
+
+  constructor() {
+    effect((onCleanup) => {
+      const el = this.dialogo()?.nativeElement;
+      if (!el) return;
+      this.previo = this.doc.activeElement;
+      if (typeof el.showModal === 'function') el.showModal();
+      else el.setAttribute('open', '');
+      onCleanup(() => {
+        if (this.previo instanceof HTMLElement) this.previo.focus();
+        this.previo = null;
+      });
+    });
+  }
+
+  protected id(c: CampoDialogo): string {
+    return `fd-${c.nombre}`;
+  }
+  protected etiquetas(campos: CampoDialogo[]): Record<string, string> {
+    return Object.fromEntries(campos.map((c) => [c.nombre, c.etiqueta]));
+  }
+  protected ids(campos: CampoDialogo[]): Record<string, string> {
+    return Object.fromEntries(campos.map((c) => [c.nombre, this.id(c)]));
+  }
+  protected error(form: FormGroup, c: CampoDialogo): string {
+    const control = form.controls[c.nombre];
+    if (!control?.invalid || !(control.touched || control.dirty)) return '';
+    return typeof control.errors?.['servidor'] === 'string' ? control.errors['servidor'] : 'Este campo es obligatorio.';
+  }
+  protected marcada(form: FormGroup, c: CampoDialogo, valor: string): boolean {
+    const v = form.controls[c.nombre].value;
+    return Array.isArray(v) && v.includes(valor);
+  }
+  protected alternar(form: FormGroup, c: CampoDialogo, valor: string, evento: Event): void {
+    const control = form.controls[c.nombre];
+    const actual: string[] = Array.isArray(control.value) ? control.value : [];
+    const marcado = (evento.target as HTMLInputElement).checked;
+    control.setValue(marcado ? [...actual.filter((x) => x !== valor), valor] : actual.filter((x) => x !== valor));
+    control.markAsDirty();
+  }
+}
