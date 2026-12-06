@@ -63,9 +63,11 @@ export interface CuerpoPedido {
   items: ItemPedido[];
 }
 
+/** Forma que envía el componente de pagos al servidor (sección 5 de la referencia). */
 export interface PagoCobro {
-  metodo?: string;
-  monto?: number | string;
-  [clave: string]: unknown;
+  metodoPago: 'EF' | 'TR' | 'NC';
+  monto: number;
+  referencia?: string;
+  notaCreditoId?: number;
 }
 

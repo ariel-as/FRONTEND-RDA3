@@ -1,6 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { mensajeDe } from '../../core/models/api.models';
+import { PagoCobro } from '../../core/models/dominio.models';
+import type { Pagos } from '../pagos/pagos';
 import { aplicarErroresServidor } from '../errores-servidor';
 
 export type TipoCampo = 'text' | 'textarea' | 'number' | 'select' | 'date' | 'time' | 'datetime-local' | 'email' | 'tel' | 'password' | 'checkbox' | 'checkboxes' | 'url';
@@ -34,6 +36,18 @@ export interface CampoDialogo {
 
 export type Valores = Record<string, string | number | boolean | string[] | undefined>;
 
+/** Bloque de forma de pago dentro del diálogo (componente de pagos). */
+export interface ConfigPagos {
+  /** Total a cobrar; puede depender de lo que se elige en el formulario (por ejemplo el plan). */
+  total: number | ((valores: Valores) => number);
+  /** Cédula del cliente para ofrecer sus notas de crédito. */
+  cliente?: string | ((valores: Valores) => string);
+  /** El bloque solo aparece cuando esta función devuelve true (por defecto siempre). */
+  visibleSi?: (valores: Valores) => boolean;
+  /** Texto de apoyo sobre el total, por ejemplo «Total estimado según el plan». */
+  nota?: (valores: Valores) => string;
+}
+
 export interface OpcionesFormulario<R = unknown> {
   titulo: string;
   mensaje?: string;
@@ -43,7 +57,9 @@ export interface OpcionesFormulario<R = unknown> {
   peligro?: boolean;
   /** Validación extra con todos los valores; devuelve el texto del error o null. */
   validarExtra?: (valores: Valores) => string | null;
-  alConfirmar?: (valores: Valores) => Promise<R>;
+  alConfirmar?: (valores: Valores, pagos: PagoCobro[]) => Promise<R>;
+  /** Forma de pago dentro del diálogo; los pagos llegan como segundo argumento de `alConfirmar`. */
+  pagos?: ConfigPagos;
   /** Mensaje de éxito (o función que lo arma con el resultado). */
   exito?: string | ((resultado: R, valores: Valores) => string);
 }
@@ -112,6 +128,8 @@ export class FormularioDialogoService {
   readonly errorGeneral = signal('');
   /** Se incrementa en cada envío para que el resumen de errores enfoque el primer campo. */
   readonly intentos = signal(0);
+  /** El componente de pagos del diálogo abierto (lo registra `FormularioDialogo`). */
+  readonly pagosRef = signal<Pagos | null>(null);
 
   abrir<R = unknown>(opciones: OpcionesFormulario<R>): Promise<ResultadoDialogo<R> | null> {
     // Un diálogo nuevo cancela el que estuviera abierto.
@@ -153,16 +171,27 @@ export class FormularioDialogoService {
       this.cerrarCon({ valores, resultado: null });
       return true;
     }
+    const pagosVisibles = Boolean(s.pagos) && (s.pagos?.visibleSi?.(valores) ?? true);
+    const comp = pagosVisibles ? this.pagosRef() : null;
+    if (comp) {
+      const errorPagos = comp.validar();
+      if (errorPagos) {
+        this.errorGeneral.set(`Revisa la forma de pago: ${errorPagos}`);
+        return false;
+      }
+    }
     this.ocupado.set(true);
     try {
-      const resultado = await s.alConfirmar(valores);
+      const resultado = await s.alConfirmar(valores, comp?.obtener() ?? []);
       this.ocupado.set(false);
       this.cerrarCon({ valores, resultado });
       return true;
     } catch (error) {
       this.ocupado.set(false);
       aplicarErroresServidor(s.form, error);
-      this.errorGeneral.set(mensajeDe(error, 'No se pudo completar la acción.'));
+      const mensaje = mensajeDe(error, 'No se pudo completar la acción.');
+      // «El pago debe ser exactamente el total: X»: se toma el total del servidor y se explica.
+      this.errorGeneral.set(comp?.ajustarDesdeError(mensaje) ?? mensaje);
       return false;
     }
   }

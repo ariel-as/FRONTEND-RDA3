@@ -1,11 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BotonAccion } from '../components/boton-accion/boton-accion';
 import { CampoFormulario } from '../components/campo-formulario/campo-formulario';
 import { ComboboxBusqueda } from '../components/combobox-busqueda/combobox-busqueda';
 import { ResumenErroresFormulario } from '../components/resumen-errores-formulario/resumen-errores-formulario';
-import { CampoDialogo, FormularioDialogoService } from './formulario-dialogo.service';
+import { Pagos } from '../pagos/pagos';
+import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, valoresDe } from './formulario-dialogo.service';
 
 /**
  * Diálogo accesible de formulario: `<dialog>` con `showModal()` (foco atrapado, Esc cierra, foco devuelto),
@@ -13,7 +14,7 @@ import { CampoDialogo, FormularioDialogoService } from './formulario-dialogo.ser
  */
 @Component({
   selector: 'app-formulario-dialogo',
-  imports: [ReactiveFormsModule, CampoFormulario, ComboboxBusqueda, ResumenErroresFormulario, BotonAccion],
+  imports: [ReactiveFormsModule, CampoFormulario, ComboboxBusqueda, ResumenErroresFormulario, BotonAccion, Pagos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     dialog { border: 1px solid var(--color-borde); border-radius: .5rem; background: var(--color-superficie); color: var(--color-texto); max-width: min(40rem, calc(100vw - 2rem)); width: 100%; padding: 1.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
@@ -98,6 +99,14 @@ import { CampoDialogo, FormularioDialogoService } from './formulario-dialogo.ser
               }
             }
           }
+          @if (s.pagos; as p) {
+            @if (p.visibleSi ? p.visibleSi(valores()) : true) {
+              @if (p.nota?.(valores()); as nota) {
+                <p class="small mb-2">{{ nota }}</p>
+              }
+              <app-pagos [total]="totalPagos(s)" [clienteId]="clientePagos(s)" />
+            }
+          }
           @if (servicio.errorGeneral(); as texto) {
             <div class="alert alert-danger" role="alert" tabindex="-1">
               <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {{ texto }}
@@ -116,9 +125,21 @@ export class FormularioDialogo {
   protected readonly servicio = inject(FormularioDialogoService);
   private readonly doc = inject(DOCUMENT);
   private readonly dialogo = viewChild<ElementRef<HTMLDialogElement>>('dialogo');
+  private readonly pagos = viewChild(Pagos);
+  /** Valores actuales del formulario (para el total y el cliente del bloque de pagos). */
+  protected readonly valores = signal<Valores>({});
   private previo: Element | null = null;
 
   constructor() {
+    effect(() => this.servicio.pagosRef.set(this.pagos() ?? null));
+    effect((onCleanup) => {
+      const s = this.servicio.solicitud();
+      if (!s) return;
+      const leer = (): void => this.valores.set(valoresDe(s.campos, s.form));
+      leer();
+      const sub = s.form.valueChanges.subscribe(leer);
+      onCleanup(() => sub.unsubscribe());
+    });
     effect((onCleanup) => {
       const el = this.dialogo()?.nativeElement;
       if (!el) return;
@@ -130,6 +151,15 @@ export class FormularioDialogo {
         this.previo = null;
       });
     });
+  }
+
+  protected totalPagos(s: SolicitudFormulario): number {
+    const t = s.pagos?.total;
+    return typeof t === 'function' ? t(this.valores()) : (t ?? 0);
+  }
+  protected clientePagos(s: SolicitudFormulario): string {
+    const c = s.pagos?.cliente;
+    return (typeof c === 'function' ? c(this.valores()) : (c ?? '')).trim();
   }
 
   protected id(c: CampoDialogo): string {
