@@ -1,0 +1,144 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AdminApi } from '../../../core/api/admin.api';
+import { PermisosService } from '../../../core/services/permisos.service';
+import { AccionFila, AccionesFila } from '../../../shared/acciones-fila/acciones-fila';
+import { DialogoService } from '../../../shared/components/dialogo-confirmacion/dialogo.service';
+import { ModoProducto, aplicarModo, crearFormProducto, cuerpoCatalogo, cuerpoProducto, estadoStock, faltaFechaCaducidad } from './producto-form';
+import { Productos, filtrarPorCaducidad, ordenarProductos } from './productos';
+
+describe('formulario de producto', () => {
+  const llenar = (modo: ModoProducto) => {
+    const form = crearFormProducto();
+    aplicarModo(form, modo);
+    return form;
+  };
+
+  it('al crear, el código es opcional y se generan solos los demás valores por defecto', () => {
+    const form = llenar('crear');
+    form.patchValue({ nombre: 'Proteína', categoriaId: 'SUP', precio: 25 });
+    expect(form.valid).toBe(true);
+    const cuerpo = cuerpoProducto(form.getRawValue(), 'crear');
+    expect(cuerpo['id']).toBeUndefined();
+    expect(cuerpo).toMatchObject({ nombre: 'Proteína', unidadMedidaId: 'UND', precio: 25, pagaIva: 'S', publicarWeb: 'S', estado: 'A' });
+  });
+
+  it('al crear, el precio es obligatorio', () => {
+    const form = llenar('crear');
+    form.patchValue({ nombre: 'Agua', categoriaId: 'BEB' });
+    expect(form.controls.precio.errors).toEqual({ required: true });
+  });
+
+  it('en modo proveedor no hay precio ni stock, el costo es obligatorio y el stock mínimo es opcional', () => {
+    const form = llenar('proveedor');
+    expect(form.controls.precio.disabled).toBe(true);
+    expect(form.controls.stock.disabled).toBe(true);
+    expect(form.controls.publicarWeb.disabled).toBe(true);
+    form.patchValue({ nombre: 'Barra', categoriaId: 'SNK' });
+    expect(form.valid).toBe(false);
+    expect(form.controls.costoUnit.errors).toEqual({ required: true });
+    form.patchValue({ costoUnit: 0.8, codigoProveedor: 'B-1', cantidadMinima: 12 });
+    expect(form.valid).toBe(true);
+    const cuerpo = cuerpoCatalogo(form.getRawValue());
+    expect(cuerpo['stockMin']).toBeUndefined();
+    expect(cuerpo).toMatchObject({ costoUnit: 0.8, codigoProveedor: 'B-1', cantidadMinima: 12 });
+    expect(cuerpo['precio']).toBeUndefined();
+    expect(cuerpo['stock']).toBeUndefined();
+  });
+
+  it('al editar, vaciar la imagen la quita (null); al crear no se envía', () => {
+    const form = llenar('editar');
+    expect(cuerpoProducto(form.getRawValue(), 'editar')['imagenUrl']).toBeNull();
+    expect(cuerpoProducto(form.getRawValue(), 'crear')['imagenUrl']).toBeUndefined();
+    form.patchValue({ imagenUrl: 'https://ejemplo.com/a.png' });
+    expect(cuerpoProducto(form.getRawValue(), 'editar')['imagenUrl']).toBe('https://ejemplo.com/a.png');
+  });
+
+  it('exige la fecha de caducidad solo cuando caduca y el stock sube', () => {
+    const form = llenar('editar');
+    form.patchValue({ controlaCaducidad: true, stock: 10 });
+    expect(faltaFechaCaducidad(form.getRawValue(), 10)).toBe(false);
+    expect(faltaFechaCaducidad(form.getRawValue(), 5)).toBe(true);
+    form.patchValue({ fechaCaducidad: '2027-01-31' });
+    expect(faltaFechaCaducidad(form.getRawValue(), 5)).toBe(false);
+  });
+
+  it('estadoStock distingue sin stock, stock mínimo y unidades caducadas', () => {
+    expect(estadoStock({ stock: 0 }).nivel).toBe('sin');
+    expect(estadoStock({ stock: 3, stockMin: 5 }).nivel).toBe('minimo');
+    expect(estadoStock({ stock: 10, stockVendible: 7 }).nivel).toBe('caducadas');
+    expect(estadoStock({ stock: 10, stockMin: 2 }).nivel).toBe('normal');
+  });
+});
+
+describe('listado de productos', () => {
+  const filas = [
+    { id: 'B', nombre: 'Barra', proximaCaducidad: '2027-03-01', diasParaCaducar: 90 },
+    { id: 'A', nombre: 'Agua', proximaCaducidad: '2026-12-20', diasParaCaducar: 10 },
+    { id: 'C', nombre: 'Creatina', proximaCaducidad: null, diasParaCaducar: null },
+    { id: 'D', nombre: 'Doble', proximaCaducidad: '2026-11-01', diasParaCaducar: -5 },
+  ];
+  it('ordena por caducidad (los que no caducan al final) o por nombre', () => {
+    expect(ordenarProductos(filas, 'caducidad').map((p) => p['id'])).toEqual(['D', 'A', 'B', 'C']);
+    expect(ordenarProductos(filas, 'nombre').map((p) => p['id'])).toEqual(['A', 'B', 'C', 'D']);
+  });
+  it('filtra por caducar (0 a 30 días) y caducados', () => {
+    expect(filtrarPorCaducidad(filas, 'porCaducar').map((p) => p['id'])).toEqual(['A']);
+    expect(filtrarPorCaducidad(filas, 'caducados').map((p) => p['id'])).toEqual(['D']);
+  });
+});
+
+describe('desactivar producto', () => {
+  let admin: Record<string, jest.Mock>;
+  let fixture: ComponentFixture<Productos>;
+
+  beforeEach(async () => {
+    admin = {
+      productos: jest.fn(() => of({ data: [{ id: 'PF1', nombre: 'Agua', estado: 'A', stock: 5 }], pagination: { page: 1, total: 1, totalPages: 1 } })),
+      categorias: jest.fn(() => of([])),
+      tablaOpciones: jest.fn(() => of([])),
+      desactivarProducto: jest.fn(() => of({})),
+    };
+    await TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AdminApi, useValue: admin },
+        { provide: PermisosService, useValue: { puede: () => true, esAdm: () => true } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}), data: {} } } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(Productos);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  function accionDesactivar(): AccionFila {
+    const acciones = (fixture.componentInstance as unknown as { acciones: (p: object) => AccionFila[] }).acciones({ id: 'PF1', nombre: 'Agua', estado: 'A' });
+    return acciones.find((a) => a.texto === 'Desactivar') as AccionFila;
+  }
+
+  it('explica que dejará de mostrarse en la tienda y solo llama a la API al confirmar', async () => {
+    const accion = accionDesactivar();
+    expect(accion.peligro).toBe(true);
+    expect(accion.confirmar?.mensaje).toContain('Dejará de mostrarse en la tienda');
+
+    const filaFixture = TestBed.createComponent(AccionesFila);
+    filaFixture.componentRef.setInput('acciones', [accion]);
+    filaFixture.detectChanges();
+    const dialogo = TestBed.inject(DialogoService);
+
+    // Cancelar: no se llama a la API.
+    const cancelada = filaFixture.componentInstance.ejecutar(accion);
+    expect(dialogo.solicitud()).not.toBeNull();
+    dialogo.responder(false);
+    await cancelada;
+    expect(admin['desactivarProducto']).not.toHaveBeenCalled();
+
+    // Confirmar: ahora sí.
+    const confirmada = filaFixture.componentInstance.ejecutar(accion);
+    dialogo.responder(true);
+    await confirmada;
+    expect(admin['desactivarProducto']).toHaveBeenCalledWith('PF1');
+  });
+});
