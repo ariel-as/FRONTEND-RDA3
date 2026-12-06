@@ -84,6 +84,8 @@ export class ComboboxBusqueda implements ControlValueAccessor {
   readonly ayuda = input('');
   readonly obligatorio = input(false);
   readonly elegido = output<OpcionCombo | null>();
+  /** Texto que escribe la persona (para pedir resultados al servidor cuando la lista es larga). */
+  readonly busqueda = output<string>();
 
   protected readonly valor = signal('');
   protected readonly texto = signal('');
@@ -121,6 +123,7 @@ export class ComboboxBusqueda implements ControlValueAccessor {
     this.texto.set(texto);
     this.valor.set('');
     this.alCambiar('');
+    this.busqueda.emit(texto);
     this.abierto.set(true);
     this.activo.set(texto.trim() && this.visibles().length ? 0 : -1);
   }
