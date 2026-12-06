@@ -34,11 +34,11 @@ export const INICIO_PANEL = { texto: 'Dashboard', ruta: '/admin', permiso: null 
 
 export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Entradas y aforo', ruta: '/admin/entradas', tabla: 'asistencia_cliente', grupo: 'Recepción', permiso: ['entradas', 'aforo'], icono: 'door-open' },
-  { texto: 'Inscripciones', ruta: '/admin/inscripciones', tabla: 'inscripcion', grupo: 'Recepción', permiso: 'inscripciones', icono: 'person-plus' },
+  { texto: 'Inscripciones', ruta: '/admin/inscripciones', grupo: 'Recepción', permiso: 'inscripciones', icono: 'person-plus' },
   { texto: 'Clientes', ruta: '/admin/clientes', tabla: 'cliente', grupo: 'Recepción', permiso: 'clientes', icono: 'people' },
-  { texto: 'Pedidos web', ruta: '/admin/pedidos', tabla: 'pedido', grupo: 'Recepción', permiso: 'pedidos', icono: 'bag-check' },
-  { texto: 'Ventas en mostrador', ruta: '/admin/ventas', tabla: 'venta', grupo: 'Recepción', permiso: 'ventas', icono: 'cash-coin' },
-  { texto: 'Caja', ruta: '/admin/caja', tabla: 'cuadre_turno', grupo: 'Recepción', permiso: 'caja', icono: 'safe' },
+  { texto: 'Pedidos web', ruta: '/admin/pedidos', grupo: 'Recepción', permiso: 'pedidos', icono: 'bag-check' },
+  { texto: 'Ventas en mostrador', ruta: '/admin/ventas', grupo: 'Recepción', permiso: 'ventas', icono: 'cash-coin' },
+  { texto: 'Caja', ruta: '/admin/caja', grupo: 'Recepción', permiso: 'caja', icono: 'safe' },
   { texto: 'Productos', ruta: '/admin/productos', grupo: 'Inventario', permiso: 'inventario', icono: 'box-seam' },
   { texto: 'Lotes y kárdex', ruta: '/admin/inventario', tabla: 'lote_producto', grupo: 'Inventario', permiso: 'inventario', icono: 'boxes' },
   { texto: 'Compras', ruta: '/admin/compras', tabla: 'orden_compra', grupo: 'Inventario', permiso: 'compras', icono: 'truck' },
@@ -50,9 +50,10 @@ export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Usuarios', ruta: '/admin/usuarios', tabla: 'usuario', grupo: 'Administración', permiso: 'usuarios', icono: 'person-gear' },
   { texto: 'Datos del gimnasio', ruta: '/admin/gimnasio', tabla: 'gimnasio', grupo: 'Administración', permiso: 'gimnasio', icono: 'building' },
   { texto: 'Otras tablas', ruta: '/admin/tablas', grupo: 'Administración', permiso: 'tablas', icono: 'table' },
-  { texto: 'Cierres de caja', ruta: '/admin/caja', fragmento: 'cierres', tabla: 'cuadre_turno', grupo: 'Contabilidad', permiso: 'caja:cierre', icono: 'lock' },
+  { texto: 'Cierres de caja', ruta: '/admin/caja', fragmento: 'cierres', grupo: 'Contabilidad', permiso: 'caja:cierre', icono: 'lock' },
   { texto: 'Facturas', ruta: '/admin/facturas', tabla: 'factura', grupo: 'Contabilidad', permiso: 'facturas', icono: 'receipt' },
-  { texto: 'Notas de crédito', ruta: '/admin/notas-credito', tabla: 'nota_credito', grupo: 'Contabilidad', permiso: 'facturas:leer', icono: 'receipt-cutoff' },
+  // Sin `tabla`: el backend no tiene la tabla nota_credito, así que queda en pantalla provisional hasta EXTRA.
+  { texto: 'Notas de crédito', ruta: '/admin/notas-credito', grupo: 'Contabilidad', permiso: 'facturas:leer', icono: 'receipt-cutoff' },
   { texto: 'Reportes', ruta: '/admin/reportes', grupo: 'Contabilidad', permiso: 'reportes', icono: 'graph-up' },
   { texto: 'Mensajes de contacto', ruta: '/admin/mensajes', tabla: 'mensaje_contacto', grupo: 'Comunicación', permiso: 'mensajes', icono: 'envelope' },
   { texto: 'Notificaciones', ruta: '/admin/notificaciones', tabla: 'notificacion', grupo: 'Comunicación', permiso: null, icono: 'bell' },
@@ -76,13 +77,13 @@ export interface AccesoRapido {
 
 /** H7 y regla de 3 clics: tareas frecuentes de cada rol, a un clic desde el dashboard. */
 export const ACCESOS_RAPIDOS: AccesoRapido[] = [
-  { texto: 'Venta en mostrador', ruta: '/admin/ventas', permiso: 'ventas', roles: ['REC'], icono: 'cash-coin', tabla: 'venta' },
-  { texto: 'Cobrar inscripción', ruta: '/admin/inscripciones', permiso: 'inscripciones', roles: ['REC'], icono: 'person-plus', tabla: 'inscripcion' },
+  { texto: 'Venta en mostrador', ruta: '/admin/ventas', permiso: 'ventas', roles: ['REC'], icono: 'cash-coin' },
+  { texto: 'Cobrar inscripción', ruta: '/admin/inscripciones', permiso: 'inscripciones', roles: ['REC'], icono: 'person-plus' },
   { texto: 'Registrar entrada', ruta: '/admin/entradas', permiso: ['entradas', 'aforo'], roles: ['REC'], icono: 'door-open', tabla: 'asistencia_cliente' },
-  { texto: 'Pedidos web', ruta: '/admin/pedidos', permiso: 'pedidos', roles: ['REC'], icono: 'bag-check', tabla: 'pedido' },
+  { texto: 'Pedidos web', ruta: '/admin/pedidos', permiso: 'pedidos', roles: ['REC'], icono: 'bag-check' },
   { texto: 'Facturas', ruta: '/admin/facturas', permiso: 'facturas', roles: ['CON'], icono: 'receipt', tabla: 'factura' },
   { texto: 'Reportes', ruta: '/admin/reportes', permiso: 'reportes', roles: ['CON'], icono: 'graph-up' },
-  { texto: 'Cierres de caja', ruta: '/admin/caja', permiso: 'caja:cierre', roles: ['CON'], icono: 'lock', tabla: 'cuadre_turno' },
+  { texto: 'Cierres de caja', ruta: '/admin/caja', permiso: 'caja:cierre', roles: ['CON'], icono: 'lock' },
   { texto: 'Rutinas', ruta: '/admin/rutinas', permiso: 'rutinas', roles: ['ENT'], icono: 'clipboard-pulse', tabla: 'rutina' },
   { texto: 'Clases', ruta: '/admin/clases', permiso: 'clases', roles: ['ENT'], icono: 'calendar-event', tabla: 'clase' },
   { texto: 'Productos', ruta: '/admin/productos', permiso: 'inventario', roles: ['ADM'], icono: 'box-seam' },
