@@ -19,7 +19,7 @@ import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vaci
   `,
   template: `
     @if (carrito.panelAbierto()) {
-      <div class="offcanvas-backdrop fade show" (click)="carrito.cerrarPanel()"></div>
+      <button type="button" class="offcanvas-backdrop fade show border-0" tabindex="-1" aria-label="Cerrar el carrito" (click)="carrito.cerrarPanel()"></button>
     }
     <aside
       #panel

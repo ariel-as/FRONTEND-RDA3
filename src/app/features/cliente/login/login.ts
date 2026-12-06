@@ -14,7 +14,10 @@ import { VerContrasena } from '../../../shared/components/ver-contrasena/ver-con
 import { aplicarErroresServidor } from '../../../shared/errores-servidor';
 import { validarCedula, validarCoincidencia, validarContrasena, validarCorreo, validarNombre, validarTelefono } from '../../../shared/validators';
 
-type Resultado = { tipo: 'exito' | 'error' | 'info'; texto: string };
+interface Resultado {
+  tipo: 'exito' | 'error' | 'info';
+  texto: string;
+}
 
 /** Destino seguro después de entrar: solo rutas internas (nunca `//` ni otro sitio). */
 export function destinoSeguro(volver: string | null | undefined, hayPendencia: boolean): string {
