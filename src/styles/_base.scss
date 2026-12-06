@@ -162,3 +162,15 @@ body {
     border: 2px solid ButtonText;
   }
 }
+
+// Imprimir solo la rutina del cliente (mi-cuenta).
+@media print {
+  body.imprimiendo-rutina header,
+  body.imprimiendo-rutina footer,
+  body.imprimiendo-rutina aside,
+  body.imprimiendo-rutina .no-imprimir-rutina,
+  body.imprimiendo-rutina app-page-header,
+  body.imprimiendo-rutina .saltar-contenido {
+    display: none !important;
+  }
+}

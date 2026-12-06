@@ -49,10 +49,10 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./features/publico/inicio/inicio').then((m) => m.Inicio), title: 'Inicio' + marca },
       { path: 'checkout', loadComponent: () => import('./features/publico/checkout/checkout').then((m) => m.Checkout), canActivate: [clienteGuard], title: 'Finalizar compra' + marca },
-      pantalla('cliente/login', 'Ingresar o crear cuenta'),
-      pantalla('cliente/mi-cuenta', 'Mi cuenta', { canActivate: [clienteGuard] }),
-      pantalla('cliente/mis-pedidos', 'Mis pedidos', { canActivate: [clienteGuard] }),
-      pantalla('cliente/nutricion', 'Nutrición'),
+      { path: 'cliente/login', loadComponent: () => import('./features/cliente/login/login').then((m) => m.Login), title: 'Ingresar o crear cuenta' + marca },
+      { path: 'cliente/mi-cuenta', loadComponent: () => import('./features/cliente/mi-cuenta/mi-cuenta').then((m) => m.MiCuenta), canActivate: [clienteGuard], title: 'Mi cuenta' + marca },
+      { path: 'cliente/mis-pedidos', loadComponent: () => import('./features/cliente/mis-pedidos/mis-pedidos').then((m) => m.MisPedidos), canActivate: [clienteGuard], title: 'Mis pedidos' + marca },
+      { path: 'cliente/nutricion', loadComponent: () => import('./features/cliente/nutricion/nutricion').then((m) => m.Nutricion), title: 'Nutrición' + marca },
     ],
   },
   // El login del panel va fuera del layout: no tiene sidebar.
