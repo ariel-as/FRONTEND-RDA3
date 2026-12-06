@@ -1,1 +1,24 @@
-/* You can add global styles to this file, and also import other style files */
+@use 'styles/tokens' as t;
+@use 'bootstrap/scss/bootstrap' with (
+  $primary: t.$amarillo-500,
+  $body-bg: t.$gris-100,
+  $enable-dark-mode: true,
+  $enable-shadows: false,
+  $min-contrast-ratio: 4.5,
+  $font-family-sans-serif: (system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
+  $grid-breakpoints: (xs: 0, sm: 576px, md: 768px, lg: 1024px, xl: 1280px, xxl: 1536px),
+  $container-max-widths: (sm: 540px, md: 720px, lg: 984px, xl: 1200px, xxl: 1400px)
+);
+
+@use 'styles/base';
+
+:root,
+[data-bs-theme='light'] {
+  @include t.tema-claro;
+  @include t.puente-bootstrap;
+}
+
+[data-bs-theme='dark'] {
+  @include t.tema-oscuro;
+  @include t.puente-bootstrap;
+}

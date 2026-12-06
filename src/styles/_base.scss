@@ -1,0 +1,164 @@
+// Estilos globales: foco, botones, tarjetas, preferencias del sistema y utilidades compartidas.
+
+body {
+  background: var(--color-fondo);
+  color: var(--color-texto);
+}
+
+// Foco visible en los dos temas (WCAG 2.4.7 / 1.4.11). Nunca se elimina.
+:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+// Acción primaria: relleno amarillo con texto oscuro en ambos temas.
+.btn-primary {
+  --bs-btn-bg: var(--color-accion-primaria);
+  --bs-btn-border-color: var(--color-accion-primaria);
+  --bs-btn-color: var(--color-texto-sobre-accion);
+  --bs-btn-hover-bg: var(--color-accion-primaria-hover);
+  --bs-btn-hover-border-color: var(--color-accion-primaria-hover);
+  --bs-btn-hover-color: var(--color-texto-sobre-accion);
+  --bs-btn-active-bg: var(--color-accion-primaria-hover);
+  --bs-btn-active-border-color: var(--color-accion-primaria-hover);
+  --bs-btn-active-color: var(--color-texto-sobre-accion);
+  --bs-btn-disabled-bg: var(--color-superficie-2);
+  --bs-btn-disabled-border-color: var(--color-borde-suave);
+  --bs-btn-disabled-color: var(--color-texto-suave);
+  font-weight: 600;
+}
+
+// Peligrosos: rojo con contorno.
+.btn-outline-danger {
+  --bs-btn-color: var(--color-error);
+  --bs-btn-border-color: var(--color-error);
+  --bs-btn-hover-bg: var(--color-error);
+  --bs-btn-hover-border-color: var(--color-error);
+  --bs-btn-hover-color: var(--color-fondo);
+  --bs-btn-active-bg: var(--color-error);
+  --bs-btn-active-border-color: var(--color-error);
+  --bs-btn-active-color: var(--color-fondo);
+}
+
+// Objetivos táctiles de 44 px como mínimo.
+.btn,
+.form-control,
+.form-select {
+  min-height: 44px;
+}
+
+.card {
+  --bs-card-bg: var(--color-superficie);
+  --bs-card-border-color: var(--color-borde-suave);
+}
+
+.form-control,
+.form-select {
+  background-color: var(--color-superficie);
+  border-color: var(--color-borde);
+}
+
+.text-bg-estado {
+  border: 1px solid currentcolor;
+}
+
+// Enlace "Saltar al contenido".
+.saltar-contenido {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 2000;
+  padding: 0.75rem 1rem;
+  background: var(--color-accion-primaria);
+  color: var(--color-texto-sobre-accion);
+  font-weight: 600;
+  border-radius: 0.375rem;
+
+  &:focus {
+    top: 0.5rem;
+  }
+}
+
+.pf-superficie {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 0.5rem;
+}
+
+.pf-skeleton {
+  display: block;
+  height: 1rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(90deg, var(--color-superficie-2), var(--color-borde-suave), var(--color-superficie-2));
+  background-size: 200% 100%;
+  animation: pf-skeleton 1.4s ease-in-out infinite;
+}
+
+@keyframes pf-skeleton {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+// Preferencias del sistema.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-bs-theme] {
+    --color-borde-suave: var(--color-borde);
+  }
+
+  [data-bs-theme='light'] {
+    --color-texto: #000;
+    --color-texto-suave: #222;
+  }
+
+  [data-bs-theme='dark'] {
+    --color-texto: #fff;
+    --color-texto-suave: #eee;
+  }
+
+  .btn,
+  .form-control,
+  .form-select,
+  .card {
+    border-width: 2px;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible,
+  .btn:focus-visible,
+  .form-control:focus-visible,
+  .form-select:focus-visible {
+    outline: 3px solid Highlight;
+    box-shadow: none;
+  }
+
+  .btn,
+  .form-control,
+  .form-select,
+  .card,
+  .pf-superficie {
+    border: 2px solid ButtonText;
+  }
+}

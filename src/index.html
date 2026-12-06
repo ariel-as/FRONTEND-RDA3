@@ -1,11 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="es" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
-  <title>PlanetaFitnessWeb</title>
+  <title>Planeta Fitness</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Planeta Fitness: gimnasio en Quito. Planes, tienda, clases y rutinas.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    // Tema inicial antes de pintar: lo guardado o, si no hay, el del sistema.
+    (function () {
+      var t = null;
+      try { t = JSON.parse(localStorage.getItem('pf_tema')); } catch (e) { t = null; }
+      if (t !== 'claro' && t !== 'oscuro') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+      }
+      document.documentElement.setAttribute('data-bs-theme', t === 'oscuro' ? 'dark' : 'light');
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

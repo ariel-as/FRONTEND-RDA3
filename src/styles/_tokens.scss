@@ -1,0 +1,79 @@
+// Tokens de diseño en 3 niveles: primitivo -> semántico -> componente.
+// Los componentes usan solo los semánticos (--color-*). Bootstrap se alimenta de los primitivos.
+
+// ---- 1. Primitivos ----
+$amarillo-500: #ffd000;
+$amarillo-600: #e6bb00;
+$carbon-900: #121212;
+$carbon-800: #1f1f1f;
+$carbon-700: #2b2b2b;
+$gris-100: #f4f4f4;
+$gris-300: #d4d4d4;
+$gris-500: #767676;
+$gris-700: #4a4a4a;
+$blanco: #ffffff;
+$rojo-700: #b3261e;
+$rojo-400: #ff8a80;
+$verde-700: #1b6e3a;
+$verde-400: #6fd49a;
+$ambar-800: #7a4e00;
+$ambar-300: #ffc860;
+$azul-700: #0b5394;
+$azul-300: #8ec5ff;
+
+// ---- 2. Semánticos (un bloque por tema) ----
+@mixin tema-claro {
+  --color-fondo: #{$gris-100};
+  --color-superficie: #{$blanco};
+  --color-superficie-2: #ececec;
+  --color-texto: #1a1a1a;
+  --color-texto-suave: #{$gris-700};
+  --color-borde: #{$gris-500};
+  --color-borde-suave: #{$gris-300};
+  --color-accion-primaria: #{$amarillo-500};
+  --color-accion-primaria-hover: #{$amarillo-600};
+  --color-texto-sobre-accion: #{$carbon-900};
+  --color-enlace: #{$ambar-800};
+  --color-exito: #{$verde-700};
+  --color-error: #{$rojo-700};
+  --color-advertencia: #{$ambar-800};
+  --color-info: #{$azul-700};
+  --color-foco: #{$carbon-900};
+}
+
+@mixin tema-oscuro {
+  --color-fondo: #{$carbon-900};
+  --color-superficie: #{$carbon-800};
+  --color-superficie-2: #{$carbon-700};
+  --color-texto: #e4e4e4;
+  --color-texto-suave: #b8b8b8;
+  --color-borde: #8c8c8c;
+  --color-borde-suave: #3a3a3a;
+  --color-accion-primaria: #{$amarillo-500};
+  --color-accion-primaria-hover: #ffdd33;
+  --color-texto-sobre-accion: #{$carbon-900};
+  --color-enlace: #{$amarillo-500};
+  --color-exito: #{$verde-400};
+  --color-error: #{$rojo-400};
+  --color-advertencia: #{$ambar-300};
+  --color-info: #{$azul-300};
+  --color-foco: #{$amarillo-500};
+}
+
+// ---- 3. Componente: variables de Bootstrap que apuntan a los semánticos ----
+@mixin puente-bootstrap {
+  --bs-body-bg: var(--color-fondo);
+  --bs-body-color: var(--color-texto);
+  --bs-secondary-color: var(--color-texto-suave);
+  --bs-tertiary-bg: var(--color-superficie-2);
+  --bs-border-color: var(--color-borde-suave);
+  --bs-link-color: var(--color-enlace);
+  --bs-link-hover-color: var(--color-texto);
+  --bs-link-color-rgb: initial;
+  --bs-success: var(--color-exito);
+  --bs-danger: var(--color-error);
+  --bs-warning: var(--color-advertencia);
+  --bs-info: var(--color-info);
+  --bs-form-invalid-color: var(--color-error);
+  --bs-form-invalid-border-color: var(--color-error);
+}
