@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnChanges, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnChanges, SimpleChanges, effect, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -249,8 +249,9 @@ export class ProductoFormulario implements OnChanges {
     this.form.controls.imagenUrl.valueChanges.subscribe(() => this.imagenFalla.set(false));
   }
 
-  ngOnChanges(): void {
-    this.precargar();
+  ngOnChanges(cambios: SimpleChanges): void {
+    // Solo el modo o el producto reinician el formulario: que lleguen las categorías o unidades no borra lo escrito.
+    if (cambios['modo'] || cambios['producto']) this.precargar();
   }
 
   protected titulo(): string {
