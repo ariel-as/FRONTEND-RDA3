@@ -47,19 +47,32 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
   imports: [NgTemplateOutlet, RouterLink, TarjetaProducto, TarjetaPlan, TarjetaClase, TarjetaEntrenador, TarjetaServicio, EstadoVacio, Contacto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    section { scroll-margin-top: 1rem; }
-    .hero { background: var(--color-superficie); border: 1px solid var(--color-borde-suave); border-radius: .5rem; }
+    /* Hero como la referencia: cartel siempre oscuro con texto blanco sobre la foto del gimnasio (colores fijos, fuera del tema). */
+    .pf-hero { position: relative; isolation: isolate; overflow: hidden; background-color: #0a0a0a; color: #fff; border-radius: .5rem; }
+    .pf-hero-foto { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
+    .pf-hero-contenido { position: relative; }
+    .pf-hero h1 { color: #fff; }
+    .pf-hero .resaltado { color: #fff; text-decoration: underline; text-decoration-color: var(--color-accion-primaria); text-decoration-thickness: .15em; text-underline-offset: .1em; }
+    .pf-hero .lead { color: #d4d4d4; }
+    .pf-hero .btn-outline-light:hover { color: #0a0a0a; }
+    .pf-hero .cartel { display: inline-block; max-width: 100%; padding: .25rem .6rem; border-radius: .5rem; background: rgba(0, 0, 0, .55); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .95); }
   `,
   template: `
-    <section id="inicio" class="hero text-center px-3 py-5 mb-5" aria-labelledby="titulo-hero">
-      <h1 id="titulo-hero" class="display-4 fw-bold text-uppercase">Entrena. Supera. Evoluciona.</h1>
-      <p class="lead mx-auto mt-3" style="max-width: 40rem">Un gimnasio de dos pisos con tres entrenadores y rutinas creadas según tu nivel. La constancia empieza hoy.</p>
-      <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-        <a routerLink="/" fragment="planes" class="btn btn-primary btn-lg">Ver planes</a>
-        <a routerLink="/" fragment="tienda" class="btn btn-outline-secondary btn-lg">Ver tienda</a>
+    <section id="inicio" class="pf-hero text-center mb-5" aria-labelledby="titulo-hero">
+      <picture>
+        <source type="image/webp" srcset="img/gimnasio/hero-gimnasio.webp" />
+        <img src="img/gimnasio/hero-gimnasio.jpg" alt="" aria-hidden="true" class="pf-hero-foto" width="1200" height="800" fetchpriority="high" />
+      </picture>
+      <div class="pf-hero-contenido px-3 py-5 my-md-4">
+        <h1 id="titulo-hero" class="display-4 fw-bold text-uppercase">Entrena.<br />Supera.<br /><span class="resaltado">Evoluciona.</span></h1>
+        <p class="lead mx-auto mt-3" style="max-width: 40rem">Un gimnasio de dos pisos con tres entrenadores y rutinas creadas según tu nivel. La constancia empieza hoy.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+          <a routerLink="/" fragment="planes" class="btn btn-primary btn-lg">Ver planes</a>
+          <a routerLink="/" fragment="tienda" class="btn btn-outline-light btn-lg">Ver tienda</a>
+        </div>
+        @if (identidad.datos().direccion) {<p class="small mt-4 mb-0"><span class="cartel">{{ identidad.datos().direccion }}</span></p>}
+        <p id="mensaje-dinamico" class="small fw-semibold mt-2 mb-0" role="status" aria-live="polite">@if (mensajeCatalogo()) {<span class="cartel">{{ mensajeCatalogo() }}</span>}</p>
       </div>
-      <p class="small text-body-secondary mt-4 mb-0">{{ identidad.datos().direccion }}</p>
-      <p id="mensaje-dinamico" class="small fw-semibold mt-2 mb-0" role="status" aria-live="polite">{{ mensajeCatalogo() }}</p>
     </section>
 
     <section id="planes" class="mb-5" aria-labelledby="titulo-planes" [attr.aria-busy]="cargando()">

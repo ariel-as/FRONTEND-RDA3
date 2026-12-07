@@ -1,3 +1,4 @@
+import { ViewportScroller } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -30,7 +31,7 @@ const SECCIONES: [string, string][] = [
   `,
   template: `
     <a class="saltar-contenido" href="#contenido" (click)="saltar($event)">Saltar al contenido</a>
-    <header class="border-bottom bg-body">
+    <header class="sticky-top border-bottom bg-body">
       <nav class="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-2" aria-label="Navegación principal">
         <a routerLink="/" class="d-inline-flex" aria-label="Planeta Fitness, ir al inicio">
           <img src="img/logo/logo-planeta.png" class="logo" alt="Planeta Fitness" width="62" height="56" />
@@ -142,6 +143,8 @@ export class PublicoLayout implements OnInit {
   protected readonly cuentaAbierta = signal(false);
 
   constructor() {
+    // La cabecera es fija (sticky-top): las anclas que Angular desplaza dejan su alto libre arriba.
+    inject(ViewportScroller).setOffset(() => [0, (document.querySelector<HTMLElement>('header.sticky-top')?.offsetHeight ?? 0) + 16]);
     // Al navegar se cierran los menús y el foco vuelve al contenido (lectores de pantalla).
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))

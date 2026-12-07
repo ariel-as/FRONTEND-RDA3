@@ -1,3 +1,4 @@
+import { ViewportScroller } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -58,7 +59,7 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
     </aside>
 
     <div class="contenido">
-      <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom bg-body px-3 py-2">
+      <header class="sticky-top d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom bg-body px-3 py-2">
         <div class="d-flex align-items-center gap-2">
           <button type="button" class="btn btn-outline-secondary d-lg-none" aria-controls="menu-panel" [attr.aria-expanded]="menuAbierto()" aria-label="Abrir el menú del panel" (click)="menuAbierto.set(true)">
             <i class="bi bi-list" aria-hidden="true"></i>
@@ -114,6 +115,8 @@ export class AdminLayout {
   });
 
   constructor() {
+    // La barra superior es fija (sticky-top): las anclas que Angular desplaza dejan su alto libre arriba.
+    inject(ViewportScroller).setOffset(() => [0, (document.querySelector<HTMLElement>('header.sticky-top')?.offsetHeight ?? 0) + 16]);
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => {
