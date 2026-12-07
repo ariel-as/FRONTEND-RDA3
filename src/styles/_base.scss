@@ -57,9 +57,118 @@ body {
   min-height: 44px;
 }
 
+// Tarjetas: radio de 12 px, borde sutil y sombra leve.
 .card {
   --bs-card-bg: var(--color-superficie);
   --bs-card-border-color: var(--color-borde-suave);
+  --bs-card-border-radius: 12px;
+  --bs-card-inner-border-radius: 11px;
+  --bs-card-spacer-y: 1.5rem;
+  --bs-card-spacer-x: 1.5rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px rgb(0 0 0 / 0.05);
+}
+
+[data-bs-theme='dark'] .card {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+// Encabezado de pantalla: título grande y descripción breve en gris.
+.pf-page-header {
+  [descripcion] {
+    color: var(--color-texto-suave);
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  .breadcrumb {
+    font-size: 0.85rem;
+  }
+}
+
+// Botones: mismo radio, ícono a la izquierda con separación.
+.btn {
+  --bs-btn-border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.btn.w-100 {
+  display: flex;
+}
+
+// Pestañas con indicador inferior amarillo, sin cajas.
+.nav-tabs {
+  --bs-nav-tabs-border-width: 0;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-borde-suave);
+
+  .nav-link {
+    min-height: 44px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    color: var(--color-texto-suave);
+    background: transparent;
+    font-weight: 500;
+
+    &:hover {
+      color: var(--color-texto);
+      border-bottom-color: var(--color-borde-suave);
+    }
+
+    &.active,
+    &[aria-selected='true'] {
+      color: var(--color-texto);
+      background: transparent;
+      border-bottom-color: var(--color-accion-primaria);
+      font-weight: 600;
+    }
+  }
+}
+
+// Sitio público: tarjetas a la misma altura, imagen en proporción fija y precio destacado.
+app-tarjeta-plan,
+app-tarjeta-producto,
+app-tarjeta-clase,
+app-tarjeta-entrenador,
+app-tarjeta-servicio {
+  display: block;
+  height: 100%;
+
+  .card {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .card-img-top {
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
+
+  .card-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-body > .btn:last-child,
+  .card-body > :last-child .btn {
+    margin-top: auto;
+  }
+}
+
+.pf-precio,
+app-tarjeta-plan .fs-2 {
+  color: var(--color-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+app-publico-layout main > * > section[id] {
+  padding-top: 1rem;
+  margin-bottom: 4rem !important;
 }
 
 .form-control,

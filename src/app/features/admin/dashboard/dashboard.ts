@@ -29,14 +29,37 @@ interface PedidoReciente {
   total?: number | string;
 }
 
+const ICONOS_KPI: [RegExp, string][] = [
+  [/aforo/i, 'bi-people-fill'],
+  [/caja|cuadre/i, 'bi-safe'],
+  [/pedido/i, 'bi-bag-check'],
+  [/inscrip|plan/i, 'bi-person-plus'],
+  [/factura/i, 'bi-receipt'],
+  [/rutina/i, 'bi-clipboard-pulse'],
+  [/producto/i, 'bi-box-seam'],
+  [/stock/i, 'bi-exclamation-triangle'],
+  [/cliente/i, 'bi-people'],
+  [/mensaje/i, 'bi-chat-dots'],
+];
+
+/** Ícono de una tarjeta de indicador según su título. */
+export function iconoIndicador(titulo: string): string {
+  return ICONOS_KPI.find(([r]) => r.test(titulo))?.[1] ?? 'bi-graph-up';
+}
+
 /** `/admin`: indicadores del rol, resumen, alertas de inventario, pedidos recientes y accesos rápidos. */
 @Component({
   selector: 'app-dashboard',
   imports: [RouterLink, DatePipe, CurrencyPipe, PageHeader, Mensaje, BotonAccion, InsigniaEstado],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .indicador { text-decoration: none; color: inherit; }
-    .valor { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+    .indicador { text-decoration: none; color: inherit; transition: border-color .15s ease, transform .15s ease; }
+    .indicador:hover { border-color: var(--color-borde); transform: translateY(-2px); }
+    .valor { font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .icono-kpi { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: var(--color-superficie-2); font-size: 1.1rem; }
+    .acceso { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; min-width: 9.5rem; padding: 1rem; border-radius: 12px; text-align: left; font-weight: 600; }
+    .acceso .bi { font-size: 1.4rem; }
+    @media (prefers-reduced-motion: reduce) { .indicador { transition: none; } .indicador:hover { transform: none; } }
   `,
   template: `
     <app-page-header titulo="Dashboard" />
@@ -47,7 +70,7 @@ interface PedidoReciente {
         <h2 id="titulo-rapidos" class="h5">Accesos rápidos</h2>
         <div class="d-flex flex-wrap gap-2">
           @for (a of accesos(); track a.texto) {
-            <a class="btn btn-outline-primary" [routerLink]="a.enlace.ruta" [queryParams]="a.enlace.params" [fragment]="a.enlace.fragmento">
+            <a class="btn btn-outline-secondary acceso" [routerLink]="a.enlace.ruta" [queryParams]="a.enlace.params" [fragment]="a.enlace.fragmento">
               <i class="bi" [class]="'bi-' + a.icono" aria-hidden="true"></i> {{ a.texto }}
             </a>
           }
@@ -62,7 +85,10 @@ interface PedidoReciente {
           @for (t of indicadoresRol(); track t.titulo) {
             <div class="col-6 col-lg-3">
               <div class="card h-100"><div class="card-body">
-                <p class="small text-body-secondary mb-1">{{ t.titulo }}</p>
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <p class="small text-body-secondary mb-0">{{ t.titulo }}</p>
+                  <span class="icono-kpi" aria-hidden="true"><i class="bi" [class]="icono(t.titulo)"></i></span>
+                </div>
                 <p class="valor mb-1">{{ t.valor }}</p>
                 <a class="small" [routerLink]="t.ruta" [queryParams]="t.params" [fragment]="t.fragmento">Ver detalle<span class="visually-hidden">: {{ t.titulo }}</span></a>
               </div></div>
@@ -95,7 +121,10 @@ interface PedidoReciente {
             <div class="col-6 col-lg-4 col-xl-2">
               <a class="card h-100 indicador" [routerLink]="t.ruta" [queryParams]="t.params">
                 <div class="card-body">
-                  <p class="small text-body-secondary mb-1">{{ t.titulo }}</p>
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <p class="small text-body-secondary mb-0">{{ t.titulo }}</p>
+                    <span class="icono-kpi" aria-hidden="true"><i class="bi" [class]="icono(t.titulo)"></i></span>
+                  </div>
                   <p class="valor mb-0">{{ cargando() ? '…' : t.valor }}</p>
                 </div>
               </a>
@@ -168,6 +197,10 @@ interface PedidoReciente {
   `,
 })
 export class Dashboard implements OnInit {
+  protected icono(titulo: string): string {
+    return iconoIndicador(titulo);
+  }
+
   protected readonly menu = inject(MenuService);
   private readonly permisos = inject(PermisosService);
   private readonly sesion = inject(SesionService);

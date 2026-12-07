@@ -12,7 +12,7 @@ export interface Miga {
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <header class="pf-page-header d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
       <div>
         @if (migas().length) {
           <nav aria-label="Migas de pan">
@@ -29,7 +29,7 @@ export interface Miga {
             </ol>
           </nav>
         }
-        <h1 class="h3 mb-0">{{ titulo() }}</h1>
+        <h1 class="h2 fw-bold mb-1">{{ titulo() }}</h1>
         <ng-content select="[descripcion]" />
       </div>
       <div class="d-flex flex-wrap gap-2">
