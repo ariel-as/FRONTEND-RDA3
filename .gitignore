@@ -44,3 +44,8 @@ __screenshots__/
 Thumbs.db
 dist
 .angular
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
