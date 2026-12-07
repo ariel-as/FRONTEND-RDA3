@@ -40,6 +40,13 @@ export class IdentidadService {
     this.ultimaActualizacion.set(this.storage.leerLocal<string | null>(CLAVES.ultimaActualizacion, null));
   }
 
+  /** Tras guardar los datos del gimnasio: olvida la copia y vuelve a leerlos (el pie se actualiza solo). */
+  refrescar(): Promise<void> {
+    this.catalogo.olvidarGimnasio();
+    this.storage.borrarSesionClave(CLAVE_CACHE);
+    return this.cargar();
+  }
+
   async cargar(): Promise<void> {
     try {
       const g = (await this.catalogo.gimnasio()) as Partial<DatosGimnasio> & { error?: boolean };

@@ -113,6 +113,11 @@ export class CatalogoService {
 
   private gimnasioPendiente: Promise<Registro> | null = null;
 
+  /** olvidarDatosGimnasio: tras guardar en el panel, la próxima lectura vuelve a pedir /gimnasio. */
+  olvidarGimnasio(): void {
+    this.gimnasioPendiente = null;
+  }
+
   private async pedirGimnasio(): Promise<Registro> {
     try {
       const data = await firstValueFrom(this.api.gimnasio());

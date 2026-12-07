@@ -50,6 +50,7 @@ const REALES: Record<string, () => Promise<unknown>> = {
   membresias: () => import('./features/admin/membresias/membresias').then((m) => m.Membresias),
   personal: () => import('./features/admin/personal/personal').then((m) => m.Personal),
   aliados: () => import('./features/admin/aliados/aliados').then((m) => m.Aliados),
+  gimnasio: () => import('./features/admin/gimnasio/gimnasio').then((m) => m.Gimnasio),
   clases: () => import('./features/admin/clases/clases').then((m) => m.Clases),
   reportes: () => import('./features/admin/reportes/reportes').then((m) => m.Reportes),
   rutinas: () => import('./features/admin/rutinas/rutinas').then((m) => m.Rutinas),
