@@ -547,3 +547,75 @@ input[type='password']::-ms-clear {
 body {
   overflow-x: clip;
 }
+
+// Sitio público: secciones con espaciado parejo y encabezado uniforme
+// (antetítulo, título grande, descripción breve y línea de acento).
+.pf-seccion {
+  padding-block: 3.5rem;
+}
+
+.pf-encabezado {
+  text-align: center;
+  max-width: 46rem;
+  margin: 0 auto 2.5rem;
+
+  h2 {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+
+    &::after {
+      content: '';
+      display: block;
+      width: 3.5rem;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--color-accion-primaria);
+      margin: 0.85rem auto 0;
+    }
+  }
+
+  > p:last-child {
+    color: var(--color-texto-suave);
+    margin-bottom: 0;
+  }
+}
+
+// Línea pequeña sobre el título: amarillo en oscuro, ámbar oscuro en claro (nunca amarillo como texto sobre claro).
+.pf-antetitulo {
+  color: var(--color-enlace);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+// Botón de contorno claro (no parece deshabilitado): texto y borde con 3:1 o más en los dos temas.
+.pf-btn-contorno {
+  --bs-btn-color: var(--color-texto);
+  --bs-btn-border-color: var(--color-borde);
+  --bs-btn-border-width: 2px;
+  --bs-btn-hover-color: var(--color-texto-sobre-accion);
+  --bs-btn-hover-bg: var(--color-accion-primaria);
+  --bs-btn-hover-border-color: var(--color-accion-primaria);
+  --bs-btn-active-color: var(--color-texto-sobre-accion);
+  --bs-btn-active-bg: var(--color-accion-primaria-hover);
+  --bs-btn-active-border-color: var(--color-accion-primaria-hover);
+  font-weight: 600;
+}
+
+// Chips pequeños (planes, tallas).
+.pf-chip-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-borde);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+}

@@ -30,7 +30,7 @@ import { IMAGEN_GENERICA, etiquetaIva, formatearPrecio } from '../../../core/mod
             }
           </ul>
         }
-        <button type="button" class="btn w-100 mt-auto" [class.btn-primary]="recomendado()" [class.btn-outline-secondary]="!recomendado()" [attr.aria-label]="'Elegir plan: ' + nombre() + ', ' + precio() + ' al mes' + (recomendado() ? ', el más elegido' : '')" (click)="elegir.emit(plan())">Elegir plan</button>
+        <button type="button" class="btn w-100 mt-auto" [class.btn-primary]="recomendado()" [class.pf-btn-contorno]="!recomendado()" [attr.aria-label]="'Elegir plan: ' + nombre() + ', ' + precio() + ' al mes' + (recomendado() ? ', el más elegido' : '')" (click)="elegir.emit(plan())">Elegir plan</button>
       </div>
     </article>
   `,
