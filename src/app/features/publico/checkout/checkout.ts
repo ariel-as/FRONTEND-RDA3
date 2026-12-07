@@ -22,9 +22,29 @@ const REF_TRANSFERENCIA = /^[A-Za-z0-9-]{4,30}$/;
   selector: 'app-checkout',
   imports: [ReactiveFormsModule, RouterLink, PageHeader, BotonAccion, CampoFormulario, CuentaTransferencia, EstadoVacio, Mensaje],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `.miniatura { width: 48px; height: 48px; object-fit: cover; }`,
+  styles: `
+    .miniatura { width: 48px; height: 48px; object-fit: cover; }
+    .pf-pasos { display: flex; gap: .5rem; list-style: none; padding: 0; margin: 0 0 1.5rem; counter-reset: paso; }
+    .pf-pasos li { flex: 1 1 0; display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem; border-radius: 12px; border: 1px solid var(--color-borde-suave); background: var(--color-superficie); color: var(--color-texto-suave); font-weight: 500; min-width: 0; }
+    .pf-pasos .num { flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid currentcolor; font-weight: 700; }
+    .pf-pasos [aria-current] { color: var(--color-texto); border-color: var(--color-accion-primaria); font-weight: 700; }
+    .pf-pasos [aria-current] .num { background: var(--color-accion-primaria); border-color: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); }
+    .pf-pasos .hecho { color: var(--color-texto); }
+    .pf-pasos .hecho .num { border-color: var(--color-exito); color: var(--color-exito); }
+    @media (min-width: 1024px) { .pf-resumen-fijo { position: sticky; top: 96px; } }
+    .pf-totales dd { font-variant-numeric: tabular-nums; text-align: right; }
+  `,
   template: `
     <app-page-header titulo="Finalizar compra" [migas]="[{ texto: 'Inicio', ruta: '/' }, { texto: 'Finalizar compra' }]" />
+
+    <ol class="pf-pasos" aria-label="Pasos de la compra">
+      @for (p of pasos; track p; let i = $index) {
+        <li [class.hecho]="i < pasoActual()" [attr.aria-current]="i === pasoActual() ? 'step' : null">
+          <span class="num" aria-hidden="true">@if (i < pasoActual()) {<i class="bi bi-check-lg"></i>} @else {{{ i + 1 }}}</span>
+          <span class="text-truncate">{{ p }}@if (i < pasoActual()) {<span class="visually-hidden"> (completado)</span>}</span>
+        </li>
+      }
+    </ol>
 
     @if (confirmacion(); as c) {
       <section class="card card-body mb-4" aria-labelledby="titulo-confirmacion">
@@ -107,8 +127,9 @@ const REF_TRANSFERENCIA = /^[A-Za-z0-9-]{4,30}$/;
         </div>
 
         <section class="col-12 col-lg-5 order-1 order-lg-2" aria-labelledby="titulo-resumen-checkout">
-          <div class="card card-body">
+          <div class="card card-body pf-resumen-fijo">
             <h2 id="titulo-resumen-checkout" class="h5">Resumen del pedido</h2>
+
             <ul class="list-unstyled mb-3">
               @for (l of carrito.lineas(); track l.id) {
                 <li class="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom">
@@ -121,11 +142,13 @@ const REF_TRANSFERENCIA = /^[A-Za-z0-9-]{4,30}$/;
                       <p class="small text-body-secondary mb-0">{{ l.cantidad }} × {{ precio(l.precio) }} · {{ iva(l) }}</p>
                     </div>
                   </div>
-                  <strong>{{ precio(l.precio * l.cantidad) }}</strong>
+                  <strong class="text-end pf-precio">{{ precio(l.precio * l.cantidad) }}</strong>
                 </li>
               }
             </ul>
-            <p class="d-flex justify-content-between fs-5 mb-0"><span>Total</span><strong>{{ precio(carrito.total()) }}</strong></p>
+            <p class="d-flex justify-content-between align-items-baseline fs-5 mb-0"><span>Total</span><strong class="pf-precio fs-4">{{ precio(carrito.total()) }}</strong></p>
+            <p class="small text-body-secondary text-end mb-0">Precios con IVA incluido.</p>
+
           </div>
         </section>
       </div>
@@ -149,6 +172,8 @@ export class Checkout implements OnInit {
   protected readonly usuario = signal<Usuario | null>(null);
   protected readonly enviando = signal(false);
   protected readonly confirmacion = signal<ResultadoCompra | null>(null);
+  protected readonly pasos = ['Carrito', 'Datos y pago', 'Confirmación'];
+  protected readonly pasoActual = computed(() => (this.confirmacion() ? 2 : 1));
   protected readonly numeroPedido = signal<number | null>(null);
   protected readonly errorRef = signal('');
   protected readonly mensaje = signal<{ tipo: 'exito' | 'error' | 'info'; texto: string }>({ tipo: 'info', texto: '' });
