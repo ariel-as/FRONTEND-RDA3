@@ -42,7 +42,7 @@ Fecha: 2026-12-07. Solo diseño y usabilidad: no cambió ninguna URL, método, p
   - transiciones de 150–180 ms en botones, enlaces, tarjetas y campos;
   - las tarjetas de plan y de producto se elevan al pasar el puntero, salvo con `prefers-reduced-motion`.
 - **Estados vacíos y skeletons:** ✅ ya tenían ícono, mensaje y acción, y skeleton en tablas y catálogo.
-- ⚠️ **Gráfico de ventas de la semana en el dashboard:** no se hizo. El dashboard no recibe ventas, y dibujarlo exige una consulta nueva a `/admin/ventas` con permisos por rol, es decir, lógica nueva, fuera del alcance «solo diseño».
+- ✅ **Gráfico de ventas de la semana en el dashboard** (solo con `reportes:todos`): usa `GET /admin/reportes/ventas?desde&hasta` (mismo `ReportesApi.ver` y formato `data.porDia` que Reportes) y suma local y web por día. Cada barra horizontal lleva el día escrito, el monto y la cantidad de ventas, así que no depende solo del color. Muestra skeleton al cargar, estado vacío con acción si no hay ventas y mensaje si hay error. Prueba: `dashboard/ventas-semana.spec.ts`.
 
 ## 3. Capturas
 - `npm run capturas` (`playwright.capturas.config.ts` + `e2e/capturas.shot.ts`) usa `PLAYWRIGHT_BASE_URL` (por defecto Render) y las credenciales `E2E_ADMIN_*`.

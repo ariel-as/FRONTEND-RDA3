@@ -10,6 +10,9 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { BotonAccion } from '../../../shared/components/boton-accion/boton-accion';
 import { InsigniaEstado } from '../../../shared/components/insignia-estado/insignia-estado';
 import { INDICADORES_ROL, DashboardService, normalizarAlertas, textoAlertas } from './dashboard.service';
+import { VentasSemana, rangoSemana, ventasSemana as armarVentasSemana } from './ventas-semana';
+import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vacio';
+
 
 interface Tarjeta {
   titulo: string;
@@ -50,7 +53,7 @@ export function iconoIndicador(titulo: string): string {
 /** `/admin`: indicadores del rol, resumen, alertas de inventario, pedidos recientes y accesos rápidos. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe, CurrencyPipe, PageHeader, Mensaje, BotonAccion, InsigniaEstado],
+  imports: [RouterLink, DatePipe, CurrencyPipe, PageHeader, Mensaje, BotonAccion, InsigniaEstado, EstadoVacio],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .indicador { text-decoration: none; color: inherit; transition: border-color .15s ease, transform .15s ease; }
@@ -59,6 +62,12 @@ export function iconoIndicador(titulo: string): string {
     .icono-kpi { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: var(--color-superficie-2); font-size: 1.1rem; }
     .acceso { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; min-width: 9.5rem; padding: 1rem; border-radius: 12px; text-align: left; font-weight: 600; }
     .acceso .bi { font-size: 1.4rem; }
+    .pf-grafico-semana li { display: grid; grid-template-columns: 5.5rem 1fr auto; align-items: center; gap: .75rem; padding: .3rem 0; }
+    .pf-grafico-semana .dia { font-weight: 600; font-size: .9rem; }
+    .pf-grafico-semana .pista { display: block; height: 1.1rem; border-radius: .35rem; background: var(--color-superficie-2); overflow: hidden; }
+    .pf-grafico-semana .barra { display: block; height: 100%; min-width: 2px; background: var(--color-accion-primaria); border-right: 2px solid var(--color-texto); }
+    .pf-grafico-semana .monto { font-variant-numeric: tabular-nums; text-align: right; min-width: 6.5rem; }
+    @media (forced-colors: active) { .pf-grafico-semana .barra { background: CanvasText; } }
     /* Rejilla de accesos: todas las tarjetas del mismo ancho (2 columnas en móvil). */
     .pf-accesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; }
     .pf-accesos .acceso { min-width: 0; }
@@ -113,6 +122,47 @@ export function iconoIndicador(titulo: string): string {
           </div>
           <app-mensaje [tipo]="resultadoAsistencia().tipo" [texto]="resultadoAsistencia().texto" />
         </div></div>
+      </section>
+    }
+
+    @if (puedeVentas()) {
+      <section class="card card-body mb-4" aria-labelledby="titulo-ventas-semana" [attr.aria-busy]="cargandoVentas()">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+          <h2 id="titulo-ventas-semana" class="h5 mb-0">Ventas de los últimos 7 días</h2>
+          @if (ventasSemana(); as v) {
+            @if (v.ventas || v.total) {
+              <p class="mb-0 small text-body-secondary">Total: <strong class="text-body">{{ v.total | currency: 'USD' }}</strong> · {{ v.ventas }} {{ v.ventas === 1 ? 'venta' : 'ventas' }}</p>
+            }
+          }
+        </div>
+        @if (cargandoVentas()) {
+          <div class="mt-3" role="status">
+            @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {<span class="pf-skeleton mb-2"></span>}
+            <span class="visually-hidden">Cargando ventas…</span>
+          </div>
+        } @else if (errorVentas()) {
+          <app-mensaje tipo="error" [texto]="errorVentas()" />
+        } @else if (ventasSemana(); as v) {
+          @if (!v.ventas && !v.total) {
+            <app-estado-vacio titulo="Sin ventas en los últimos 7 días" mensaje="Cuando registres ventas en mostrador o web aparecerán aquí." icono="bar-chart">
+              <a routerLink="/admin/ventas" class="btn btn-outline-secondary"><i class="bi bi-cart" aria-hidden="true"></i> Ir a ventas</a>
+            </app-estado-vacio>
+          } @else {
+            <figure class="mt-3 mb-0" aria-labelledby="titulo-ventas-semana">
+              <figcaption class="visually-hidden">Total vendido por día, con el monto escrito junto a cada barra.</figcaption>
+              <ul class="list-unstyled mb-0 pf-grafico-semana">
+                @for (d of v.dias; track d.fecha) {
+                  <li>
+                    <span class="dia">{{ d.etiqueta }}</span>
+                    <span class="pista" aria-hidden="true"><span class="barra" [style.width.%]="d.pct"></span></span>
+                    <span class="monto">{{ d.total | currency: 'USD' }} <span class="small text-body-secondary">· {{ d.ventas }}</span></span>
+                  </li>
+                }
+              </ul>
+              <p class="small text-body-secondary mt-2 mb-0">El número tras el punto es la cantidad de ventas del día (local y web). <a routerLink="/admin/reportes">Ver reportes</a></p>
+            </figure>
+          }
+        }
       </section>
     }
 
@@ -231,6 +281,10 @@ export class Dashboard implements OnInit {
     return this.menu.visible();
   });
   protected readonly puedeResumen = computed(() => this.permisos.puede('resumen:ver'));
+  protected readonly puedeVentas = computed(() => this.permisos.puede('reportes:todos'));
+  protected readonly ventasSemana = signal<VentasSemana | null>(null);
+  protected readonly cargandoVentas = signal(false);
+  protected readonly errorVentas = signal('');
   protected readonly puedePedidos = computed(() => this.permisos.puede('pedidos:leer'));
   protected readonly puedeMarcar = computed(() => this.permisos.puede(['asistencia:marcar', 'asistencia:gestionar']));
   protected readonly tarjetas = computed<Tarjeta[]>(() => {
@@ -251,6 +305,19 @@ export class Dashboard implements OnInit {
     void this.cargarIndicadoresRol();
     // Sin `resumen:ver` (por ejemplo, sin permisos del servidor) no se consulta /admin/resumen.
     if (this.puedeResumen()) void this.cargarResumen();
+    if (this.puedeVentas()) void this.cargarVentas();
+  }
+
+  private async cargarVentas(): Promise<void> {
+    this.cargandoVentas.set(true);
+    this.errorVentas.set('');
+    try {
+      this.ventasSemana.set(armarVentasSemana(await this.datos.ventas(rangoSemana())));
+    } catch (e) {
+      this.errorVentas.set(mensajeDe(e, 'No se pudieron cargar las ventas de la semana.'));
+    } finally {
+      this.cargandoVentas.set(false);
+    }
   }
 
   private async cargarIndicadoresRol(): Promise<void> {

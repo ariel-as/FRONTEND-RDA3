@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
-import { AsistenciaApi, CajaApi, EntradasApi, FacturasApi, InscripcionesApi, InventarioApi, RutinasApi } from '../../../core/api/fase2.api';
+import { AsistenciaApi, CajaApi, EntradasApi, FacturasApi, InscripcionesApi, InventarioApi, ReportesApi, RutinasApi } from '../../../core/api/fase2.api';
 import { Permiso } from '../../../core/services/permisos.service';
 
 export interface DefinicionIndicador {
@@ -87,6 +87,12 @@ export class DashboardService {
   private readonly facturas = inject(FacturasApi);
   private readonly rutinas = inject(RutinasApi);
   private readonly asistencia = inject(AsistenciaApi);
+  private readonly reportes = inject(ReportesApi);
+
+  /** Mismo endpoint y formato que la pantalla Reportes: GET /admin/reportes/ventas?desde&hasta, datos en `data`. */
+  ventas = (p: Record<string, string>): Promise<unknown> =>
+    firstValueFrom(this.reportes.ver('ventas', p)).then((r) => (r as { data?: unknown } | null)?.data ?? r);
+
 
   resumen = (): Promise<Obj> => firstValueFrom(this.admin.resumen()).then((r) => (r ?? {}) as Obj);
   pedidosRecientes = (): Promise<unknown> => firstValueFrom(this.admin.pedidos({ limit: 5 }));
