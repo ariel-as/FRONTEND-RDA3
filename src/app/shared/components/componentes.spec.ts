@@ -122,8 +122,8 @@ describe('componentes compartidos', () => {
       expect(resolverEstado('lote', 'D').texto).toBe('Disponible');
       expect(resolverEstado('lote', 'A').texto).toBe('Agotado');
       expect(resolverEstado('lote', 'B').texto).toBe('Bloqueado');
-      expect(resolverEstado('lote', 'C', { cantidadDisponible: 4 }).texto).toBe('Caducado, pendiente de baja');
-      expect(resolverEstado('lote', 'C', { cantidadDisponible: 0 }).texto).toBe('Dado de baja');
+      expect(resolverEstado('lote', 'C', { cantidadDisponible: 4 }).texto).toBe('Caducado – pendiente de baja');
+      expect(resolverEstado('lote', 'C', { cantidadDisponible: 0 }).texto).toBe('Caducado – dado de baja');
     });
     it('cubre órdenes, pedidos, ventas, facturas, notas de crédito e inscripciones', () => {
       expect(resolverEstado('compra', 'M').texto).toBe('Recibida parcialmente');

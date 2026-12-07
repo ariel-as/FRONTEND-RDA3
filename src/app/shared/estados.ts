@@ -23,7 +23,7 @@ type Mapa = Record<string, [string, Variante]>;
 
 const MAPAS: Record<TipoEstado, Mapa> = {
   // Lotes: D/A/B/C. `C` tiene dos casos (ver resolverEstado): caducado pendiente de baja o dado de baja.
-  lote: { D: ['Disponible', 'exito'], A: ['Agotado', 'neutro'], B: ['Bloqueado', 'advertencia'], C: ['Caducado, pendiente de baja', 'error'] },
+  lote: { D: ['Disponible', 'exito'], A: ['Agotado', 'neutro'], B: ['Bloqueado', 'advertencia'], C: ['Caducado – pendiente de baja', 'error'] },
   compra: { P: ['Pendiente', 'advertencia'], A: ['Autorizada', 'info'], M: ['Recibida parcialmente', 'info'], R: ['Recibida completa', 'exito'], X: ['Anulada', 'error'] },
   inscripcion: { P: ['Pendiente de pago', 'advertencia'], A: ['Activa', 'exito'], V: ['Vencida o sin ingresos', 'neutro'], S: ['Suspendida', 'advertencia'], X: ['Anulada', 'error'] },
   inscripcionCliente: { P: ['Pendiente de pago (paga en recepción)', 'advertencia'], A: ['Activa', 'exito'], V: ['Vencida', 'neutro'], S: ['Suspendida', 'advertencia'], X: ['Anulada', 'error'] },
@@ -44,7 +44,7 @@ const MAPAS: Record<TipoEstado, Mapa> = {
 };
 
 export interface ExtrasEstado {
-  /** Lote `C` sin unidades disponibles = "Dado de baja". */
+  /** Lote `C` sin unidades disponibles = "Caducado – dado de baja". */
   cantidadDisponible?: number | string | null;
   /** Texto del servidor (por ejemplo `estadoNombre` de una factura) que tiene prioridad. */
   texto?: string | null;
@@ -54,7 +54,7 @@ export interface ExtrasEstado {
 export function resolverEstado(tipo: TipoEstado, codigo: string | null | undefined, extras: ExtrasEstado = {}): EstadoVista {
   const clave = String(codigo ?? '');
   if (tipo === 'lote' && clave === 'C' && !(Number(extras.cantidadDisponible) > 0)) {
-    return { texto: 'Dado de baja', variante: 'neutro', icono: ICONOS.neutro };
+    return { texto: 'Caducado – dado de baja', variante: 'neutro', icono: ICONOS.neutro };
   }
   const [texto, variante] = MAPAS[tipo][clave] ?? [clave || 'Sin estado', 'neutro' as Variante];
   return { texto: extras.texto || texto, variante, icono: ICONOS[variante] };
