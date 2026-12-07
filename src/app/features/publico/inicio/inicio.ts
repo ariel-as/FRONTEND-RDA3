@@ -56,7 +56,7 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* Hero como la referencia: cartel siempre oscuro con texto blanco sobre la foto del gimnasio (colores fijos, fuera del tema). */
-    :host { display: block; margin-top: -1.5rem; margin-bottom: -3rem; }
+    :host { display: block; margin-bottom: -3rem; }
     /* Hero de borde a borde (como .pf-hero de RDA 2): empieza debajo de la cápsula de navegación (el layout reserva su alto). */
     .pf-hero { position: relative; isolation: isolate; overflow: hidden; background-color: #0a0a0a; color: #fff;
       margin-inline: calc(50% - 50vw); min-height: 72svh; display: flex; align-items: center; justify-content: center; }

@@ -28,10 +28,12 @@ const SECCIONES: [string, string][] = [
   styles: `
     .logo { height: 48px; width: auto; transition: height .2s ease; }
     .contador { background: var(--color-texto-sobre-accion); color: var(--color-accion-primaria); border-radius: 1rem; padding: 0 .45rem; margin-left: .35rem; font-size: .8rem; }
-    /* Alto reservado arriba: margen + cápsula (logo 48px + relleno + borde) + margen. La cápsula va fija y el contenido empieza debajo. */
-    :host { display: block; --cabecera-margen: 12px; --cabecera-capsula: 66px; --alto-cabecera: calc(var(--cabecera-capsula) + 2 * var(--cabecera-margen)); }
+    /* La cápsula va fija; --alto-cabecera (en :root) es su alto real, medido con un ResizeObserver, y el contenido empieza debajo. */
+    :host { display: block; --cabecera-margen: 12px; }
     .pf-cabecera { position: fixed; top: 0; left: 0; right: 0; z-index: 1030; padding: var(--cabecera-margen) .75rem 0; pointer-events: none; }
-    .pf-principal { padding-top: calc(var(--alto-cabecera) + 1.5rem); }
+    .pf-principal { padding-top: calc(var(--alto-cabecera, 90px) + 1.5rem); }
+    /* En el inicio el hero arranca justo debajo de la cápsula, sin franja encima. */
+    .pf-principal:has(> app-inicio) { padding-top: var(--alto-cabecera, 90px); }
     .pf-capsula {
       pointer-events: auto; max-width: 1200px; margin: 0 auto; padding: .5rem .75rem .5rem 1rem;
       border-radius: 999px; border: 1px solid var(--color-borde-suave);
@@ -55,7 +57,9 @@ const SECCIONES: [string, string][] = [
     .pf-capsula .btn { border-radius: 999px; }
     .offcanvas .nav-link { min-height: 44px; display: flex; align-items: center; color: var(--color-texto); border-radius: .5rem; }
     .offcanvas .nav-link[aria-current] { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
-    .offcanvas { --bs-offcanvas-bg: var(--color-superficie); visibility: visible; }
+    .offcanvas { --bs-offcanvas-bg: var(--color-superficie); visibility: visible; z-index: 1060; }
+    .offcanvas-backdrop { z-index: 1055; }
+    .offcanvas .offcanvas-header .offcanvas-title { margin: 0; }
     @media (prefers-reduced-motion: reduce) { .logo, .pf-capsula { transition: none; } }
     /* Pie integrado: familia oscura del sitio, línea de acento arriba y el mismo ancho que las secciones. */
     .pf-pie { background: var(--color-fondo); color: var(--color-texto); border-top: 3px solid var(--color-accion-primaria); }
@@ -128,9 +132,9 @@ const SECCIONES: [string, string][] = [
     @if (menuAbierto()) {
       <div class="offcanvas-backdrop fade show d-lg-none" (click)="cerrarMenu()" aria-hidden="true"></div>
       <div id="menu-publico" class="offcanvas offcanvas-end show d-lg-none" role="dialog" aria-modal="true" aria-labelledby="menu-publico-titulo" tabindex="-1" (keydown.escape)="cerrarMenu()">
-        <div class="offcanvas-header">
+        <div class="offcanvas-header d-flex justify-content-between align-items-center gap-3">
           <h2 class="offcanvas-title h5" id="menu-publico-titulo">Menú</h2>
-          <button #cerrarMenuBtn type="button" class="btn btn-outline-secondary" style="min-width: 44px" aria-label="Cerrar el menú" title="Cerrar" (click)="cerrarMenu()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+          <button #cerrarMenuBtn type="button" class="btn btn-outline-secondary flex-shrink-0 ms-auto" style="min-width: 44px" aria-label="Cerrar el menú" title="Cerrar" (click)="cerrarMenu()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
         <div class="offcanvas-body d-flex flex-column gap-3">
           <ul class="nav flex-column">
@@ -234,6 +238,7 @@ export class PublicoLayout implements OnInit {
   protected readonly carrito = inject(CarritoService);
   protected readonly identidad = inject(IdentidadService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly secciones = SECCIONES;
   protected readonly anio = new Date().getFullYear();
@@ -267,7 +272,26 @@ export class PublicoLayout implements OnInit {
         this.carrito.recargar();
         setTimeout(() => this.actualizarScroll(), 300);
       });
-    afterNextRender(() => this.actualizarScroll());
+    afterNextRender(() => {
+      this.actualizarScroll();
+      this.medirCabecera();
+    });
+  }
+
+  /** Mide el alto real de la cabecera y lo publica en --alto-cabecera (:root). Mientras está compacta no cambia, para no mover el contenido al bajar. */
+  private medirCabecera(): void {
+    const cabecera = document.querySelector<HTMLElement>('header.pf-cabecera');
+    if (!cabecera || typeof ResizeObserver === 'undefined') return;
+    const raiz = document.documentElement;
+    const observador = new ResizeObserver(() => {
+      if (this.compacta() && raiz.style.getPropertyValue('--alto-cabecera')) return;
+      raiz.style.setProperty('--alto-cabecera', `${Math.ceil(cabecera.getBoundingClientRect().height)}px`);
+    });
+    observador.observe(cabecera);
+    this.destroyRef.onDestroy(() => {
+      observador.disconnect();
+      raiz.style.removeProperty('--alto-cabecera');
+    });
   }
 
   @HostListener('window:scroll')
