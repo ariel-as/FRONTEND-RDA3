@@ -1,5 +1,5 @@
 import { ViewportScroller } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -26,36 +26,52 @@ const SECCIONES: [string, string][] = [
   imports: [RouterOutlet, RouterLink, RouterLinkActive, SelectorTema, Campana, PanelCarrito, AvisoCookies],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .logo { height: 56px; width: auto; }
+    .logo { height: 48px; width: auto; transition: height .2s ease; }
     .contador { background: var(--color-texto-sobre-accion); color: var(--color-accion-primaria); border-radius: 1rem; padding: 0 .45rem; margin-left: .35rem; font-size: .8rem; }
+    .pf-cabecera { position: sticky; top: 0; z-index: 1030; padding: 12px .75rem 0; pointer-events: none; }
+    .pf-capsula {
+      pointer-events: auto; max-width: 1200px; margin: 0 auto; padding: .5rem .75rem .5rem 1rem;
+      border-radius: 999px; border: 1px solid var(--color-borde-suave);
+      background: color-mix(in srgb, var(--color-superficie) 82%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+      transition: padding .2s ease, box-shadow .2s ease;
+    }
+    .compacta .pf-capsula { padding-top: .25rem; padding-bottom: .25rem; box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
+    .compacta .logo { height: 40px; }
+    .pf-capsula .nav-link { border-radius: 999px; padding: .5rem .85rem; color: var(--color-texto); min-height: 44px; display: inline-flex; align-items: center; }
+    .pf-capsula .nav-link:hover { background: var(--color-superficie-2); }
+    .pf-capsula .nav-link[aria-current] { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
+    .pf-capsula .btn { border-radius: 999px; }
+    .offcanvas .nav-link { min-height: 44px; display: flex; align-items: center; color: var(--color-texto); border-radius: .5rem; }
+    .offcanvas .nav-link[aria-current] { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
+    .offcanvas { --bs-offcanvas-bg: var(--color-superficie); visibility: visible; }
+    @media (prefers-reduced-motion: reduce) { .logo, .pf-capsula { transition: none; } }
+    @media (forced-colors: active) { .pf-capsula { border: 2px solid CanvasText; } }
   `,
   template: `
     <a class="saltar-contenido" href="#contenido" (click)="saltar($event)">Saltar al contenido</a>
-    <header class="sticky-top border-bottom bg-body">
-      <nav class="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-2" aria-label="Navegación principal">
+    <header class="pf-cabecera" [class.compacta]="compacta()">
+      <nav class="pf-capsula d-flex align-items-center justify-content-between gap-2" aria-label="Navegación principal">
         <a routerLink="/" class="d-inline-flex" aria-label="Planeta Fitness, ir al inicio">
           <img src="img/logo/logo-planeta.png" class="logo" alt="Planeta Fitness" width="62" height="56" />
         </a>
 
-        <button type="button" class="btn btn-outline-secondary d-lg-none" aria-controls="menu-publico" [attr.aria-expanded]="menuAbierto()" (click)="menuAbierto.set(!menuAbierto())">
-          <i class="bi bi-list" aria-hidden="true"></i> Menú
-        </button>
-
-        <div id="menu-publico" class="flex-grow-1 flex-lg-grow-0 d-lg-flex align-items-lg-center gap-lg-3" [class.d-none]="!menuAbierto()">
-          <ul class="nav flex-column flex-lg-row">
-            @for (s of secciones; track s[0]) {
-              <li class="nav-item">
-                <a class="nav-link" routerLink="/" [fragment]="s[0]" (click)="menuAbierto.set(false)">{{ s[1] }}</a>
-              </li>
-            }
+        <ul class="nav d-none d-lg-flex align-items-center gap-1">
+          @for (s of secciones; track s[0]) {
             <li class="nav-item">
-              <a class="nav-link" routerLink="/cliente/nutricion" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuAbierto.set(false)">Nutrición</a>
+              <a class="nav-link" routerLink="/" [fragment]="s[0]" [attr.aria-current]="seccionActiva() === s[0] ? 'location' : null">{{ s[1] }}</a>
             </li>
-          </ul>
-          <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-lg-0">
+          }
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/cliente/nutricion" routerLinkActive="active" ariaCurrentWhenActive="page">Nutrición</a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2">
+          <div class="d-none d-lg-flex align-items-center gap-2">
             <app-selector-tema />
             @if (sesion.haySesion()) {
-              <app-campana />
               <div class="dropdown">
                 <button type="button" class="btn btn-outline-secondary" aria-haspopup="true" aria-controls="menu-cuenta" [attr.aria-expanded]="cuentaAbierta()" (click)="cuentaAbierta.set(!cuentaAbierta())">
                   <i class="bi bi-person-circle" aria-hidden="true"></i> Mi cuenta
@@ -74,14 +90,61 @@ const SECCIONES: [string, string][] = [
             } @else {
               <a routerLink="/cliente/login" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Ingresar</a>
             }
-            <button type="button" class="btn btn-primary" aria-haspopup="dialog" [attr.aria-expanded]="carrito.panelAbierto()" [attr.aria-label]="'Carrito, ' + carrito.cantidad() + (carrito.cantidad() === 1 ? ' artículo' : ' artículos')" (click)="carrito.abrirPanel()">
-              <i class="bi bi-cart3" aria-hidden="true"></i> Carrito
-              <span class="contador" aria-hidden="true">{{ carrito.cantidad() }}</span>
-            </button>
           </div>
+          @if (sesion.haySesion()) {
+            <app-campana />
+          }
+          <button type="button" class="btn btn-primary" aria-haspopup="dialog" [attr.aria-expanded]="carrito.panelAbierto()" [attr.aria-label]="'Carrito, ' + carrito.cantidad() + (carrito.cantidad() === 1 ? ' artículo' : ' artículos')" title="Carrito" (click)="carrito.abrirPanel()">
+            <i class="bi bi-cart3" aria-hidden="true"></i><span class="d-none d-sm-inline"> Carrito</span>
+            <span class="contador" aria-hidden="true">{{ carrito.cantidad() }}</span>
+          </button>
+          <button #botonMenu type="button" class="btn btn-outline-secondary d-lg-none" style="min-width: 44px" aria-haspopup="dialog" aria-controls="menu-publico" [attr.aria-expanded]="menuAbierto()" aria-label="Abrir el menú" title="Menú" (click)="abrirMenu()">
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </button>
         </div>
       </nav>
     </header>
+
+    @if (menuAbierto()) {
+      <div class="offcanvas-backdrop fade show d-lg-none" (click)="cerrarMenu()" aria-hidden="true"></div>
+      <div id="menu-publico" class="offcanvas offcanvas-end show d-lg-none" role="dialog" aria-modal="true" aria-labelledby="menu-publico-titulo" tabindex="-1" (keydown.escape)="cerrarMenu()">
+        <div class="offcanvas-header">
+          <h2 class="offcanvas-title h5" id="menu-publico-titulo">Menú</h2>
+          <button #cerrarMenuBtn type="button" class="btn btn-outline-secondary" style="min-width: 44px" aria-label="Cerrar el menú" title="Cerrar" (click)="cerrarMenu()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column gap-3">
+          <ul class="nav flex-column">
+            @for (s of secciones; track s[0]) {
+              <li class="nav-item">
+                <a class="nav-link" routerLink="/" [fragment]="s[0]" [attr.aria-current]="seccionActiva() === s[0] ? 'location' : null" (click)="cerrarMenu()">{{ s[1] }}</a>
+              </li>
+            }
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/cliente/nutricion" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="cerrarMenu()">Nutrición</a>
+            </li>
+          </ul>
+          <div class="d-flex flex-wrap align-items-center gap-2 border-top pt-3">
+            <app-selector-tema />
+            @if (sesion.haySesion()) {
+              <span class="small text-body-secondary">Hola, {{ sesion.nombreCorto() }}</span>
+            } @else {
+              <a routerLink="/cliente/login" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Ingresar</a>
+            }
+          </div>
+          @if (sesion.haySesion()) {
+            <ul class="nav flex-column">
+              @if (sesion.esPersonal()) {
+                <li class="nav-item"><a class="nav-link" routerLink="/admin">Ir al panel administrativo</a></li>
+              } @else {
+                <li class="nav-item"><a class="nav-link" routerLink="/cliente/mi-cuenta">Mi cuenta</a></li>
+                <li class="nav-item"><a class="nav-link" routerLink="/cliente/mis-pedidos">Mis pedidos</a></li>
+              }
+              <li class="nav-item"><button type="button" class="nav-link w-100 text-start" (click)="cerrarSesion()">Cerrar sesión</button></li>
+            </ul>
+          }
+        </div>
+      </div>
+    }
 
     <main id="contenido" class="container py-4" tabindex="-1">
       <router-outlet />
@@ -141,10 +204,17 @@ export class PublicoLayout implements OnInit {
   });
   protected readonly menuAbierto = signal(false);
   protected readonly cuentaAbierta = signal(false);
+  /** La cápsula se compacta al bajar. */
+  protected readonly compacta = signal(false);
+  /** Sección del inicio visible (scroll-spy). */
+  protected readonly seccionActiva = signal<string | null>(null);
+  private readonly botonMenu = viewChild<ElementRef<HTMLButtonElement>>('botonMenu');
+  private readonly cerrarMenuBtn = viewChild<ElementRef<HTMLButtonElement>>('cerrarMenuBtn');
+  private esperandoCuadro = false;
 
   constructor() {
     // La cabecera es fija (sticky-top): las anclas que Angular desplaza dejan su alto libre arriba.
-    inject(ViewportScroller).setOffset(() => [0, (document.querySelector<HTMLElement>('header.sticky-top')?.offsetHeight ?? 0) + 16]);
+    inject(ViewportScroller).setOffset(() => [0, (document.querySelector<HTMLElement>('header.pf-cabecera')?.offsetHeight ?? 0) + 16]);
     // Al navegar se cierran los menús y el foco vuelve al contenido (lectores de pantalla).
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
@@ -152,7 +222,41 @@ export class PublicoLayout implements OnInit {
         this.menuAbierto.set(false);
         this.cuentaAbierta.set(false);
         this.carrito.recargar();
+        setTimeout(() => this.actualizarScroll(), 300);
       });
+    afterNextRender(() => this.actualizarScroll());
+  }
+
+  @HostListener('window:scroll')
+  protected alDesplazar(): void {
+    if (this.esperandoCuadro) return;
+    this.esperandoCuadro = true;
+    requestAnimationFrame(() => {
+      this.esperandoCuadro = false;
+      this.actualizarScroll();
+    });
+  }
+
+  /** Compacta la cápsula y marca la sección del inicio que está a la vista. */
+  private actualizarScroll(): void {
+    this.compacta.set(window.scrollY > 24);
+    const limite = (document.querySelector<HTMLElement>('header.pf-cabecera')?.offsetHeight ?? 0) + 48;
+    let activa: string | null = null;
+    for (const [id] of SECCIONES) {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= limite) activa = id;
+    }
+    this.seccionActiva.set(this.router.url.split(/[?#]/)[0] === '/' ? activa : null);
+  }
+
+  protected abrirMenu(): void {
+    this.menuAbierto.set(true);
+    setTimeout(() => this.cerrarMenuBtn()?.nativeElement.focus());
+  }
+
+  protected cerrarMenu(): void {
+    this.menuAbierto.set(false);
+    this.botonMenu()?.nativeElement.focus();
   }
 
   ngOnInit(): void {
@@ -167,6 +271,7 @@ export class PublicoLayout implements OnInit {
   protected cerrarSesion(): void {
     this.sesion.cerrarSesion();
     this.cuentaAbierta.set(false);
+    this.menuAbierto.set(false);
     void this.router.navigate(['/']);
   }
 }
