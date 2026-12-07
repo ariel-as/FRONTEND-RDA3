@@ -21,19 +21,19 @@ import { validarCorreo, validarNombre, validarTelefono } from '../../../shared/v
       <p class="small text-body-secondary">Los campos marcados con * son obligatorios.</p>
       <app-resumen-errores-formulario [form]="form" [intentos]="intentos()" [etiquetas]="etiquetas" [ids]="ids" />
       <app-campo-formulario etiqueta="Nombre completo" idCampo="contacto-nombre" [obligatorio]="true" [control]="form.controls.nombre" ayuda="Entre 2 y 60 letras.">
-        <input id="contacto-nombre" class="form-control" type="text" formControlName="nombre" maxlength="60" autocomplete="name" />
+        <input id="contacto-nombre" class="form-control" type="text" formControlName="nombre" maxlength="60" autocomplete="name" placeholder="Ej.: María Pérez" />
       </app-campo-formulario>
-      <app-campo-formulario etiqueta="Correo electrónico" idCampo="contacto-correo" [obligatorio]="true" [control]="form.controls.correo" ayuda="Ejemplo: nombre@correo.com">
-        <input id="contacto-correo" class="form-control" type="email" formControlName="correo" autocomplete="email" inputmode="email" />
+      <app-campo-formulario etiqueta="Correo electrónico" idCampo="contacto-correo" [obligatorio]="true" [control]="form.controls.correo">
+        <input id="contacto-correo" class="form-control" type="email" formControlName="correo" autocomplete="email" inputmode="email" placeholder="nombre@correo.com" />
       </app-campo-formulario>
-      <app-campo-formulario etiqueta="Teléfono (opcional)" idCampo="contacto-telefono" [control]="form.controls.telefono" ayuda="10 dígitos, empieza por 09. Ejemplo: 0991234567" [errorServidor]="servidor()['telefono'] ?? ''">
-        <input id="contacto-telefono" class="form-control" type="tel" formControlName="telefono" inputmode="numeric" autocomplete="tel" maxlength="10" />
+      <app-campo-formulario etiqueta="Teléfono (opcional)" idCampo="contacto-telefono" [control]="form.controls.telefono" ayuda="10 dígitos, empieza por 09." [errorServidor]="servidor()['telefono'] ?? ''">
+        <input id="contacto-telefono" class="form-control" type="tel" formControlName="telefono" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="0991234567" />
       </app-campo-formulario>
       <app-campo-formulario etiqueta="Mensaje" idCampo="contacto-mensaje" [obligatorio]="true" [control]="form.controls.mensaje" ayuda="Entre 10 y 400 caracteres.">
         <textarea id="contacto-mensaje" class="form-control" rows="4" formControlName="mensaje" maxlength="400"></textarea>
       </app-campo-formulario>
       <app-mensaje [tipo]="resultado().tipo" [texto]="resultado().texto" />
-      <app-boton-accion type="submit" [cargando]="enviando()" textoCargando="Enviando…" icono="send">Enviar mensaje</app-boton-accion>
+      <app-boton-accion class="d-block pf-boton-movil" type="submit" [cargando]="enviando()" textoCargando="Enviando…" icono="send">Enviar mensaje</app-boton-accion>
     </form>
   `,
 })

@@ -21,6 +21,12 @@ const DETALLE_NIVEL: Record<string, string> = {
   INT: 'Rutinas divididas por grupos musculares y más volumen para seguir progresando.',
   AVA: 'Planificación exigente de fuerza e hipertrofia con seguimiento del entrenador.',
 };
+/** Presentación de cada nivel: ícono, insignia y lo que incluye. */
+const INFO_NIVEL: Record<string, { icono: string; insignia: string; puntos: string[] }> = {
+  PRI: { icono: 'emoji-smile', insignia: 'Nivel 1', puntos: ['Técnica y postura', 'Cuerpo completo', 'Adaptación progresiva'] },
+  INT: { icono: 'graph-up-arrow', insignia: 'Nivel 2', puntos: ['Rutinas divididas', 'Más volumen', 'Progresión semanal'] },
+  AVA: { icono: 'lightning-charge-fill', insignia: 'Nivel 3', puntos: ['Fuerza e hipertrofia', 'Planificación exigente', 'Seguimiento del entrenador'] },
+};
 const ORDEN_NIVEL: Record<string, number> = { PRI: 1, INT: 2, AVA: 3 };
 const NUMEROS: Record<string, number> = { uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12 };
 
@@ -50,11 +56,26 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* Hero como la referencia: cartel siempre oscuro con texto blanco sobre la foto del gimnasio (colores fijos, fuera del tema). */
-    .pf-hero { position: relative; isolation: isolate; overflow: hidden; background-color: #0a0a0a; color: #fff; border-radius: .5rem; }
+    :host { display: block; margin-top: -1.5rem; margin-bottom: -3rem; }
+    /* Hero de borde a borde (como .pf-hero de RDA 2): la cápsula de navegación flota encima. */
+    .pf-hero { position: relative; isolation: isolate; overflow: hidden; background-color: #0a0a0a; color: #fff;
+      margin-inline: calc(50% - 50vw); margin-top: -78px; min-height: 72svh; display: flex; align-items: center; justify-content: center; padding-top: 78px; }
+    @media (min-width: 1024px) { .pf-hero { min-height: 80vh; } }
     .pf-hero-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
     /* Capa oscura degradada: el texto se lee siempre, sea cual sea la foto. */
     .pf-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / .55) 0%, rgb(0 0 0 / .7) 55%, rgb(0 0 0 / .88) 100%); }
-    .pf-alterna { background: var(--color-superficie); box-shadow: 0 0 0 100vmax var(--color-superficie); clip-path: inset(0 -100vmax); padding-top: 2.5rem !important; padding-bottom: 2.5rem; }
+    .pf-alterna { background: var(--color-superficie); box-shadow: 0 0 0 100vmax var(--color-superficie); clip-path: inset(0 -100vmax); }
+    /* Rutinas: un nivel por tarjeta, con ícono y color de acento propios (además del texto). */
+    .pf-nivel { border-top: 4px solid var(--acento); }
+    .pf-nivel-icono { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; font-size: 1.35rem; color: var(--acento); border: 2px solid var(--acento); }
+    .pf-nivel-insignia { color: var(--acento); border: 1px solid var(--acento); border-radius: 999px; padding: .1rem .6rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    .pf-nivel li { display: flex; gap: .5rem; padding: .2rem 0; }
+    .pf-nivel li .bi { color: var(--acento); }
+    .pf-nivel-PRI { --acento: var(--color-exito); }
+    .pf-nivel-INT { --acento: var(--color-info); }
+    .pf-nivel-AVA { --acento: var(--color-advertencia); }
+    .pf-contacto-datos .bi { color: var(--color-enlace); font-size: 1.2rem; }
+    .pf-contacto-datos li { display: flex; gap: .75rem; align-items: flex-start; padding: .5rem 0; }
     .pf-chips { position: sticky; top: 84px; z-index: 1020; display: flex; gap: .5rem; overflow-x: auto; padding: .6rem 0; margin-bottom: 1rem; background: var(--color-superficie); scrollbar-width: thin; }
     .pf-chip { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; padding: .4rem 1rem; border-radius: 999px; border: 1px solid var(--color-borde); background: var(--color-fondo); color: var(--color-texto); font-weight: 500; transition: background-color .15s ease, border-color .15s ease; }
     .pf-chip:hover { border-color: var(--color-texto); }
@@ -72,12 +93,12 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
     .pf-hero .cartel { display: inline-block; max-width: 100%; padding: .25rem .6rem; border-radius: .5rem; background: rgba(0, 0, 0, .55); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .95); }
   `,
   template: `
-    <section id="inicio" class="pf-hero text-center mb-5" aria-labelledby="titulo-hero">
+    <section id="inicio" class="pf-hero text-center" aria-labelledby="titulo-hero">
       <picture>
         <source type="image/webp" srcset="img/gimnasio/hero-gimnasio.webp" />
-        <img src="img/gimnasio/hero-gimnasio.jpg" alt="" aria-hidden="true" class="pf-hero-foto" width="1200" height="800" fetchpriority="high" />
+        <img src="img/gimnasio/hero-gimnasio.jpg" alt="" aria-hidden="true" class="pf-hero-foto" width="1920" height="1080" fetchpriority="high" />
       </picture>
-      <div class="pf-hero-contenido px-3 py-5 my-md-4">
+      <div class="pf-hero-contenido container px-3 py-5">
         <h1 id="titulo-hero" class="display-4 fw-bold text-uppercase">Entrena.<br />Supera.<br /><span class="resaltado">Evoluciona.</span></h1>
         <p class="lead mx-auto mt-3" style="max-width: 40rem">Un gimnasio de dos pisos con tres entrenadores y rutinas creadas según tu nivel. La constancia empieza hoy.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
@@ -89,9 +110,12 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       </div>
     </section>
 
-    <section id="planes" class="mb-5" aria-labelledby="titulo-planes" [attr.aria-busy]="cargando()">
-      <h2 id="titulo-planes" class="h2 text-uppercase">Planes</h2>
-      <p class="text-body-secondary">Tres planes mensuales. Todos incluyen acceso a los 2 pisos, pesas, cardio, boxeo, bailoterapia y rutina según nivel. Puedes agregar el plan al carrito sin iniciar sesión.</p>
+    <section id="planes" class="pf-seccion" aria-labelledby="titulo-planes" [attr.aria-busy]="cargando()">
+      <header class="pf-encabezado">
+        <p class="pf-antetitulo" aria-hidden="true">Nuestros planes</p>
+        <h2 id="titulo-planes">Planes</h2>
+        <p>Tres planes mensuales. Todos incluyen acceso a los 2 pisos, pesas, cardio, boxeo, bailoterapia y rutina según nivel. Puedes agregar el plan al carrito sin iniciar sesión.</p>
+      </header>
       @if (cargando()) {
         <p class="placeholder-glow" role="status"><span class="placeholder col-12 py-5"></span><span class="visually-hidden">Cargando planes…</span></p>
       } @else if (planes().origen === 'error') {
@@ -115,9 +139,12 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       <p class="small text-body-secondary">Horarios de atención: lunes a viernes de 06:00 a 21:00, sábado de 09:00 a 12:00, domingo cerrado.</p>
     </section>
 
-    <section id="tienda" class="mb-5 pf-alterna" aria-labelledby="titulo-tienda" [attr.aria-busy]="cargando()">
-      <h2 id="titulo-tienda" class="h2 text-uppercase">Tienda</h2>
-      <p class="text-body-secondary">Suplementos, alimentación y ropa deportiva. Agrega al carrito sin iniciar sesión.</p>
+    <section id="tienda" class="pf-seccion pf-alterna" aria-labelledby="titulo-tienda" [attr.aria-busy]="cargando()">
+      <header class="pf-encabezado">
+        <p class="pf-antetitulo" aria-hidden="true">Tienda del gimnasio</p>
+        <h2 id="titulo-tienda">Tienda</h2>
+        <p>Suplementos, alimentación y ropa deportiva. Agrega al carrito sin iniciar sesión.</p>
+      </header>
       @if (productos().origen === 'indexeddb') {
         <p class="alert alert-info" role="status"><i class="bi bi-info-circle-fill" aria-hidden="true"></i> {{ productos().mensaje }}</p>
       }
@@ -157,9 +184,12 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       }
     </section>
 
-    <section id="clases" class="mb-5" aria-labelledby="titulo-clases">
-      <h2 id="titulo-clases" class="h2 text-uppercase">Clases</h2>
-      <p class="text-body-secondary">Cada clase se realiza con un entrenador. Consulta el día, la hora y el lugar antes de venir.</p>
+    <section id="clases" class="pf-seccion" aria-labelledby="titulo-clases">
+      <header class="pf-encabezado">
+        <p class="pf-antetitulo" aria-hidden="true">Entrena acompañado</p>
+        <h2 id="titulo-clases">Clases</h2>
+        <p>Cada clase se realiza con un entrenador. Consulta el día, la hora y el lugar antes de venir.</p>
+      </header>
       @if (!cargando() && !clases().datos.length) {
         <app-estado-vacio titulo="No hay clases disponibles por ahora." icono="calendar-x" />
       } @else {
@@ -182,21 +212,50 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       }
     </section>
 
-    <section id="rutinas" class="mb-5 pf-alterna" aria-labelledby="titulo-rutinas">
-      <h2 id="titulo-rutinas" class="h2 text-uppercase">Rutinas</h2>
-      <p class="text-body-secondary">Tu rutina se define según el nivel con el que entrenas. Los entrenadores la ajustan en el gimnasio y se puede cambiar cuando mejore tu condición.</p>
-      <ul class="row g-3 list-unstyled">
+    <section id="rutinas" class="pf-seccion pf-alterna" aria-labelledby="titulo-rutinas">
+      <header class="pf-encabezado">
+        <p class="pf-antetitulo" aria-hidden="true">Según tu nivel</p>
+        <h2 id="titulo-rutinas">Rutinas</h2>
+        <p>Tu rutina se define según el nivel con el que entrenas. Los entrenadores la ajustan en el gimnasio y se puede cambiar cuando mejore tu condición.</p>
+      </header>
+      <ul class="row g-4 list-unstyled">
         @for (n of niveles(); track n.id) {
-          <li class="col-12 col-md-4"><div class="card h-100 card-body"><h3 class="h5">{{ n['descripcion'] || n.id }}</h3><p class="small mb-0">{{ detalleNivel(n) }}</p></div></li>
+          <li class="col-12 col-md-4">
+            <article class="card h-100 card-body pf-nivel" [class]="'pf-nivel-' + n.id">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <span class="pf-nivel-icono" aria-hidden="true"><i class="bi" [class]="'bi-' + infoNivel(n).icono"></i></span>
+                <span class="pf-nivel-insignia">{{ infoNivel(n).insignia }}</span>
+              </div>
+              <h3 class="h5">{{ n['descripcion'] || n.id }}</h3>
+              <p class="small text-body-secondary">{{ detalleNivel(n) }}</p>
+              @if (infoNivel(n).puntos.length) {
+                <ul class="list-unstyled small mb-0">
+                  @for (punto of infoNivel(n).puntos; track punto) {
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>{{ punto }}</span></li>
+                  }
+                </ul>
+              }
+            </article>
+          </li>
         }
       </ul>
-      <p class="text-body-secondary">
-        {{ textoPlanesRutina() }}
-        <a routerLink="/" fragment="planes">Ver planes</a>
-      </p>
+      <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mt-4">
+        @if (planesConRutina().length) {
+          <span class="small fw-semibold">Incluyen rutina personalizada:</span>
+          @for (nombre of planesConRutina(); track nombre) {
+            <span class="pf-chip-mini"><i class="bi bi-check2" aria-hidden="true"></i> {{ nombre }}</span>
+          }
+        } @else {
+          <span class="small">Consulta en recepción qué planes incluyen rutina personalizada.</span>
+        }
+        <a routerLink="/" fragment="planes" class="btn pf-btn-contorno btn-sm ms-md-2">Ver planes</a>
+      </div>
       @if (servicios().length) {
-        <h3 class="h4 text-uppercase mt-5">Servicios</h3>
-        <p class="text-body-secondary">Dos pisos, máquinas de pesas, cardio, clases dirigidas y asesoría nutricional.</p>
+        <header class="pf-encabezado mt-5 pt-3">
+          <p class="pf-antetitulo" aria-hidden="true">Lo que ofrecemos</p>
+          <h3 class="h2">Servicios</h3>
+          <p>Dos pisos, máquinas de pesas, cardio, clases dirigidas y asesoría nutricional.</p>
+        </header>
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
           @for (s of servicios(); track $index) {
             <div class="col"><app-tarjeta-servicio [servicio]="s" /></div>
@@ -205,8 +264,12 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       }
     </section>
 
-    <section id="nutricion" class="mb-5" aria-labelledby="titulo-nutricion">
-      <h2 id="titulo-nutricion" class="h2 text-uppercase">Nutrición</h2>
+    <section id="nutricion" class="pf-seccion" aria-labelledby="titulo-nutricion">
+      <header class="pf-encabezado">
+        <p class="pf-antetitulo" aria-hidden="true">Asesoría profesional</p>
+        <h2 id="titulo-nutricion">Nutrición</h2>
+        <p>Evaluación, análisis personalizado y asesoría nutricional mediante cita.</p>
+      </header>
       <p>En Planeta Fitness la nutricionista realiza evaluación, análisis personalizado y asesoría nutricional. La asesoría nutricional tiene un precio diferente y se obtiene mediante cita.</p>
       <ul>
         <li>Evaluación nutricional.</li>
@@ -217,27 +280,35 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       <a routerLink="/cliente/nutricion" class="btn btn-outline-secondary">Solicitar información</a>
     </section>
 
-    <section id="contacto" class="mb-5 pf-alterna" aria-labelledby="titulo-contacto">
-      <h2 id="titulo-contacto" class="h2 text-uppercase">Contacto</h2>
-      <p class="text-body-secondary">Planeta Fitness es un gimnasio ubicado en la Avenida San Rio de Janeiro y Panamá, en Quito, con dos pisos de entrenamiento. Puedes registrarte para asistencia, solicitar un plan, consultar con los entrenadores y recibir una rutina de acuerdo con tu nivel.</p>
+    <section id="contacto" class="pf-seccion pf-alterna" aria-labelledby="titulo-contacto">
+      <header class="pf-encabezado">
+        <p class="pf-antetitulo" aria-hidden="true">Visítanos</p>
+        <h2 id="titulo-contacto">Contacto</h2>
+        <p>Planeta Fitness es un gimnasio ubicado en la Avenida San Rio de Janeiro y Panamá, en Quito, con dos pisos de entrenamiento. Puedes registrarte para asistencia, solicitar un plan, consultar con los entrenadores y recibir una rutina de acuerdo con tu nivel.</p>
+      </header>
       <div class="row g-4">
-        <div class="col-12 col-lg-6">
-          <h3 class="h5">{{ identidad.datos().nombre }}</h3>
-          <p class="mb-1">{{ identidad.datos().direccion }}</p>
-          <p class="mb-1"><a [attr.href]="'mailto:' + identidad.datos().correo">{{ identidad.datos().correo }}</a></p>
-          @if (identidad.datos().telefono) {
-            <p class="mb-1"><a [attr.href]="'tel:' + identidad.datos().telefono">{{ identidad.datos().telefono }}</a></p>
-          }
-          <h3 class="h5 mt-4">Horarios de atención</h3>
-          <ul class="list-unstyled">
-            @for (h of horarios(); track $index) {
-              <li><strong>{{ h.dia }}:</strong> {{ h.abierto === 'N' ? 'Cerrado' : (h.horaApertura || '').slice(0, 5) + ' a ' + (h.horaCierre || '').slice(0, 5) }}</li>
-            } @empty {
-              <li>Lunes a viernes de 06:00 a 21:00, sábado de 09:00 a 12:00, domingo cerrado.</li>
-            }
-          </ul>
+        <div class="col-12 col-lg-5">
+          <div class="card h-100 card-body pf-contacto-datos">
+            <h3 class="h5">{{ identidad.datos().nombre }}</h3>
+            <ul class="list-unstyled mb-0">
+              <li><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span><strong class="d-block small text-uppercase">Dirección</strong>{{ identidad.datos().direccion }}</span></li>
+              @if (identidad.datos().telefono) {
+                <li><i class="bi bi-telephone-fill" aria-hidden="true"></i><span><strong class="d-block small text-uppercase">Teléfono</strong><a [attr.href]="'tel:' + identidad.datos().telefono">{{ identidad.datos().telefono }}</a></span></li>
+              }
+              <li><i class="bi bi-envelope-fill" aria-hidden="true"></i><span class="text-break"><strong class="d-block small text-uppercase">Correo</strong><a [attr.href]="'mailto:' + identidad.datos().correo">{{ identidad.datos().correo }}</a></span></li>
+              <li><i class="bi bi-clock-fill" aria-hidden="true"></i><span><strong class="d-block small text-uppercase" id="titulo-horarios">Horarios de atención</strong>
+                <span class="d-block" role="list" aria-labelledby="titulo-horarios">
+                  @for (h of horarios(); track $index) {
+                    <span class="d-block" role="listitem"><strong>{{ h.dia }}:</strong> {{ h.abierto === 'N' ? 'Cerrado' : (h.horaApertura || '').slice(0, 5) + ' a ' + (h.horaCierre || '').slice(0, 5) }}</span>
+                  } @empty {
+                    <span class="d-block" role="listitem">Lunes a viernes de 06:00 a 21:00, sábado de 09:00 a 12:00, domingo cerrado.</span>
+                  }
+                </span>
+              </span></li>
+            </ul>
+          </div>
         </div>
-        <div class="col-12 col-lg-6"><app-contacto /></div>
+        <div class="col-12 col-lg-7"><div class="card card-body h-100"><app-contacto /></div></div>
       </div>
     </section>
 
@@ -296,10 +367,7 @@ export class Inicio implements OnInit {
     const avisos = [this.productos(), this.planes(), this.clases(), this.entrenadoresCrudos()].filter((r) => r.origen !== 'api').map((r) => r.mensaje);
     return [...new Set(avisos)].join(' ');
   });
-  protected readonly textoPlanesRutina = computed(() => {
-    const con = this.planes().datos.filter((p) => p['incluyeRutina']).map((p) => String(p['nombre']));
-    return con.length ? `Incluyen rutina personalizada: ${con.join(', ')}.` : 'Consulta en recepción qué planes incluyen rutina personalizada.';
-  });
+  protected readonly planesConRutina = computed(() => this.planes().datos.filter((p) => p['incluyeRutina']).map((p) => String(p['nombre'])));
 
   protected readonly pasos: [string, string][] = [
     ['1. Elige tu plan', 'Pulsa “Elegir plan” y se agrega al carrito.'],
@@ -335,6 +403,10 @@ export class Inicio implements OnInit {
 
   protected entrenadorDe(clase: Registro): Registro | null {
     return this.entrenadoresCrudos().datos.find((e) => String(e.id) === String(clase['entrenadorId'])) ?? null;
+  }
+
+  protected infoNivel(n: Registro): { icono: string; insignia: string; puntos: string[] } {
+    return INFO_NIVEL[String(n.id)] ?? { icono: 'person-arms-up', insignia: 'Nivel', puntos: [] };
   }
 
   protected detalleNivel(n: Registro): string {

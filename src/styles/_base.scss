@@ -619,3 +619,20 @@ body {
   color: var(--color-texto);
   background: var(--color-superficie);
 }
+
+// Botón de acción a todo el ancho (siempre, o solo en móvil).
+.pf-boton-ancho .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.pf-boton-movil .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .pf-boton-movil .btn {
+    width: auto;
+  }
+}
