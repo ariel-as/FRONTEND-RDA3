@@ -143,9 +143,19 @@ export function camposDesdeMeta(meta: MetaTabla, fila: Obj, modo: 'crear' | 'edi
       mensajePatron: tipo === 'text' ? col.patron?.mensaje : undefined,
       valor,
       soloLectura,
+      ...seccionDe(col, tipo, Boolean(fk)),
     });
   }
   return campos;
+}
+
+/** Sección del formulario dinámico según el tipo de campo (fieldset con título e ícono). */
+function seccionDe(col: ColumnaMeta, tipo: CampoDialogo['tipo'], esReferencia: boolean): Pick<CampoDialogo, 'seccion' | 'iconoSeccion'> {
+  if (/^(estado|activo|activa)$/i.test(col.nombre) || (Array.isArray(col.opciones) && col.opciones.length === 2)) return { seccion: 'Estado y opciones', iconoSeccion: 'toggles' };
+  if (esReferencia) return { seccion: 'Relaciones', iconoSeccion: 'diagram-3' };
+  if (tipo === 'date' || tipo === 'time' || tipo === 'datetime-local') return { seccion: 'Fechas y horarios', iconoSeccion: 'calendar3' };
+  if (tipo === 'number') return { seccion: 'Valores', iconoSeccion: 'calculator' };
+  return { seccion: 'Datos generales', iconoSeccion: 'card-text' };
 }
 
 /** `extraerBody`: vacío y no requerido → `null` al editar o se omite al crear; los números van como número. */

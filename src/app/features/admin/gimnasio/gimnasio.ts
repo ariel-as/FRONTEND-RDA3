@@ -37,15 +37,15 @@ const tres = Validators.pattern(/^\d{3}$/);
           <app-campo-formulario class="col-12" etiqueta="Dirección" idCampo="g-direccion" [control]="form.controls.direccion"><input id="g-direccion" class="form-control" formControlName="direccion" maxlength="200" /></app-campo-formulario>
           <app-campo-formulario class="col-12 col-md-6" etiqueta="Teléfono" idCampo="g-telefono" ayuda="Empieza con 0 y tiene 9 o 10 dígitos." [control]="form.controls.telefono"><input id="g-telefono" class="form-control" formControlName="telefono" inputmode="tel" maxlength="10" /></app-campo-formulario>
           <app-campo-formulario class="col-12 col-md-6" etiqueta="Correo de contacto" idCampo="g-correo" [control]="form.controls.correo"><input id="g-correo" class="form-control" type="email" inputmode="email" formControlName="correo" maxlength="120" /></app-campo-formulario>
-          <app-campo-formulario class="col-6 col-md-3" etiqueta="Aforo máximo" idCampo="g-aforo" [obligatorio]="true" [control]="form.controls.aforoMax"><input id="g-aforo" class="form-control" type="number" inputmode="numeric" min="1" max="10000" step="1" formControlName="aforoMax" /></app-campo-formulario>
-          <app-campo-formulario class="col-6 col-md-3" etiqueta="IVA (%)" idCampo="g-iva" [obligatorio]="true" ayuda="Cambiar el IVA no afecta las ventas, inscripciones ni facturas ya registradas." [control]="form.controls.porcentajeIva"><input id="g-iva" class="form-control" type="number" inputmode="decimal" min="0" max="100" step="0.01" formControlName="porcentajeIva" /></app-campo-formulario>
+          <app-campo-formulario class="col-6 col-md-3" etiqueta="Aforo máximo" idCampo="g-aforo" [obligatorio]="true" [control]="form.controls.aforoMax"><div class="input-group"><input id="g-aforo" class="form-control" type="number" inputmode="numeric" min="1" max="10000" step="1" formControlName="aforoMax" /><span class="input-group-text" aria-hidden="true">pers.</span></div></app-campo-formulario>
+          <app-campo-formulario class="col-6 col-md-3" etiqueta="IVA (%)" idCampo="g-iva" [obligatorio]="true" ayuda="Cambiar el IVA no afecta las ventas, inscripciones ni facturas ya registradas." [control]="form.controls.porcentajeIva"><div class="input-group"><input id="g-iva" class="form-control" type="number" inputmode="decimal" min="0" max="100" step="0.01" formControlName="porcentajeIva" /><span class="input-group-text" aria-hidden="true">%</span></div></app-campo-formulario>
           <app-campo-formulario class="col-6 col-md-3" etiqueta="Establecimiento" idCampo="g-est" ayuda="Tres dígitos, por ejemplo 001." [control]="form.controls.establecimiento"><input id="g-est" class="form-control" inputmode="numeric" maxlength="3" formControlName="establecimiento" /></app-campo-formulario>
           <app-campo-formulario class="col-6 col-md-3" etiqueta="Punto de emisión" idCampo="g-pto" ayuda="Tres dígitos, por ejemplo 001." [control]="form.controls.puntoEmision"><input id="g-pto" class="form-control" inputmode="numeric" maxlength="3" formControlName="puntoEmision" /></app-campo-formulario>
         </fieldset>
         @if (editable()) {
           <div class="col-12 d-flex justify-content-end">
             <button type="submit" class="btn btn-primary" [disabled]="guardando()">
-              @if (guardando()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Guardando… } @else { Guardar datos }
+              @if (guardando()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Guardando… } @else { <i class="bi bi-check-lg" aria-hidden="true"></i> Guardar datos }
             </button>
           </div>
         }
@@ -63,7 +63,7 @@ const tres = Validators.pattern(/^\d{3}$/);
                 @for (d of dias(); track $index; let i = $index) {
                   <tr>
                     <th scope="row">{{ d.dia }}</th>
-                    <td><input class="form-check-input" type="checkbox" [id]="'abierto-' + i" [checked]="d.abierto" [disabled]="!editable()" (change)="cambiar(i, 'abierto', $any($event.target).checked)" /><label class="visually-hidden" [for]="'abierto-' + i">{{ d.dia }} abierto</label></td>
+                    <td><div class="form-check form-switch pf-interruptor mb-0"><input class="form-check-input" type="checkbox" role="switch" [id]="'abierto-' + i" [checked]="d.abierto" [disabled]="!editable()" (change)="cambiar(i, 'abierto', $any($event.target).checked)" /><label class="visually-hidden" [for]="'abierto-' + i">{{ d.dia }} abierto</label></div></td>
                     <td><label class="visually-hidden" [for]="'apertura-' + i">Apertura: {{ d.dia }}</label><input class="form-control form-control-sm" type="time" [id]="'apertura-' + i" [value]="d.apertura" [disabled]="!editable() || !d.abierto" (change)="cambiar(i, 'apertura', $any($event.target).value)" /></td>
                     <td><label class="visually-hidden" [for]="'cierre-' + i">Cierre: {{ d.dia }}</label><input class="form-control form-control-sm" type="time" [id]="'cierre-' + i" [value]="d.cierre" [disabled]="!editable() || !d.abierto" (change)="cambiar(i, 'cierre', $any($event.target).value)" /></td>
                   </tr>

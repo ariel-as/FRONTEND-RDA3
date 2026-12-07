@@ -5,7 +5,7 @@ import { PagoCobro } from '../../core/models/dominio.models';
 import type { Pagos } from '../pagos/pagos';
 import { aplicarErroresServidor } from '../errores-servidor';
 
-export type TipoCampo = 'text' | 'textarea' | 'number' | 'select' | 'date' | 'time' | 'datetime-local' | 'email' | 'tel' | 'password' | 'checkbox' | 'checkboxes' | 'url';
+export type TipoCampo = 'text' | 'textarea' | 'number' | 'select' | 'date' | 'time' | 'datetime-local' | 'email' | 'tel' | 'password' | 'checkbox' | 'checkboxes' | 'url' | 'interruptor';
 
 export interface OpcionCampo {
   valor: string;
@@ -36,6 +36,40 @@ export interface CampoDialogo {
   buscable?: boolean;
   /** El campo solo se muestra (y se envía) cuando devuelve true. */
   visibleSi?: (valores: Valores) => boolean;
+  /** Texto antes o después del control (input-group): `$` en montos, `%` en IVA, `días`, `u`. */
+  prefijo?: string;
+  sufijo?: string;
+  /** Sección (fieldset con título e ícono) en la que va el campo. */
+  seccion?: string;
+  iconoSeccion?: string;
+  /** Interruptor S/N: valores que guarda encendido y apagado (por defecto `S` y `N`). */
+  valorSi?: string;
+  valorNo?: string;
+}
+
+const MONEDA = /^(precio|costo|monto|total|subtotal|valor|descuento|saldo|efectivo|importe|abono|pago)/i;
+
+/**
+ * Pulido común de todos los diálogos: un select de solo Sí/No pasa a interruptor y los números
+ * llevan prefijo o sufijo según su nombre ($ en montos, % en IVA, días, u en cantidades).
+ */
+export function pulirCampo(c: CampoDialogo): CampoDialogo {
+  const x: CampoDialogo = { ...c };
+  const valores = (x.opciones ?? []).map((o) => o.valor).sort().join(',');
+  if (x.tipo === 'select' && valores === 'N,S') {
+    x.tipo = 'interruptor';
+    x.valorSi = 'S';
+    x.valorNo = 'N';
+    if (x.valor !== 'S' && x.valor !== 'N') x.valor = 'N';
+  }
+  if (x.tipo === 'number' && x.prefijo === undefined && x.sufijo === undefined) {
+    const n = x.nombre;
+    if (/porcentaje|iva/i.test(n)) x.sufijo = '%';
+    else if (/dias|días/i.test(n)) x.sufijo = 'días';
+    else if (/^(cantidad|stock|unidades)/i.test(n)) x.sufijo = 'u';
+    else if (MONEDA.test(n)) x.prefijo = '$';
+  }
+  return x;
 }
 
 export type Valores = Record<string, string | number | boolean | string[] | undefined>;
@@ -99,7 +133,7 @@ export function construirGrupo(campos: CampoDialogo[]): FormGroup {
     }
     if (c.maxlength) validadores.push(Validators.maxLength(c.maxlength));
     if (c.patron) validadores.push(validadorPatron(c.patron, c.mensajePatron));
-    const inicial = c.valor ?? (tipo === 'checkbox' ? false : tipo === 'checkboxes' ? [] : '');
+    const inicial = c.valor ?? (tipo === 'checkbox' ? false : tipo === 'checkboxes' ? [] : tipo === 'interruptor' ? (c.valorNo ?? 'N') : '');
     const control = new FormControl(inicial, { nonNullable: true, validators: validadores });
     if (c.soloLectura) control.disable();
     controles[c.nombre] = control;
@@ -143,10 +177,12 @@ export class FormularioDialogoService {
     this.ocupado.set(false);
     this.errorGeneral.set('');
     this.intentos.set(0);
+    const campos = opciones.campos.map(pulirCampo);
     return new Promise((resolve) => {
       this.solicitud.set({
         ...(opciones as OpcionesFormulario<unknown>),
-        form: construirGrupo(opciones.campos),
+        campos,
+        form: construirGrupo(campos),
         resolver: resolve as SolicitudFormulario['resolver'],
       });
     });

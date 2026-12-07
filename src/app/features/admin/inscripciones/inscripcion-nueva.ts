@@ -28,7 +28,7 @@ type Fila = Record<string, unknown>;
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate [attr.aria-busy]="guardando() ? 'true' : null">
         <app-resumen-errores-formulario [form]="form" [intentos]="intentos()" [etiquetas]="{ clienteId: 'Titular', membresiaId: 'Plan' }" [ids]="{ clienteId: 'ni-clienteId-entrada', membresiaId: 'ni-membresiaId' }" />
         <fieldset class="mb-3">
-          <legend class="fs-6">Titular y plan</legend>
+          <legend class="fs-6"><i class="bi bi-person-vcard" aria-hidden="true"></i> Titular y plan</legend>
           <div class="mb-3">
             <app-combobox-busqueda etiqueta="Titular *" [opciones]="opcionesClientes()" formControlName="clienteId" ayuda="Si no está registrado, créalo antes en Clientes." [obligatorio]="true" (busqueda)="buscarCliente($event)" />
           </div>
@@ -75,7 +75,7 @@ type Fila = Record<string, unknown>;
 
         @if (limite() > 0) {
           <fieldset class="mb-3">
-            <legend class="fs-6">Acompañantes <span class="small text-body-secondary">(hasta {{ limite() }})</span></legend>
+            <legend class="fs-6"><i class="bi bi-people" aria-hidden="true"></i> Acompañantes <span class="small text-body-secondary">(hasta {{ limite() }})</span></legend>
             <div class="d-flex flex-wrap gap-2 align-items-end">
               <div class="flex-grow-1">
                 <app-combobox-busqueda etiqueta="Acompañante" [opciones]="opcionesClientes()" [formControl]="acompanante" (busqueda)="buscarCliente($event)" />

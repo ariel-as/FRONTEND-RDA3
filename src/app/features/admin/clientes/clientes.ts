@@ -33,7 +33,7 @@ type Fila = Record<string, unknown>;
       <form class="row g-2 align-items-end mb-3" role="search" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-12 col-md-5">
           <label class="form-label" for="buscar-cliente">Buscar</label>
-          <input id="buscar-cliente" class="form-control" type="search" maxlength="60" autocomplete="off" [value]="buscar()" (input)="escribir($any($event.target).value)" aria-describedby="buscar-cliente-ayuda" />
+          <input id="buscar-cliente" class="form-control" type="search" maxlength="60" autocomplete="off" placeholder="Ej.: 1712345678 o Pérez" [value]="buscar()" (input)="escribir($any($event.target).value)" aria-describedby="buscar-cliente-ayuda" />
           <div id="buscar-cliente-ayuda" class="form-text">Cédula, nombre o apellido.</div>
         </div>
         <div class="col-8 col-md-3">

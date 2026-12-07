@@ -41,7 +41,7 @@ export interface OpcionSelect {
       <app-resumen-errores-formulario [form]="form" [intentos]="intentos()" [etiquetas]="etiquetas" [ids]="ids" />
 
       <fieldset class="mb-3">
-        <legend class="fs-6">Datos básicos</legend>
+        <legend class="fs-6"><i class="bi bi-box-seam" aria-hidden="true"></i> Datos básicos</legend>
         <div class="row g-2">
           <div class="col-12 col-md-4">
             <app-campo-formulario etiqueta="Código" idCampo="id" [control]="form.controls.id" ayuda="Déjalo vacío y se genera solo." info="Código del producto: identificador interno. Si lo dejas vacío, el sistema asigna el siguiente PF.">
@@ -86,26 +86,26 @@ export interface OpcionSelect {
       </fieldset>
 
       <fieldset class="mb-3">
-        <legend class="fs-6">Precio y venta</legend>
+        <legend class="fs-6"><i class="bi bi-cash-coin" aria-hidden="true"></i> Precio y venta</legend>
         <div class="row g-2">
           @if (modo() !== 'proveedor') {
             <div class="col-6 col-md-3">
               <app-campo-formulario etiqueta="Precio sin IVA" idCampo="precio" [obligatorio]="true" [control]="form.controls.precio">
-                <input id="precio" class="form-control" type="number" step="0.01" min="0.01" inputmode="decimal" formControlName="precio" />
+                <div class="input-group"><span class="input-group-text" aria-hidden="true">$</span><input id="precio" class="form-control" type="number" step="0.01" min="0.01" inputmode="decimal" formControlName="precio" /></div>
               </app-campo-formulario>
             </div>
           }
           <div class="col-6 col-md-3 d-flex align-items-center">
-            <div class="form-check mt-2">
-              <input id="pagaIva" class="form-check-input" type="checkbox" formControlName="pagaIva" />
+            <div class="form-check form-switch pf-interruptor mt-2">
+              <input id="pagaIva" class="form-check-input" type="checkbox" role="switch" formControlName="pagaIva" />
               <label class="form-check-label" for="pagaIva">Grava IVA</label>
               <app-ayuda-info texto="Grava IVA: márcalo si al venderlo se cobra 15 % de IVA." etiqueta="Grava IVA" />
             </div>
           </div>
           @if (modo() !== 'proveedor') {
             <div class="col-6 col-md-3 d-flex align-items-center">
-              <div class="form-check mt-2">
-                <input id="publicarWeb" class="form-check-input" type="checkbox" formControlName="publicarWeb" />
+              <div class="form-check form-switch pf-interruptor mt-2">
+                <input id="publicarWeb" class="form-check-input" type="checkbox" role="switch" formControlName="publicarWeb" />
                 <label class="form-check-label" for="publicarWeb">Vender en web</label>
               </div>
             </div>
@@ -123,23 +123,23 @@ export interface OpcionSelect {
       </fieldset>
 
       <fieldset class="mb-3">
-        <legend class="fs-6">Inventario</legend>
+        <legend class="fs-6"><i class="bi bi-boxes" aria-hidden="true"></i> Inventario</legend>
         <div class="row g-2">
           @if (modo() !== 'proveedor') {
             <div class="col-6 col-md-3">
               <app-campo-formulario etiqueta="Stock" idCampo="stock" [control]="form.controls.stock" [ayuda]="modo() === 'editar' ? 'Si lo subes, entra como un lote nuevo.' : 'Unidades con las que empieza.'">
-                <input id="stock" class="form-control" type="number" step="1" min="0" inputmode="numeric" formControlName="stock" placeholder="Ej.: 24" />
+                <div class="input-group"><input id="stock" class="form-control" type="number" step="1" min="0" inputmode="numeric" formControlName="stock" placeholder="Ej.: 24" /><span class="input-group-text" aria-hidden="true">u</span></div>
               </app-campo-formulario>
             </div>
           }
           <div class="col-6 col-md-3">
             <app-campo-formulario etiqueta="Stock mínimo" idCampo="stockMin" [control]="form.controls.stockMin" ayuda="Opcional: avisa cuando baje de aquí.">
-              <input id="stockMin" class="form-control" type="number" step="1" min="0" inputmode="numeric" formControlName="stockMin" placeholder="Ej.: 5" />
+              <div class="input-group"><input id="stockMin" class="form-control" type="number" step="1" min="0" inputmode="numeric" formControlName="stockMin" placeholder="Ej.: 5" /><span class="input-group-text" aria-hidden="true">u</span></div>
             </app-campo-formulario>
           </div>
           <div class="col-6 col-md-3">
             <app-campo-formulario [etiqueta]="modo() === 'proveedor' ? 'Costo pactado (sin IVA)' : 'Costo unitario'" idCampo="costoUnit" [obligatorio]="modo() === 'proveedor'" [control]="form.controls.costoUnit">
-              <input id="costoUnit" class="form-control" type="number" step="0.01" min="0" inputmode="decimal" formControlName="costoUnit" />
+              <div class="input-group"><span class="input-group-text" aria-hidden="true">$</span><input id="costoUnit" class="form-control" type="number" step="0.01" min="0" inputmode="decimal" formControlName="costoUnit" /></div>
             </app-campo-formulario>
           </div>
           @if (modo() === 'proveedor') {
@@ -150,7 +150,7 @@ export interface OpcionSelect {
             </div>
             <div class="col-6 col-md-3">
               <app-campo-formulario etiqueta="Cantidad mínima" idCampo="cantidadMinima" [control]="form.controls.cantidadMinima">
-                <input id="cantidadMinima" class="form-control" type="number" step="1" min="1" inputmode="numeric" formControlName="cantidadMinima" placeholder="Ej.: 6" />
+                <div class="input-group"><input id="cantidadMinima" class="form-control" type="number" step="1" min="1" inputmode="numeric" formControlName="cantidadMinima" placeholder="Ej.: 6" /><span class="input-group-text" aria-hidden="true">u</span></div>
               </app-campo-formulario>
             </div>
           } @else {
@@ -161,15 +161,15 @@ export interface OpcionSelect {
             </div>
           }
           <div class="col-12">
-            <div class="form-check">
-              <input id="controlaCaducidad" class="form-check-input" type="checkbox" formControlName="controlaCaducidad" />
+            <div class="form-check form-switch pf-interruptor">
+              <input id="controlaCaducidad" class="form-check-input" type="checkbox" role="switch" formControlName="controlaCaducidad" />
               <label class="form-check-label" for="controlaCaducidad">Caduca</label>
             </div>
           </div>
           @if (caduca()) {
             <div class="col-6 col-md-3">
               <app-campo-formulario etiqueta="Días de alerta" idCampo="diasAlertaCad" [control]="form.controls.diasAlertaCad" ayuda="Entre 1 y 365." info="Cuántos días antes de que caduque un lote aparece el aviso «Por caducar».">
-                <input id="diasAlertaCad" class="form-control" type="number" min="1" max="365" inputmode="numeric" formControlName="diasAlertaCad" placeholder="Ej.: 30" />
+                <div class="input-group"><input id="diasAlertaCad" class="form-control" type="number" min="1" max="365" inputmode="numeric" formControlName="diasAlertaCad" placeholder="Ej.: 30" /><span class="input-group-text" aria-hidden="true">días</span></div>
               </app-campo-formulario>
             </div>
             @if (modo() !== 'proveedor') {
@@ -184,7 +184,7 @@ export interface OpcionSelect {
       </fieldset>
 
       <fieldset class="mb-3">
-        <legend class="fs-6">Descripción e imagen</legend>
+        <legend class="fs-6"><i class="bi bi-image" aria-hidden="true"></i> Descripción e imagen</legend>
         <app-campo-formulario etiqueta="Descripción" idCampo="descripcion" [control]="form.controls.descripcion">
           <textarea id="descripcion" class="form-control" rows="2" maxlength="300" formControlName="descripcion"></textarea>
         </app-campo-formulario>
@@ -203,7 +203,7 @@ export interface OpcionSelect {
       <div class="pf-acciones-fijas d-flex flex-wrap justify-content-end gap-2">
         <button type="button" class="btn btn-outline-secondary" [disabled]="guardando()" (click)="cancelado.emit()">Cancelar</button>
 
-        <app-boton-accion type="submit" [cargando]="guardando()" textoCargando="Guardando…">{{ modo() === 'editar' ? 'Guardar cambios' : modo() === 'proveedor' ? 'Crear y agregar al catálogo' : 'Crear producto' }}</app-boton-accion>
+        <app-boton-accion type="submit" icono="check-lg" [cargando]="guardando()" textoCargando="Guardando…">{{ modo() === 'editar' ? 'Guardar cambios' : modo() === 'proveedor' ? 'Crear y agregar al catálogo' : 'Crear producto' }}</app-boton-accion>
       </div>
     </form>
   `,

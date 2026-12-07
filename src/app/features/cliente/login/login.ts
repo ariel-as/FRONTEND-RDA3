@@ -80,7 +80,7 @@ export function destinoSeguro(volver: string | null | undefined, hayPendencia: b
           <p class="small text-body-secondary">Tu cuenta se guarda en el sistema del gimnasio. La contraseña se protege en el servidor.</p>
           <app-resumen-errores-formulario [form]="registro" [intentos]="intentosRegistro()" [etiquetas]="etiquetasRegistro" [ids]="idsRegistro" />
           <fieldset>
-            <legend class="fs-6">Tus datos</legend>
+            <legend class="fs-6"><i class="bi bi-person-lines-fill" aria-hidden="true"></i> Tus datos</legend>
             <div class="row">
               <div class="col-12 col-md-6">
                 <app-campo-formulario etiqueta="Nombres" idCampo="nombre-registro" [obligatorio]="true" [control]="registro.controls.nombre">
@@ -119,7 +119,7 @@ export function destinoSeguro(volver: string | null | undefined, hayPendencia: b
             }
           </fieldset>
           <fieldset>
-            <legend class="fs-6">Tu contraseña</legend>
+            <legend class="fs-6"><i class="bi bi-shield-lock" aria-hidden="true"></i> Tu contraseña</legend>
             <app-campo-formulario etiqueta="Contraseña" idCampo="contrasena-registro" [obligatorio]="true" [control]="registro.controls.contrasena" ayuda="Al menos 8 caracteres, con letras y números.">
               <div class="input-group">
                 <input id="contrasena-registro" class="form-control" [type]="verRegistro() ? 'text' : 'password'" formControlName="contrasena" autocomplete="new-password" maxlength="72" />

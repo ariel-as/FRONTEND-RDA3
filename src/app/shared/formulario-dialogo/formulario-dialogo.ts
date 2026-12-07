@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BotonAccion } from '../components/boton-accion/boton-accion';
@@ -14,7 +14,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
  */
 @Component({
   selector: 'app-formulario-dialogo',
-  imports: [ReactiveFormsModule, CampoFormulario, ComboboxBusqueda, ResumenErroresFormulario, BotonAccion, Pagos],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, CampoFormulario, ComboboxBusqueda, ResumenErroresFormulario, BotonAccion, Pagos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     dialog { border: 1px solid var(--color-borde); border-radius: .5rem; background: var(--color-superficie); color: var(--color-texto); max-width: min(40rem, calc(100vw - 2rem)); width: 100%; padding: 1.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
@@ -23,29 +23,39 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
     /* Formularios largos: 2 columnas en escritorio y 1 en móvil; grupos y textos largos a todo el ancho. */
     @media (min-width: 768px) {
       .fd-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
-      .fd-dos > fieldset, .fd-dos > .form-check, .fd-dos > app-campo-formulario:has(textarea) { grid-column: 1 / -1; }
+      .fd-dos > fieldset, .fd-dos > app-campo-formulario:has(textarea) { grid-column: 1 / -1; }
+      .fd-dos > .form-check { align-self: center; }
     }
+    .fd-seccion { border: 1px solid var(--color-borde-suave); border-radius: .75rem; padding: .25rem 1rem .25rem; margin-bottom: 1rem; background: color-mix(in srgb, var(--color-superficie-2) 35%, var(--color-superficie)); }
+    .fd-seccion > legend { float: none; width: auto; padding: 0 .4rem; margin: 0 0 .5rem -.4rem; border: 0 !important; display: inline-flex; align-items: center; gap: .4rem; }
     .fd-acciones { position: sticky; bottom: -1.5rem; z-index: 2; margin: 1rem -1.5rem -1.5rem; padding: .85rem 1.5rem; background: var(--color-superficie); border-top: 1px solid var(--color-borde-suave); }
   `,
   template: `
     @if (servicio.solicitud(); as s) {
-      <dialog #dialogo [class.fd-ancho]="s.campos.length > 6" role="dialog" aria-modal="true" aria-labelledby="fd-titulo" [attr.aria-describedby]="s.mensaje ? 'fd-mensaje' : null" (cancel)="$event.preventDefault(); servicio.cancelar()">
+      <dialog #dialogo [class.fd-ancho]="s.campos.length > 5" role="dialog" aria-modal="true" aria-labelledby="fd-titulo" [attr.aria-describedby]="s.mensaje ? 'fd-mensaje' : null" (cancel)="$event.preventDefault(); servicio.cancelar()">
         <h2 id="fd-titulo" class="h5">{{ s.titulo }}</h2>
         @if (s.mensaje) {
           <p id="fd-mensaje">{{ s.mensaje }}</p>
         }
         <form [formGroup]="s.form" (ngSubmit)="servicio.enviar()" novalidate [attr.aria-busy]="servicio.ocupado() ? 'true' : null">
           <app-resumen-errores-formulario [form]="s.form" [intentos]="servicio.intentos()" [etiquetas]="etiquetas(s.campos)" [ids]="ids(s.campos)" />
-          <div [class.fd-dos]="s.campos.length > 6">
-          @for (c of s.campos; track c.nombre) {
-            @if (visible(c)) {
+          <ng-template #campo let-c>
             @switch (c.tipo ?? 'text') {
               @case ('checkbox') {
-                <div class="form-check mb-3">
-                  <input class="form-check-input" type="checkbox" [id]="id(c)" [formControlName]="c.nombre" />
+                <div class="form-check form-switch pf-interruptor mb-3">
+                  <input class="form-check-input" type="checkbox" role="switch" [id]="id(c)" [formControlName]="c.nombre" />
                   <label class="form-check-label" [for]="id(c)">{{ c.etiqueta }}</label>
                   @if (c.ayuda) {
                     <div class="form-text">{{ c.ayuda }}</div>
+                  }
+                </div>
+              }
+              @case ('interruptor') {
+                <div class="form-check form-switch pf-interruptor mb-3">
+                  <input class="form-check-input" type="checkbox" role="switch" [id]="id(c)" [checked]="s.form.controls[c.nombre].value === (c.valorSi ?? 'S')" [disabled]="!!c.soloLectura" (change)="encender(s.form, c, $event)" [attr.aria-describedby]="c.ayuda ? id(c) + '-ayuda' : null" />
+                  <label class="form-check-label" [for]="id(c)">{{ c.etiqueta }}</label>
+                  @if (c.ayuda) {
+                    <div class="form-text" [id]="id(c) + '-ayuda'">{{ c.ayuda }}</div>
                   }
                 </div>
               }
@@ -91,25 +101,61 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
               }
               @default {
                 <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''" [info]="c.info ?? ''">
-                  <input
-                    class="form-control"
-                    [id]="id(c)"
-                    [type]="c.tipo ?? 'text'"
-                    [formControlName]="c.nombre"
-                    [attr.min]="c.min ?? null"
-                    [attr.max]="c.max ?? null"
-                    [attr.step]="c.tipo === 'number' ? (c.paso ?? 'any') : null"
-                    [attr.maxlength]="c.maxlength ?? null"
-                    [attr.inputmode]="c.inputmode ?? (c.tipo === 'number' ? 'decimal' : null)"
-                    [attr.autocomplete]="c.tipo === 'password' ? 'new-password' : 'off'"
-                    [readonly]="!!c.soloLectura"
-                  />
+                  @if (c.prefijo || c.sufijo) {
+                    <div class="input-group">
+                      @if (c.prefijo) { <span class="input-group-text" aria-hidden="true">{{ c.prefijo }}</span> }
+                      <input
+                        class="form-control"
+                        [id]="id(c)"
+                        [type]="c.tipo ?? 'text'"
+                        [formControlName]="c.nombre"
+                        [attr.min]="c.min ?? null"
+                        [attr.max]="c.max ?? null"
+                        [attr.step]="c.tipo === 'number' ? (c.paso ?? 'any') : null"
+                        [attr.maxlength]="c.maxlength ?? null"
+                        [attr.inputmode]="c.inputmode ?? (c.tipo === 'number' ? 'decimal' : null)"
+                        [attr.autocomplete]="c.tipo === 'password' ? 'new-password' : 'off'"
+                        [readonly]="!!c.soloLectura"
+                      />
+                      @if (c.sufijo) { <span class="input-group-text" aria-hidden="true">{{ c.sufijo }}</span> }
+                    </div>
+                  } @else {
+                    <input
+                      class="form-control"
+                      [id]="id(c)"
+                      [type]="c.tipo ?? 'text'"
+                      [formControlName]="c.nombre"
+                      [attr.min]="c.min ?? null"
+                      [attr.max]="c.max ?? null"
+                      [attr.step]="c.tipo === 'number' ? (c.paso ?? 'any') : null"
+                      [attr.maxlength]="c.maxlength ?? null"
+                      [attr.inputmode]="c.inputmode ?? (c.tipo === 'number' ? 'decimal' : null)"
+                      [attr.autocomplete]="c.tipo === 'password' ? 'new-password' : 'off'"
+                      [readonly]="!!c.soloLectura"
+                    />
+                  }
                 </app-campo-formulario>
               }
             }
+          </ng-template>
+          @for (g of secciones(s.campos); track $index) {
+            @if (g.titulo) {
+              <fieldset class="fd-seccion">
+                <legend class="fs-6">@if (g.icono) { <i class="bi" [class]="'bi-' + g.icono" aria-hidden="true"></i> }{{ g.titulo }}</legend>
+                <div [class.fd-dos]="s.campos.length > 3">
+                  @for (c of g.campos; track c.nombre) {
+                    @if (visible(c)) { <ng-container [ngTemplateOutlet]="campo" [ngTemplateOutletContext]="{ $implicit: c }" /> }
+                  }
+                </div>
+              </fieldset>
+            } @else {
+              <div [class.fd-dos]="s.campos.length > 3">
+                @for (c of g.campos; track c.nombre) {
+                  @if (visible(c)) { <ng-container [ngTemplateOutlet]="campo" [ngTemplateOutletContext]="{ $implicit: c }" /> }
+                }
+              </div>
             }
           }
-          </div>
           @if (s.pagos; as p) {
             @if (p.visibleSi ? p.visibleSi(valores()) : true) {
               @if (p.nota?.(valores()); as nota) {
@@ -130,7 +176,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
           <div class="fd-acciones d-flex flex-wrap justify-content-end gap-2">
             <button type="button" class="btn btn-outline-secondary" [disabled]="servicio.ocupado()" (click)="servicio.cancelar()">Cancelar</button>
 
-            <app-boton-accion type="submit" [tipo]="s.peligro ? 'peligro' : 'primario'" [cargando]="servicio.ocupado()" textoCargando="Procesando…">{{ s.textoConfirmar || 'Guardar' }}</app-boton-accion>
+            <app-boton-accion type="submit" [tipo]="s.peligro ? 'peligro' : 'primario'" [icono]="s.peligro ? '' : 'check-lg'" [cargando]="servicio.ocupado()" textoCargando="Procesando…">{{ s.textoConfirmar || 'Guardar' }}</app-boton-accion>
           </div>
         </form>
       </dialog>
@@ -188,6 +234,25 @@ export class FormularioDialogo {
   protected clientePagos(s: SolicitudFormulario): string {
     const c = s.pagos?.cliente;
     return (typeof c === 'function' ? c(this.valores()) : (c ?? '')).trim();
+  }
+
+  /** Campos agrupados por `seccion` en el orden en que aparece cada sección; sin secciones, un solo grupo. */
+  protected secciones(campos: CampoDialogo[]): { titulo: string; icono: string; campos: CampoDialogo[] }[] {
+    const usar = campos.length > 3 && campos.some((c) => c.seccion);
+    if (!usar) return [{ titulo: '', icono: '', campos }];
+    const mapa = new Map<string, { titulo: string; icono: string; campos: CampoDialogo[] }>();
+    for (const c of campos) {
+      const clave = c.seccion ?? '';
+      if (!mapa.has(clave)) mapa.set(clave, { titulo: clave, icono: c.iconoSeccion ?? '', campos: [] });
+      mapa.get(clave)!.campos.push(c);
+    }
+    return [...mapa.values()];
+  }
+
+  protected encender(form: FormGroup, c: CampoDialogo, evento: Event): void {
+    const control = form.controls[c.nombre];
+    control.setValue((evento.target as HTMLInputElement).checked ? (c.valorSi ?? 'S') : (c.valorNo ?? 'N'));
+    control.markAsDirty();
   }
 
   protected id(c: CampoDialogo): string {

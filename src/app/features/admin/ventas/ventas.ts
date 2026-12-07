@@ -41,18 +41,18 @@ type Fila = Record<string, unknown>;
         <h2 id="titulo-nueva-venta" class="h5">Nueva venta</h2>
         <form [formGroup]="formLinea" (ngSubmit)="agregar()" novalidate>
           <fieldset class="mb-3">
-            <legend class="fs-6">Cliente</legend>
+            <legend class="fs-6"><i class="bi bi-person" aria-hidden="true"></i> Cliente</legend>
             <app-combobox-busqueda etiqueta="Cliente" [opciones]="opcionesClientes()" [formControl]="cliente" ayuda="Elige al cliente o deja CONSUMIDOR FINAL." [obligatorio]="true" (elegido)="alCambiarCliente()" (busqueda)="buscarCliente($event)" />
           </fieldset>
           <fieldset class="mb-2">
-            <legend class="fs-6">Productos</legend>
+            <legend class="fs-6"><i class="bi bi-bag" aria-hidden="true"></i> Productos</legend>
             <div class="row g-2 align-items-end">
               <div class="col-12 col-md-6">
                 <app-combobox-busqueda etiqueta="Producto" [opciones]="opcionesProductos()" formControlName="producto" [obligatorio]="true" />
               </div>
               <div class="col-6 col-md-2">
                 <label class="form-label" for="venta-cantidad">Cantidad</label>
-                <input id="venta-cantidad" class="form-control" type="number" min="1" step="1" inputmode="numeric" formControlName="cantidad" [attr.max]="maximoAgregar()" />
+                <div class="input-group"><input id="venta-cantidad" class="form-control" type="number" min="1" step="1" inputmode="numeric" formControlName="cantidad" [attr.max]="maximoAgregar()" /><span class="input-group-text" aria-hidden="true">u</span></div>
               </div>
               <div class="col-6 col-md-2">
                 <label class="form-label" for="venta-descuento">Descuento ($)</label>
