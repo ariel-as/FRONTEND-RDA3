@@ -76,6 +76,9 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
               }
             </ul>
           }
+          <a class="enlace mt-3" routerLink="/" [attr.title]="colapsado() ? 'Ir al sitio' : null" [attr.aria-label]="colapsado() ? 'Ir al sitio' : null">
+            <i class="bi bi-house-door" aria-hidden="true"></i> <span class="texto-menu">Ir al sitio</span>
+          </a>
           <button type="button" class="grupo-btn d-none d-lg-flex mt-3" [attr.aria-pressed]="colapsado()" [attr.aria-label]="colapsado() ? 'Expandir el menú' : 'Colapsar el menú a solo íconos'" [attr.title]="colapsado() ? 'Expandir el menú' : 'Colapsar el menú'" (click)="alternarColapso()">
             <i class="bi" [class]="colapsado() ? 'bi-chevron-double-right' : 'bi-chevron-double-left'" aria-hidden="true"></i>
             <span class="texto-menu">Colapsar</span>
@@ -100,6 +103,7 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
           </nav>
         </div>
         <div class="d-flex flex-nowrap align-items-center gap-2">
+          <a routerLink="/" class="btn btn-outline-secondary" title="Ir al sitio"><i class="bi bi-house-door" aria-hidden="true"></i> <span class="d-none d-xl-inline">Ir al sitio</span><span class="visually-hidden d-xl-none">Ir al sitio</span></a>
           <app-campana />
           <app-selector-tema />
           <span class="small text-end d-none d-md-inline">
