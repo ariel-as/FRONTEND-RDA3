@@ -41,10 +41,21 @@ describe('formulario de producto', () => {
     form.patchValue({ costoUnit: 0.8, codigoProveedor: 'B-1', cantidadMinima: 12 });
     expect(form.valid).toBe(true);
     const cuerpo = cuerpoCatalogo(form.getRawValue());
-    expect(cuerpo['stockMin']).toBeUndefined();
+    expect(cuerpo['stockMin']).toBe(0);
     expect(cuerpo).toMatchObject({ costoUnit: 0.8, codigoProveedor: 'B-1', cantidadMinima: 12 });
     expect(cuerpo['precio']).toBeUndefined();
     expect(cuerpo['stock']).toBeUndefined();
+  });
+
+  it('envía stockMin: 0 cuando el stock mínimo está vacío (POST /productos lo exige)', () => {
+    const form = llenar('crear');
+    form.patchValue({ nombre: 'Proteína', categoriaId: 'SUP', precio: 25 });
+    expect(cuerpoProducto(form.getRawValue(), 'crear')['stockMin']).toBe(0);
+    const catalogo = llenar('proveedor');
+    catalogo.patchValue({ nombre: 'Barra', categoriaId: 'SNK', costoUnit: 1 });
+    expect(cuerpoCatalogo(catalogo.getRawValue())['stockMin']).toBe(0);
+    form.patchValue({ stockMin: 5 });
+    expect(cuerpoProducto(form.getRawValue(), 'crear')['stockMin']).toBe(5);
   });
 
   it('al editar, vaciar la imagen la quita (null); al crear no se envía', () => {

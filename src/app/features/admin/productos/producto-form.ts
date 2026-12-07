@@ -27,7 +27,7 @@ export function crearFormProducto() {
     pagaIva: nc(true),
     publicarWeb: nc(true),
     stock: nuloOpcional([Validators.min(0)]),
-    // Stock mínimo opcional en todos los modos: el backend acepta vacío (corrige el error de la referencia).
+    // Stock mínimo opcional en todos los modos: vacío se envía como 0.
     stockMin: nuloOpcional([Validators.min(0)]),
     costoUnit: nuloOpcional([Validators.min(0)]),
     codigoProveedor: nc('', [Validators.maxLength(30)]),
@@ -87,7 +87,8 @@ export function cuerpoProducto(v: ReturnType<FormProducto['getRawValue']>, modo:
     precio: numero(v.precio),
     pagaIva: sn(v.pagaIva),
     stock: numero(v.stock),
-    stockMin: numero(v.stockMin),
+    // La base exige stock mínimo (Int obligatorio) y el backend no pone valor por defecto: vacío se envía como 0.
+    stockMin: numero(v.stockMin) ?? 0,
     costoUnit: numero(v.costoUnit),
     motivoAjuste: texto(v.motivoAjuste),
     controlaCaducidad: sn(v.controlaCaducidad),
@@ -111,7 +112,8 @@ export function cuerpoCatalogo(v: ReturnType<FormProducto['getRawValue']>): Cuer
     contenido: texto(v.contenido),
     talla: texto(v.talla),
     descripcion: texto(v.descripcion),
-    stockMin: numero(v.stockMin),
+    // La base exige stock mínimo (Int obligatorio) y el backend no pone valor por defecto: vacío se envía como 0.
+    stockMin: numero(v.stockMin) ?? 0,
     pagaIva: sn(v.pagaIva),
     controlaCaducidad: sn(v.controlaCaducidad),
     diasAlertaCad: numero(v.diasAlertaCad),
