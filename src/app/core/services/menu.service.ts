@@ -51,7 +51,7 @@ export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Datos del gimnasio', ruta: '/admin/gimnasio', tabla: 'gimnasio', grupo: 'Administración', permiso: 'gimnasio', icono: 'building' },
   { texto: 'Otras tablas', ruta: '/admin/tablas', grupo: 'Administración', permiso: 'tablas', icono: 'table' },
   { texto: 'Cierres de caja', ruta: '/admin/caja', fragmento: 'cierres', grupo: 'Contabilidad', permiso: 'caja:cierre', icono: 'lock' },
-  { texto: 'Facturas', ruta: '/admin/facturas', tabla: 'factura', grupo: 'Contabilidad', permiso: 'facturas', icono: 'receipt' },
+  { texto: 'Facturas', ruta: '/admin/facturas', grupo: 'Contabilidad', permiso: 'facturas', icono: 'receipt' },
   // Sin `tabla`: el backend no tiene la tabla nota_credito, así que queda en pantalla provisional hasta EXTRA.
   { texto: 'Notas de crédito', ruta: '/admin/notas-credito', grupo: 'Contabilidad', permiso: 'facturas:leer', icono: 'receipt-cutoff' },
   { texto: 'Reportes', ruta: '/admin/reportes', grupo: 'Contabilidad', permiso: 'reportes', icono: 'graph-up' },
@@ -81,7 +81,7 @@ export const ACCESOS_RAPIDOS: AccesoRapido[] = [
   { texto: 'Cobrar inscripción', ruta: '/admin/inscripciones', permiso: 'inscripciones', roles: ['REC'], icono: 'person-plus' },
   { texto: 'Registrar entrada', ruta: '/admin/entradas', permiso: ['entradas', 'aforo'], roles: ['REC'], icono: 'door-open' },
   { texto: 'Pedidos web', ruta: '/admin/pedidos', permiso: 'pedidos', roles: ['REC'], icono: 'bag-check' },
-  { texto: 'Facturas', ruta: '/admin/facturas', permiso: 'facturas', roles: ['CON'], icono: 'receipt', tabla: 'factura' },
+  { texto: 'Facturas', ruta: '/admin/facturas', permiso: 'facturas', roles: ['CON'], icono: 'receipt' },
   { texto: 'Reportes', ruta: '/admin/reportes', permiso: 'reportes', roles: ['CON'], icono: 'graph-up' },
   { texto: 'Cierres de caja', ruta: '/admin/caja', permiso: 'caja:cierre', roles: ['CON'], icono: 'lock' },
   { texto: 'Rutinas', ruta: '/admin/rutinas', permiso: 'rutinas', roles: ['ENT'], icono: 'clipboard-pulse', tabla: 'rutina' },
