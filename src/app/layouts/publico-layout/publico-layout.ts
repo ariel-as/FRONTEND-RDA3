@@ -46,7 +46,7 @@ const SECCIONES: [string, string][] = [
     .pf-capsula .btn, .pf-capsula .nav-link { min-height: 44px; }
     .compacta .pf-capsula { padding-top: .25rem; padding-bottom: .25rem; box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
     .compacta .logo { height: 40px; }
-    .pf-capsula .nav-link { border-radius: 999px; padding: .5rem .85rem; color: var(--color-texto); min-height: 44px; display: inline-flex; align-items: center; }
+    .pf-capsula .nav-link { transition: none; border-radius: 999px; padding: .5rem .85rem; color: var(--color-texto); min-height: 44px; display: inline-flex; align-items: center; }
     .pf-capsula .nav-link:hover { background: var(--color-superficie-2); }
     .pf-capsula .nav-link[aria-current] { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
     .pf-capsula .btn { border-radius: 999px; }
@@ -54,6 +54,16 @@ const SECCIONES: [string, string][] = [
     .offcanvas .nav-link[aria-current] { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
     .offcanvas { --bs-offcanvas-bg: var(--color-superficie); visibility: visible; }
     @media (prefers-reduced-motion: reduce) { .logo, .pf-capsula { transition: none; } }
+    /* Pie integrado: familia oscura del sitio, línea de acento arriba y el mismo ancho que las secciones. */
+    .pf-pie { background: var(--color-fondo); color: var(--color-texto); border-top: 3px solid var(--color-accion-primaria); }
+    .pf-pie .logo { height: 64px; }
+    .pf-pie a { color: var(--color-texto); text-decoration: none; }
+    .pf-pie a:hover, .pf-pie a:focus-visible { color: var(--color-accion-primaria); text-decoration: underline; text-underline-offset: .2em; }
+    .pf-pie .bi { color: var(--color-accion-primaria); }
+    .pf-pie-lema { color: var(--color-texto-suave); }
+    .pf-pie-dato { display: flex; gap: .6rem; align-items: flex-start; margin-bottom: .5rem; }
+    .pf-pie-inferior { border-top: 1px solid var(--color-borde-suave); color: var(--color-texto-suave); }
+    @media (forced-colors: active) { .pf-pie { border-top: 3px solid CanvasText; } }
     @media (forced-colors: active) { .pf-capsula { border: 2px solid CanvasText; } }
   `,
   template: `
@@ -67,7 +77,7 @@ const SECCIONES: [string, string][] = [
         <ul class="nav d-none d-lg-flex align-items-center gap-1">
           @for (s of secciones; track s[0]) {
             <li class="nav-item">
-              <a class="nav-link" routerLink="/" [fragment]="s[0]" [attr.aria-current]="seccionActiva() === s[0] ? 'location' : null">{{ s[1] }}</a>
+              <a class="nav-link" routerLink="/" [fragment]="s[0]" [attr.aria-current]="seccionActiva() === s[0] ? 'location' : null" (click)="irASeccion(s[0])">{{ s[1] }}</a>
             </li>
           }
           <li class="nav-item">
@@ -86,7 +96,7 @@ const SECCIONES: [string, string][] = [
                 <ul id="menu-cuenta" class="dropdown-menu dropdown-menu-end" [class.show]="cuentaAbierta()">
                   <li class="dropdown-item-text">Hola, {{ sesion.nombreCorto() }}</li>
                   @if (sesion.esPersonal()) {
-                    <li><a class="dropdown-item" routerLink="/admin" (click)="cuentaAbierta.set(false)">Ir al panel administrativo</a></li>
+                    <li><a class="dropdown-item" routerLink="/admin" (click)="cuentaAbierta.set(false)"><i class="bi bi-speedometer2" aria-hidden="true"></i> Ir al panel</a></li>
                   } @else {
                     <li><a class="dropdown-item" routerLink="/cliente/mi-cuenta" (click)="cuentaAbierta.set(false)">Mi cuenta</a></li>
                     <li><a class="dropdown-item" routerLink="/cliente/mis-pedidos" (click)="cuentaAbierta.set(false)">Mis pedidos</a></li>
@@ -123,7 +133,7 @@ const SECCIONES: [string, string][] = [
           <ul class="nav flex-column">
             @for (s of secciones; track s[0]) {
               <li class="nav-item">
-                <a class="nav-link" routerLink="/" [fragment]="s[0]" [attr.aria-current]="seccionActiva() === s[0] ? 'location' : null" (click)="cerrarMenu()">{{ s[1] }}</a>
+                <a class="nav-link" routerLink="/" [fragment]="s[0]" [attr.aria-current]="seccionActiva() === s[0] ? 'location' : null" (click)="irASeccion(s[0]); cerrarMenu()">{{ s[1] }}</a>
               </li>
             }
             <li class="nav-item">
@@ -141,7 +151,7 @@ const SECCIONES: [string, string][] = [
           @if (sesion.haySesion()) {
             <ul class="nav flex-column">
               @if (sesion.esPersonal()) {
-                <li class="nav-item"><a class="nav-link" routerLink="/admin">Ir al panel administrativo</a></li>
+                <li class="nav-item"><a class="nav-link" routerLink="/admin"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Ir al panel</a></li>
               } @else {
                 <li class="nav-item"><a class="nav-link" routerLink="/cliente/mi-cuenta">Mi cuenta</a></li>
                 <li class="nav-item"><a class="nav-link" routerLink="/cliente/mis-pedidos">Mis pedidos</a></li>
@@ -153,57 +163,64 @@ const SECCIONES: [string, string][] = [
       </div>
     }
 
-    <main id="contenido" class="container py-4" tabindex="-1">
+    <main id="contenido" class="container pt-4 pb-5" tabindex="-1">
       <router-outlet />
     </main>
 
-    <footer class="pf-pie border-top bg-body-tertiary mt-5 pt-5 pb-4">
-      <div class="container row g-4 mx-auto">
-        <div class="col-12 col-md-6 col-lg-3">
-          <img src="img/logo/logo-planeta.png" class="logo" alt="Planeta Fitness" width="62" height="56" loading="lazy" />
-          <p class="mt-2 small">Gimnasio en Quito, Ecuador. Entrena. Supera. Evoluciona.</p>
-        </div>
-        <nav class="col-6 col-md-3 col-lg-2" aria-label="Secciones del sitio">
-          <h2 class="h6">Secciones</h2>
-          <ul class="list-unstyled">
-            @for (s of secciones.slice(1); track s[0]) {
-              <li><a routerLink="/" [fragment]="s[0]">{{ s[1] }}</a></li>
+    <footer class="pf-pie pt-5" data-bs-theme="dark">
+      <div class="container">
+        <div class="row g-4">
+          <div class="col-12 col-md-6 col-lg-3">
+            <img src="img/logo/logo-planeta.png" class="logo" alt="Planeta Fitness" width="71" height="64" loading="lazy" />
+            <p class="mt-3 mb-1 fw-bold text-uppercase">Entrena. Supera. Evoluciona.</p>
+            <p class="small pf-pie-lema mb-0">Gimnasio de dos pisos en Quito, Ecuador.</p>
+          </div>
+          <nav class="col-6 col-md-3 col-lg-2" aria-label="Secciones del sitio">
+            <h2 class="h6">Secciones</h2>
+            <ul class="list-unstyled small">
+              @for (s of secciones.slice(1); track s[0]) {
+                <li><a routerLink="/" [fragment]="s[0]" (click)="irASeccion(s[0])">{{ s[1] }}</a></li>
+              }
+              <li><a routerLink="/cliente/nutricion">Nutrición</a></li>
+            </ul>
+          </nav>
+          <nav class="col-6 col-md-3 col-lg-2" aria-label="Accesos">
+            <h2 class="h6">Accesos</h2>
+            <ul class="list-unstyled small">
+              <li><a routerLink="/cliente/login">Inscríbete / Inicia sesión</a></li>
+              <li><a routerLink="/checkout">Finalizar compra</a></li>
+              <li><a routerLink="/admin/login">Acceso administrativo</a></li>
+            </ul>
+          </nav>
+          <div class="col-12 col-md-6 col-lg-3">
+            <h2 class="h6">Horario</h2>
+            <div class="pf-pie-dato small">
+              <i class="bi bi-clock" aria-hidden="true"></i>
+              <ul class="list-unstyled mb-0">
+                @for (h of identidad.datos().horarios; track $index) {
+                  <li><strong>{{ h.dia }}:</strong> {{ h.abierto === 'N' ? 'Cerrado' : (h.horaApertura || '').slice(0, 5) + ' a ' + (h.horaCierre || '').slice(0, 5) }}</li>
+                } @empty {
+                  <li>Lunes a viernes: 06:00 a 21:00</li>
+                  <li>Sábado: 09:00 a 12:00</li>
+                  <li>Domingo: cerrado</li>
+                }
+              </ul>
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-2 text-break">
+            <h2 class="h6">Contacto</h2>
+            <p class="pf-pie-dato small"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>{{ identidad.datos().direccion }}</span></p>
+            @if (identidad.datos().telefono) {
+              <p class="pf-pie-dato small"><i class="bi bi-telephone" aria-hidden="true"></i><a [attr.href]="'tel:' + identidad.datos().telefono">{{ identidad.datos().telefono }}</a></p>
             }
-            <li><a routerLink="/cliente/nutricion">Nutrición</a></li>
-          </ul>
-        </nav>
-        <div class="col-12 col-md-6 col-lg-3">
-          <h2 class="h6">Horario</h2>
-          <ul class="list-unstyled small">
-            @for (h of identidad.datos().horarios; track $index) {
-              <li><strong>{{ h.dia }}:</strong> {{ h.abierto === 'N' ? 'Cerrado' : (h.horaApertura || '').slice(0, 5) + ' a ' + (h.horaCierre || '').slice(0, 5) }}</li>
-            } @empty {
-              <li>Lunes a viernes: 06:00 a 21:00</li>
-              <li>Sábado: 09:00 a 12:00</li>
-              <li>Domingo: cerrado</li>
-            }
-          </ul>
+            <p class="pf-pie-dato small"><i class="bi bi-envelope" aria-hidden="true"></i><a [attr.href]="'mailto:' + identidad.datos().correo">{{ identidad.datos().correo }}</a></p>
+          </div>
         </div>
-        <nav class="col-6 col-md-3 col-lg-2" aria-label="Accesos">
-          <h2 class="h6">Accesos</h2>
-          <ul class="list-unstyled">
-            <li><a routerLink="/cliente/login">Inscríbete / Inicia sesión</a></li>
-            <li><a routerLink="/checkout">Finalizar compra</a></li>
-            <li><a routerLink="/admin/login">Acceso administrativo</a></li>
-          </ul>
-        </nav>
-        <div class="col-12 col-md-6 col-lg-2 text-break">
-          <h2 class="h6">Contacto</h2>
-
-          <p class="mb-1 small">{{ identidad.datos().direccion }}</p>
-          <p class="mb-1 small"><a [attr.href]="'mailto:' + identidad.datos().correo">{{ identidad.datos().correo }}</a></p>
-          @if (identidad.datos().telefono) {
-            <p class="mb-1 small"><a [attr.href]="'tel:' + identidad.datos().telefono">{{ identidad.datos().telefono }}</a></p>
-          }
+        <div class="pf-pie-inferior d-flex flex-column flex-md-row justify-content-between gap-1 small mt-4 py-3">
+          <p class="mb-0">© {{ anio }} {{ identidad.datos().nombre }}. Proyecto académico.</p>
+          <p class="mb-0">Catálogo actualizado: {{ ultima() }}</p>
         </div>
       </div>
-      <p class="container small text-center text-body-secondary mt-3 mb-1">Catálogo actualizado: {{ ultima() }}</p>
-      <p class="container small text-center mt-0 mb-0">© {{ anio }} {{ identidad.datos().nombre }}. Proyecto académico.</p>
     </footer>
     <app-panel-carrito />
     <app-aviso-cookies />
@@ -231,6 +248,9 @@ export class PublicoLayout implements OnInit {
   private readonly botonMenu = viewChild<ElementRef<HTMLButtonElement>>('botonMenu');
   private readonly cerrarMenuBtn = viewChild<ElementRef<HTMLButtonElement>>('cerrarMenuBtn');
   private esperandoCuadro = false;
+  /** Tras un clic en el menú, el scroll-spy espera a que termine el desplazamiento (no pelea con el enlace elegido). */
+  private spyPausado = false;
+  private finPausa?: ReturnType<typeof setTimeout>;
 
   constructor() {
     // La cabecera es fija (sticky-top): las anclas que Angular desplaza dejan su alto libre arriba.
@@ -260,6 +280,7 @@ export class PublicoLayout implements OnInit {
   /** Compacta la cápsula y marca la sección del inicio que está a la vista. */
   private actualizarScroll(): void {
     this.compacta.set(window.scrollY > 24);
+    if (this.spyPausado) return;
     const limite = (document.querySelector<HTMLElement>('header.pf-cabecera')?.offsetHeight ?? 0) + 48;
     let activa: string | null = null;
     for (const [id] of SECCIONES) {
@@ -267,6 +288,21 @@ export class PublicoLayout implements OnInit {
       if (el && el.getBoundingClientRect().top <= limite) activa = id;
     }
     this.seccionActiva.set(this.router.url.split(/[?#]/)[0] === '/' ? activa : null);
+  }
+
+  /** Marca la sección al instante y pausa el scroll-spy hasta que termina el desplazamiento. */
+  protected irASeccion(id: string): void {
+    this.seccionActiva.set(id);
+    this.spyPausado = true;
+    clearTimeout(this.finPausa);
+    const reanudar = (): void => {
+      window.removeEventListener('scrollend', reanudar);
+      clearTimeout(this.finPausa);
+      this.spyPausado = false;
+      this.actualizarScroll();
+    };
+    window.addEventListener('scrollend', reanudar);
+    this.finPausa = setTimeout(reanudar, 1500);
   }
 
   protected abrirMenu(): void {
