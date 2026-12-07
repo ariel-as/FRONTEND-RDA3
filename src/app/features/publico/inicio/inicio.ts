@@ -57,9 +57,9 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
   styles: `
     /* Hero como la referencia: cartel siempre oscuro con texto blanco sobre la foto del gimnasio (colores fijos, fuera del tema). */
     :host { display: block; margin-top: -1.5rem; margin-bottom: -3rem; }
-    /* Hero de borde a borde (como .pf-hero de RDA 2): la cápsula de navegación flota encima. */
+    /* Hero de borde a borde (como .pf-hero de RDA 2): empieza debajo de la cápsula de navegación (el layout reserva su alto). */
     .pf-hero { position: relative; isolation: isolate; overflow: hidden; background-color: #0a0a0a; color: #fff;
-      margin-inline: calc(50% - 50vw); margin-top: -78px; min-height: 72svh; display: flex; align-items: center; justify-content: center; padding-top: 78px; }
+      margin-inline: calc(50% - 50vw); min-height: 72svh; display: flex; align-items: center; justify-content: center; }
     @media (min-width: 1024px) { .pf-hero { min-height: 80vh; } }
     .pf-hero-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
     /* Capa oscura degradada: el texto se lee siempre, sea cual sea la foto. */

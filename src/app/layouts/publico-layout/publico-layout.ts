@@ -28,7 +28,10 @@ const SECCIONES: [string, string][] = [
   styles: `
     .logo { height: 48px; width: auto; transition: height .2s ease; }
     .contador { background: var(--color-texto-sobre-accion); color: var(--color-accion-primaria); border-radius: 1rem; padding: 0 .45rem; margin-left: .35rem; font-size: .8rem; }
-    .pf-cabecera { position: sticky; top: 0; z-index: 1030; padding: 12px .75rem 0; pointer-events: none; }
+    /* Alto reservado arriba: margen + cápsula (logo 48px + relleno + borde) + margen. La cápsula va fija y el contenido empieza debajo. */
+    :host { display: block; --cabecera-margen: 12px; --cabecera-capsula: 66px; --alto-cabecera: calc(var(--cabecera-capsula) + 2 * var(--cabecera-margen)); }
+    .pf-cabecera { position: fixed; top: 0; left: 0; right: 0; z-index: 1030; padding: var(--cabecera-margen) .75rem 0; pointer-events: none; }
+    .pf-principal { padding-top: calc(var(--alto-cabecera) + 1.5rem); }
     .pf-capsula {
       pointer-events: auto; max-width: 1200px; margin: 0 auto; padding: .5rem .75rem .5rem 1rem;
       border-radius: 999px; border: 1px solid var(--color-borde-suave);
@@ -163,7 +166,7 @@ const SECCIONES: [string, string][] = [
       </div>
     }
 
-    <main id="contenido" class="container pt-4 pb-5" tabindex="-1">
+    <main id="contenido" class="pf-principal container pb-5" tabindex="-1">
       <router-outlet />
     </main>
 
