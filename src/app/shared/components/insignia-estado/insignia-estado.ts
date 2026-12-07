@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { ExtrasEstado, TipoEstado, resolverEstado } from '../../estados';
+import { EstadoVista, ExtrasEstado, TipoEstado, resolverEstado } from '../../estados';
 
 /** Código → texto, color e ícono. Nunca solo color: siempre lleva ícono y texto (WCAG 1.4.1). */
 @Component({
@@ -22,9 +22,11 @@ import { ExtrasEstado, TipoEstado, resolverEstado } from '../../estados';
   `,
 })
 export class InsigniaEstado {
-  readonly tipo = input.required<TipoEstado>();
+  readonly tipo = input<TipoEstado>('catalogo');
+  /** Estado ya resuelto (por ejemplo con `estadoDeTexto`): tiene prioridad sobre `tipo` y `codigo`. */
+  readonly vista = input<EstadoVista | null>(null);
   readonly codigo = input<string | null | undefined>('');
   /** Datos extra: `cantidadDisponible` para el lote C, o `texto` del servidor. */
   readonly extras = input<ExtrasEstado>({});
-  protected readonly estado = computed(() => resolverEstado(this.tipo(), this.codigo(), this.extras()));
+  protected readonly estado = computed(() => this.vista() ?? resolverEstado(this.tipo(), this.codigo(), this.extras()));
 }

@@ -1,10 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { InsigniaEstado } from '../components/insignia-estado/insignia-estado';
 import { DetalleDialogoService } from './detalle-dialogo.service';
 
 /** Diálogo de solo lectura con el detalle de un registro. Un solo botón «Cerrar»; Esc también cierra. */
 @Component({
   selector: 'app-detalle-dialogo',
+  imports: [InsigniaEstado],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     dialog { border: 1px solid var(--color-borde); border-radius: .5rem; background: var(--color-superficie); color: var(--color-texto); max-width: min(40rem, calc(100vw - 2rem)); width: 100%; padding: 1.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
@@ -17,7 +19,13 @@ import { DetalleDialogoService } from './detalle-dialogo.service';
         <dl class="row mb-3">
           @for (l of s.lineas; track $index) {
             <dt class="col-sm-5">{{ l.etiqueta }}</dt>
-            <dd class="col-sm-7">{{ l.valor }}</dd>
+            <dd class="col-sm-7">
+              @if (l.insignia) {
+                <app-insignia-estado [vista]="l.insignia" />
+              } @else {
+                {{ l.valor }}
+              }
+            </dd>
           } @empty {
             <dd class="col-12">Este registro no tiene datos para mostrar.</dd>
           }

@@ -2,11 +2,14 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, firstValueFrom, isObservable } from 'rxjs';
 import { mensajeDe } from '../../core/models/api.models';
 import { MensajesService } from '../../core/services/mensajes.service';
+import { EstadoVista, esClaveEstado, estadoDeTexto } from '../estados';
 import { etiquetaCampo, fechaLocal, valorConEtiqueta } from '../etiquetas';
 
 export interface LineaDetalle {
   etiqueta: string;
   valor: string;
+  /** Las líneas de estado se muestran como insignia. */
+  insignia?: EstadoVista;
 }
 
 export interface SolicitudDetalle {
@@ -22,7 +25,8 @@ export function lineasDeDetalle(datos: unknown, prefijo = ''): LineaDetalle[] {
     if (Array.isArray(valor)) return [{ etiqueta, valor: valor.length ? valor.map((v) => (typeof v === 'object' ? JSON.stringify(v) : String(v))).join(', ') : '—' }];
     if (valor && typeof valor === 'object') return lineasDeDetalle(valor, etiqueta);
     const texto = /^(fecha|createdAt|updatedAt|ultimoAcceso)/.test(clave) && valor ? fechaLocal(valor) : valorConEtiqueta(clave, valor);
-    return [{ etiqueta, valor: texto }];
+    const insignia = esClaveEstado(clave) ? estadoDeTexto(texto, clave) : null;
+    return [insignia ? { etiqueta, valor: texto, insignia } : { etiqueta, valor: texto }];
   });
 }
 

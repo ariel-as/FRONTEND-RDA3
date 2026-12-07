@@ -1,3 +1,4 @@
+import { InsigniaEstado } from '../../../shared/components/insignia-estado/insignia-estado';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -20,7 +21,7 @@ const REF_TRANSFERENCIA = /^[A-Za-z0-9-]{4,30}$/;
 /** Checkout: resumen, datos del cliente, forma de pago, confirmación y número de pedido. */
 @Component({
   selector: 'app-checkout',
-  imports: [ReactiveFormsModule, RouterLink, PageHeader, BotonAccion, CampoFormulario, CuentaTransferencia, EstadoVacio, Mensaje],
+  imports: [ReactiveFormsModule, RouterLink, PageHeader, BotonAccion, CampoFormulario, CuentaTransferencia, EstadoVacio, Mensaje, InsigniaEstado],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .miniatura { width: 48px; height: 48px; object-fit: cover; }
@@ -52,7 +53,7 @@ const REF_TRANSFERENCIA = /^[A-Za-z0-9-]{4,30}$/;
         <h2 id="titulo-confirmacion" class="h4" tabindex="-1">{{ tituloConfirmacion() }}</h2>
         <h3 class="h6 mt-3">Resumen del pedido</h3>
         @if (c.pedido; as p) {
-          <p class="mb-1">Estado: {{ p['estadoNombre'] || p['estado'] || '' }}</p>
+          <p class="mb-1 d-flex align-items-center gap-2">Estado: <app-insignia-estado tipo="pedidoCliente" [codigo]="$any(p['estado'])" /></p>
           <ul class="list-unstyled">
             @for (d of detallesPedido(p); track $index) {
               <li class="d-flex justify-content-between"><span>{{ d['nombre'] || d['productoId'] }} × {{ d['cantidad'] }}</span><span>{{ precio(d['subtotal'] ?? (Number(d['cantidad']) * Number(d['precioUnitario']))) }}</span></li>

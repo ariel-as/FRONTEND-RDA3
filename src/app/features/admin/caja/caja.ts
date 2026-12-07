@@ -1,3 +1,4 @@
+import { InsigniaEstado } from '../../../shared/components/insignia-estado/insignia-estado';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -25,7 +26,7 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
 /** `/admin/caja` (admin-caja.controller.js): turno actual, gastos y devoluciones, cierre de turno, cuadres y cierre semanal. */
 @Component({
   selector: 'app-caja',
-  imports: [CurrencyPipe, PageHeader, Mensaje, BotonAccion, TablaDatos, EstadoVacio],
+  imports: [CurrencyPipe, PageHeader, Mensaje, BotonAccion, TablaDatos, EstadoVacio, InsigniaEstado],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header titulo="Caja" [migas]="[{ texto: 'Panel', ruta: '/admin' }, { texto: 'Caja' }]" />
@@ -53,7 +54,7 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
         @if (cargandoTurno()) {
           <p class="mb-0" role="status">Cargando el turno…</p>
         } @else if (turno(); as t) {
-          <p class="mb-2">Turno <strong>{{ t['turno'] ?? t['turnoId'] }}</strong> del {{ fecha(t['fecha']) }} · Responsable: {{ t['empleado'] ?? t['empleadoId'] }} · Estado: <strong>abierto</strong></p>
+          <p class="mb-2">Turno <strong>{{ t['turno'] ?? t['turnoId'] }}</strong> del {{ fecha(t['fecha']) }} · Responsable: {{ t['empleado'] ?? t['empleadoId'] }} · Estado: <app-insignia-estado [vista]="{ texto: 'Abierto', variante: 'exito', icono: 'check-circle-fill' }" /></p>
           <dl class="row text-center g-2 mb-3" aria-live="polite">
             @for (r of resumen(t); track r[0]) {
               <div class="col-6 col-md">

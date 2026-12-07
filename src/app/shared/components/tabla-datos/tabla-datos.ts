@@ -2,7 +2,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, contentChild, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime } from 'rxjs';
+import { EstadoVista, esClaveEstado, estadoDeTexto } from '../../estados';
 import { EstadoVacio } from '../estado-vacio/estado-vacio';
+import { InsigniaEstado } from '../insignia-estado/insignia-estado';
 
 export interface ColumnaTabla<T = Record<string, unknown>> {
   clave: string;
@@ -14,6 +16,11 @@ export interface ColumnaTabla<T = Record<string, unknown>> {
   plantilla?: boolean;
   /** Clase de alineación, por ejemplo `text-end` para montos. */
   clase?: string;
+  /**
+   * Insignia de estado de la celda. Por defecto, las columnas `estado`, `activo`, `situacion`… se pintan
+   * como insignia a partir de su texto; `false` lo desactiva.
+   */
+  insignia?: ((fila: T) => EstadoVista | null) | false;
 }
 
 /** Fecha de una celda: `dd/mm/aaaa` y, si la trae, la hora aparte (se muestra en gris). */
@@ -50,7 +57,7 @@ export interface ContextoCelda<T> {
  */
 @Component({
   selector: 'app-tabla-datos',
-  imports: [NgTemplateOutlet, EstadoVacio],
+  imports: [NgTemplateOutlet, EstadoVacio, InsigniaEstado],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #simple let-v>
@@ -124,7 +131,11 @@ export interface ContextoCelda<T> {
                       @if (c.plantilla && celda(); as t) {
                         <ng-container [ngTemplateOutlet]="t" [ngTemplateOutletContext]="{ $implicit: f, columna: c }" />
                       } @else {
+                        @if (insigniaDe(f, c); as e) {
+                        <app-insignia-estado [vista]="e" />
+                      } @else {
                         <ng-container [ngTemplateOutlet]="simple" [ngTemplateOutletContext]="{ $implicit: valorDe(f, c) }" />
+                      }
                       }
                     </td>
                   }
@@ -152,7 +163,11 @@ export interface ContextoCelda<T> {
                       @if (c.plantilla && celda(); as t) {
                         <ng-container [ngTemplateOutlet]="t" [ngTemplateOutletContext]="{ $implicit: f, columna: c }" />
                       } @else {
+                        @if (insigniaDe(f, c); as e) {
+                        <app-insignia-estado [vista]="e" />
+                      } @else {
                         <ng-container [ngTemplateOutlet]="simple" [ngTemplateOutletContext]="{ $implicit: valorDe(f, c) }" />
+                      }
                       }
                     </dd>
                   </div>
@@ -223,6 +238,13 @@ export class TablaDatos<T extends object = Record<string, unknown>> {
   }
   protected esLargo(v: unknown): boolean {
     return typeof v === 'string' && v.length > LARGO_ELIPSIS;
+  }
+
+  /** Insignia de la celda: la de la columna o, en columnas de estado, la que sale de su texto. */
+  protected insigniaDe(fila: T, c: ColumnaTabla<T>): EstadoVista | null {
+    if (c.insignia === false) return null;
+    if (c.insignia) return c.insignia(fila);
+    return esClaveEstado(c.clave) ? estadoDeTexto(this.valorDe(fila, c), c.clave) : null;
   }
 
   protected valorDe(fila: T, c: ColumnaTabla<T>): string | number {

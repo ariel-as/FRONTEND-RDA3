@@ -80,3 +80,38 @@ export function codigoFactura(f: FacturaEstado | null | undefined): string {
 export function estadoDeFactura(f: FacturaEstado | null | undefined): EstadoVista {
   return resolverEstado('factura', codigoFactura(f), { texto: f?.estadoNombre });
 }
+
+/** Columnas que se pintan como insignia aunque la pantalla no lo pida (tablas, Tablas genérico y detalles). */
+const CLAVES_ESTADO = /^(estado|activo|activa|habilitado|vigente|situacion|leida)$/i;
+export const esClaveEstado = (clave: string): boolean => CLAVES_ESTADO.test(clave);
+
+// Texto → variante. El orden importa: «Inactivo» antes que «Activo», «Recibida parcialmente» antes que «Recibida».
+const REGLAS_TEXTO: [RegExp, Variante][] = [
+  [/^(inactiv|desactiv|deshabilit|vencid|agotad|usad|le[ií]d|no caduca|no$|sin estado|caducado . dado de baja)/, 'neutro'],
+  [/^(anulad|cancelad|rechazad|caduc[oó] hace|caducad|sin stock|eliminad)/, 'error'],
+  [/(pendiente|suspendid|bloquead|por vencer|caduca hoy|caduca en|stock m[ií]nimo|parcial)/, 'advertencia'],
+  [/(reportad|por verificar|autorizad|nuev|emitid|en proceso)/, 'info'],
+  [/^(activ|disponible|complet|pagad|entregad|respondid|recibid|a la venta|vigente|aprobad|cobrad|abiert|s[ií]$)/, 'exito'],
+];
+
+const CODIGOS_GENERICOS: Record<string, string> = {
+  A: 'Activo', I: 'Inactivo', S: 'Activo', N: 'Inactivo', P: 'Pendiente', X: 'Anulado', V: 'Vencido', R: 'Pago reportado', C: 'Completado', E: 'Entregado',
+  true: 'Activo', false: 'Inactivo',
+};
+
+/**
+ * Insignia de una celda de estado a partir del texto que ya se muestra (o del código A/I, S/N).
+ * Devuelve null si el valor está vacío: la celda muestra «—».
+ */
+export function estadoDeTexto(valor: unknown, clave = 'estado'): EstadoVista | null {
+  if (valor === null || valor === undefined) return null;
+  let texto = String(valor).trim();
+  if (!texto || texto === '—') return null;
+  // S/N solo es «Activo/Inactivo» en columnas de activo; en «estado», S es Suspendido.
+  if (/^estado$/i.test(clave) && texto === 'S') texto = 'Suspendido';
+  else if (CODIGOS_GENERICOS[texto]) texto = CODIGOS_GENERICOS[texto];
+  if (/^le[ií]da$/i.test(clave) && /^(Activo|Inactivo)$/.test(texto)) texto = texto === 'Activo' ? 'Leída' : 'Nueva';
+  const t = texto.toLowerCase();
+  const variante = REGLAS_TEXTO.find(([re]) => re.test(t))?.[1] ?? 'neutro';
+  return { texto, variante, icono: ICONOS[variante] };
+}
