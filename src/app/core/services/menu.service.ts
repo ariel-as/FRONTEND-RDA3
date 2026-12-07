@@ -54,8 +54,8 @@ export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Facturas', ruta: '/admin/facturas', grupo: 'Contabilidad', permiso: 'facturas', icono: 'receipt' },
   { texto: 'Notas de crédito', ruta: '/admin/notas-credito', grupo: 'Contabilidad', permiso: 'facturas:leer', icono: 'receipt-cutoff' },
   { texto: 'Reportes', ruta: '/admin/reportes', grupo: 'Contabilidad', permiso: 'reportes', icono: 'graph-up' },
-  { texto: 'Mensajes de contacto', ruta: '/admin/mensajes', tabla: 'mensaje_contacto', grupo: 'Comunicación', permiso: 'mensajes', icono: 'envelope' },
-  { texto: 'Notificaciones', ruta: '/admin/notificaciones', tabla: 'notificacion', grupo: 'Comunicación', permiso: null, icono: 'bell' },
+  { texto: 'Mensajes de contacto', ruta: '/admin/mensajes', grupo: 'Comunicación', permiso: 'mensajes', icono: 'envelope' },
+  { texto: 'Notificaciones', ruta: '/admin/notificaciones', grupo: 'Comunicación', permiso: null, icono: 'bell' },
 ];
 
 export interface EnlaceMenu {
