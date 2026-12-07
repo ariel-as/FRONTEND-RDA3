@@ -35,7 +35,7 @@ export const INICIO_PANEL = { texto: 'Dashboard', ruta: '/admin', permiso: null 
 export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Entradas y aforo', ruta: '/admin/entradas', grupo: 'Recepción', permiso: ['entradas', 'aforo'], icono: 'door-open' },
   { texto: 'Inscripciones', ruta: '/admin/inscripciones', grupo: 'Recepción', permiso: 'inscripciones', icono: 'person-plus' },
-  { texto: 'Clientes', ruta: '/admin/clientes', tabla: 'cliente', grupo: 'Recepción', permiso: 'clientes', icono: 'people' },
+  { texto: 'Clientes', ruta: '/admin/clientes', grupo: 'Recepción', permiso: 'clientes', icono: 'people' },
   { texto: 'Pedidos web', ruta: '/admin/pedidos', grupo: 'Recepción', permiso: 'pedidos', icono: 'bag-check' },
   { texto: 'Ventas en mostrador', ruta: '/admin/ventas', grupo: 'Recepción', permiso: 'ventas', icono: 'cash-coin' },
   { texto: 'Caja', ruta: '/admin/caja', grupo: 'Recepción', permiso: 'caja', icono: 'safe' },

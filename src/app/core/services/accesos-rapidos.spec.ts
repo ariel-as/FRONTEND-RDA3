@@ -50,7 +50,7 @@ describe('menú como comodín de Tablas', () => {
 
   it('cada opción del menú tiene pantalla real o tabla, salvo Notas de crédito (hasta EXTRA) y Reportes', () => {
     const m = menu(['ADM'], [], true);
-    const sinPantalla = m.visible().flatMap((g) => g.entradas).filter((e) => !e.tabla && !['/admin/productos', '/admin/tablas', '/admin/caja', '/admin/ventas', '/admin/inscripciones', '/admin/pedidos', '/admin/inventario', '/admin/compras', '/admin/entradas', '/admin/facturas', '/admin/notas-credito', '/admin/mensajes', '/admin/notificaciones', '/admin/usuarios', '/admin/rutinas', '/admin/clases', '/admin/reportes'].includes(e.ruta));
+    const sinPantalla = m.visible().flatMap((g) => g.entradas).filter((e) => !e.tabla && !['/admin/productos', '/admin/tablas', '/admin/caja', '/admin/ventas', '/admin/inscripciones', '/admin/pedidos', '/admin/inventario', '/admin/compras', '/admin/entradas', '/admin/facturas', '/admin/notas-credito', '/admin/mensajes', '/admin/notificaciones', '/admin/usuarios', '/admin/rutinas', '/admin/clases', '/admin/reportes', '/admin/clientes'].includes(e.ruta));
     expect(sinPantalla.map((e) => e.texto)).toEqual([]);
   });
 
