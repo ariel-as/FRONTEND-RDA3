@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Registro } from '../../../core/models/dominio.models';
 import { TarjetaProducto } from './tarjeta-producto';
+import { destinoServicio } from './tarjeta-servicio';
 
 describe('TarjetaProducto', () => {
   let fixture: ComponentFixture<TarjetaProducto>;
@@ -43,5 +44,31 @@ describe('TarjetaProducto', () => {
     img().dispatchEvent(new Event('error'));
     await fixture.whenStable();
     expect(img().getAttribute('src')).toBe('img/productos/generico.svg');
+  });
+});
+
+describe('TarjetaProducto: tallas', () => {
+  it('muestra las tallas como chips cuando el producto las trae', async () => {
+    const fixture = TestBed.createComponent(TarjetaProducto);
+    fixture.componentRef.setInput('producto', { id: 'R1', nombre: 'Camiseta', precio: 10, stock: 3, tallas: 'S, M ,L' });
+    await fixture.whenStable();
+    const chips = [...fixture.nativeElement.querySelectorAll('.pf-chip-mini')].map((c: Element) => c.textContent?.trim());
+    expect(chips).toEqual(['S', 'M', 'L']);
+  });
+
+  it('sin tallas no muestra chips', async () => {
+    const fixture = TestBed.createComponent(TarjetaProducto);
+    fixture.componentRef.setInput('producto', { id: 'P1', nombre: 'Whey', precio: 10, stock: 3 });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('.pf-chip-mini').length).toBe(0);
+  });
+});
+
+describe('destinoServicio', () => {
+  it('lleva cada servicio a su sección con su ícono', () => {
+    expect(destinoServicio('Asesoría nutricional')).toEqual({ icono: 'apple', fragmento: 'nutricion' });
+    expect(destinoServicio('Rutinas personalizadas').fragmento).toBe('rutinas');
+    expect(destinoServicio('Pesas').fragmento).toBe('planes');
+    expect(destinoServicio('Boxeo').fragmento).toBe('clases');
   });
 });

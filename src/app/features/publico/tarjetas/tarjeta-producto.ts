@@ -7,28 +7,49 @@ import { textoStockBajo } from '../tienda/categorias';
 @Component({
   selector: 'app-tarjeta-producto',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .pf-producto { overflow: hidden; transition: box-shadow .2s ease, transform .2s ease; }
+    .pf-producto:hover { box-shadow: 0 10px 24px rgb(0 0 0 / .16); transform: translateY(-2px); }
+    .marco { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: var(--color-superficie-2); }
+    .marco img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+    .pf-producto:hover .marco img { transform: scale(1.05); }
+    .esquina { position: absolute; top: .6rem; left: .6rem; right: .6rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem; }
+    .esquina .pf-etiqueta { background: var(--color-superficie); box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+    .esquina .aviso { background: var(--color-superficie); }
+    .descripcion { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    @media (prefers-reduced-motion: reduce) { .pf-producto, .marco img { transition: none; } .pf-producto:hover, .pf-producto:hover .marco img { transform: none; } }
+  `,
   template: `
-    <article class="card h-100" [attr.data-producto]="producto().id">
-      <img [src]="origen()" (error)="fallo()" class="card-img-top img-fluid" [alt]="nombre()" loading="lazy" width="600" height="600" referrerpolicy="no-referrer" />
-      <div class="card-body d-flex flex-column gap-2">
-        <p class="d-flex flex-wrap gap-1 mb-0">
+    <article class="card h-100 pf-producto" [attr.data-producto]="producto().id">
+      <div class="marco">
+        <img [src]="origen()" (error)="fallo()" [alt]="nombre()" loading="lazy" width="600" height="600" referrerpolicy="no-referrer" />
+        <p class="esquina mb-0">
           @if (categoria()) {
             <span class="pf-etiqueta">{{ categoria() }}</span>
           }
           @if (!disponible()) {
             <span class="badge text-bg-secondary"><i class="bi bi-slash-circle" aria-hidden="true"></i> {{ motivo() }}</span>
           } @else if (stockBajo()) {
-            <span class="pf-etiqueta pf-etiqueta-aviso"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ stockBajo() }}</span>
+            <span class="pf-etiqueta pf-etiqueta-aviso aviso"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ stockBajo() }}</span>
           }
         </p>
+      </div>
+      <div class="card-body d-flex flex-column gap-2">
         <h3 class="h5 mb-0">{{ nombre() }}</h3>
         @if (descripcion()) {
-          <p class="small flex-grow-1 mb-0">{{ descripcion() }}</p>
+          <p class="small mb-0 descripcion" [attr.title]="descripcion()">{{ descripcion() }}</p>
         }
-        <p class="mb-0"><span class="fs-4 fw-bold pf-precio">{{ precio() }}</span><br /><span class="small text-body-secondary">{{ iva() }}</span></p>
+        @if (tallas().length) {
+          <p class="d-flex flex-wrap gap-1 mb-0" aria-label="Tallas disponibles">
+            @for (t of tallas(); track t) {
+              <span class="pf-chip-mini">{{ t }}</span>
+            }
+          </p>
+        }
+        <p class="mb-0 mt-auto d-flex align-items-baseline flex-wrap gap-2"><span class="fs-3 fw-bold pf-precio">{{ precio() }}</span><span class="small text-body-secondary">{{ iva() }}</span></p>
         <button
           type="button"
-          class="btn btn-primary w-100 mt-auto"
+          class="btn btn-primary w-100"
           [disabled]="!disponible()"
           [attr.aria-label]="disponible() ? 'Agregar al carrito: ' + nombre() + ', precio ' + precio() + ', quedan ' + stock() : motivo() + ': ' + nombre()"
           (click)="agregar.emit(producto())"
@@ -52,6 +73,12 @@ export class TarjetaProducto {
   protected readonly nombre = computed(() => String(this.producto()['nombre'] ?? ''));
 
   protected readonly categoria = computed(() => String(this.producto()['categoria'] ?? this.producto()['categoriaId'] ?? ''));
+  /** Tallas del producto (lista o texto separado por comas), solo si el producto las trae. */
+  protected readonly tallas = computed(() => {
+    const t = this.producto()['tallas'] ?? this.producto()['talla'];
+    const lista = Array.isArray(t) ? t : typeof t === 'string' ? t.split(',') : [];
+    return lista.map((x) => String(x).trim()).filter(Boolean);
+  });
   protected readonly descripcion = computed(() => String(this.producto()['descripcion'] ?? ''));
   protected readonly precio = computed(() => formatearPrecio(this.producto()['precio']));
   protected readonly iva = computed(() => etiquetaIva(this.producto()['porcentajeIva']));
