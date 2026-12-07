@@ -46,6 +46,9 @@ for (const ancho of ANCHOS) {
       await page.goto('/checkout', { waitUntil: 'domcontentloaded' });
       await esperar(page);
       await foto(page, 'checkout', ancho, tema);
+      await page.goto('/cliente/login', { waitUntil: 'domcontentloaded' });
+      await esperar(page);
+      await foto(page, 'login-cliente', ancho, tema);
       await page.goto('/admin/login', { waitUntil: 'domcontentloaded' });
       await esperar(page);
       await foto(page, 'login-panel', ancho, tema);
