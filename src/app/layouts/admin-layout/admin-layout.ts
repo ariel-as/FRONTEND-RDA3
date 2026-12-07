@@ -7,6 +7,7 @@ import { EstadoGrupos, MenuService, grupoAbierto } from '../../core/services/men
 import { StorageService } from '../../core/services/storage.service';
 import { SesionService } from '../../core/services/sesion.service';
 import { Campana } from '../../shared/components/campana/campana';
+import { MenuUsuario } from '../../shared/components/menu-usuario/menu-usuario';
 import { SelectorTema } from '../../shared/components/selector-tema/selector-tema';
 
 const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepción', ENT: 'Entrenador', CON: 'Contabilidad' };
@@ -14,7 +15,7 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
 /** Panel: sidebar agrupado por áreas (offcanvas bajo 1024 px), barra superior y migas de pan. */
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SelectorTema, Campana],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, SelectorTema, Campana, MenuUsuario],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -90,7 +91,7 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
     <div class="contenido">
       <header class="sticky-top d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom bg-body px-3 py-2">
         <div class="d-flex align-items-center gap-2">
-          <button type="button" class="btn btn-outline-secondary d-lg-none" aria-controls="menu-panel" [attr.aria-expanded]="menuAbierto()" aria-label="Abrir el menú del panel" (click)="menuAbierto.set(true)">
+          <button type="button" class="btn btn-outline-secondary pf-btn-icono d-lg-none" title="Abrir el menú" aria-controls="menu-panel" [attr.aria-expanded]="menuAbierto()" aria-label="Abrir el menú del panel" (click)="menuAbierto.set(true)">
             <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <nav aria-label="Migas de pan">
@@ -103,15 +104,9 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
           </nav>
         </div>
         <div class="d-flex flex-nowrap align-items-center gap-2">
-          <a routerLink="/" class="btn btn-outline-secondary" title="Ir al sitio"><i class="bi bi-house-door" aria-hidden="true"></i> <span class="d-none d-xl-inline">Ir al sitio</span><span class="visually-hidden d-xl-none">Ir al sitio</span></a>
           <app-campana />
-          <app-selector-tema />
-          <span class="small text-end d-none d-md-inline">
-            <strong>{{ nombreCompleto() }}</strong><br />
-            <span class="text-body-secondary">{{ rol() }}</span>
-          </span>
-          <button type="button" class="btn btn-outline-secondary" title="Cerrar sesión" (click)="cerrarSesion()"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> <span class="d-none d-md-inline">Cerrar sesión</span><span class="visually-hidden d-md-none">Cerrar sesión</span></button>
-
+          <app-selector-tema class="d-none d-md-inline-flex" />
+          <app-menu-usuario [nombre]="nombreCompleto()" [rol]="rol()" (cerrarSesion)="cerrarSesion()" />
         </div>
       </header>
       <main id="contenido" class="p-3 p-lg-4" tabindex="-1">
