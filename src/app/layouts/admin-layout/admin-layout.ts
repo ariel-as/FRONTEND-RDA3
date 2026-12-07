@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
-import { MenuService } from '../../core/services/menu.service';
+import { EstadoGrupos, MenuService, grupoAbierto } from '../../core/services/menu.service';
+import { StorageService } from '../../core/services/storage.service';
 import { SesionService } from '../../core/services/sesion.service';
 import { Campana } from '../../shared/components/campana/campana';
 import { SelectorTema } from '../../shared/components/selector-tema/selector-tema';
@@ -17,14 +18,30 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
-    .barra-lateral { width: 17rem; background: var(--color-superficie); border-right: 1px solid var(--color-borde-suave); }
-    .grupo { letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; color: var(--color-texto-suave); }
+    .barra-lateral { width: 17rem; background: var(--color-superficie); border-right: 1px solid var(--color-borde-suave); transition: width .2s ease; }
+    .grupo-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: .5rem .75rem; border: 0; border-radius: .375rem; background: transparent; letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; font-weight: 600; color: var(--color-texto-suave); }
+    .grupo-btn:hover { background: var(--color-superficie-2); color: var(--color-texto); }
+    .grupo-btn .flecha { transition: transform .2s ease; }
+    .grupo-btn[aria-expanded='true'] .flecha { transform: rotate(90deg); }
     .enlace { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .5rem .75rem; border-radius: .375rem; color: var(--color-texto); text-decoration: none; }
+    .enlace .bi { font-size: 1.1rem; }
     .enlace:hover { background: var(--color-superficie-2); }
     .enlace.active { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
-    @media (min-width: 1024px) { .contenido { margin-left: 17rem; } .barra-lateral { position: fixed; top: 0; bottom: 0; left: 0; overflow-y: auto; } }
+    .contenido { transition: margin-left .2s ease; }
+    @media (min-width: 1024px) {
+      .contenido { margin-left: 17rem; }
+      .barra-lateral { position: fixed; top: 0; bottom: 0; left: 0; overflow-y: auto; }
+      .colapsado .barra-lateral { width: 4.75rem; }
+      .colapsado .contenido { margin-left: 4.75rem; }
+      .colapsado .texto-menu, .colapsado .grupo-btn .flecha { display: none; }
+      .colapsado .enlace { justify-content: center; padding-inline: 0; }
+      .colapsado .grupo-btn { justify-content: center; padding-inline: 0; font-size: .65rem; }
+      .colapsado .logo-panel { width: 44px; height: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { .barra-lateral, .contenido, .grupo-btn .flecha { transition: none; } }
   `,
   template: `
+    <div [class.colapsado]="colapsado()">
     <a class="saltar-contenido" href="#contenido" (click)="saltar($event)">Saltar al contenido</a>
 
     @if (menuAbierto()) {
@@ -34,26 +51,35 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
       <div class="p-3">
         <div class="d-flex align-items-center justify-content-between mb-3">
           <a routerLink="/admin" class="d-inline-flex" aria-label="Planeta Fitness, panel: ir al dashboard">
-            <img src="img/logo/logo-planeta.png" alt="Planeta Fitness" width="62" height="56" />
+            <img src="img/logo/logo-planeta.png" class="logo-panel" alt="Planeta Fitness" width="62" height="56" />
           </a>
           <button type="button" class="btn-close d-lg-none" aria-label="Cerrar el menú" (click)="menuAbierto.set(false)"></button>
         </div>
         <nav aria-label="Secciones del panel">
-          <a class="enlace" [routerLink]="menu.inicio.ruta" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
-            <i class="bi" [class]="'bi-' + menu.inicio.icono" aria-hidden="true"></i> {{ menu.inicio.texto }}
+          <a class="enlace" [routerLink]="menu.inicio.ruta" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" [attr.title]="colapsado() ? menu.inicio.texto : null">
+            <i class="bi" [class]="'bi-' + menu.inicio.icono" aria-hidden="true"></i> <span class="texto-menu">{{ menu.inicio.texto }}</span>
           </a>
-          @for (g of grupos(); track g.grupo) {
-            <h2 class="grupo mt-3 mb-1 px-2">{{ g.grupo }}</h2>
-            <ul class="list-unstyled mb-0">
+          @for (g of grupos(); track g.grupo; let i = $index) {
+            <h2 class="h6 mt-2 mb-1">
+              <button type="button" class="grupo-btn" [attr.aria-expanded]="estaAbierto(g.grupo)" [attr.aria-controls]="'grupo-menu-' + i" [attr.title]="colapsado() ? g.grupo : null" (click)="alternarGrupo(g.grupo)">
+                <span>{{ colapsado() ? g.grupo.slice(0, 3) : g.grupo }}</span>
+                <i class="bi bi-chevron-right flecha" aria-hidden="true"></i>
+              </button>
+            </h2>
+            <ul class="list-unstyled mb-0" [id]="'grupo-menu-' + i" [hidden]="!estaAbierto(g.grupo)">
               @for (e of g.entradas; track e.texto) {
                 <li>
-                  <a class="enlace" [routerLink]="menu.enlace(e).ruta" [queryParams]="menu.enlace(e).params" [fragment]="e.fragmento" routerLinkActive="active" ariaCurrentWhenActive="page">
-                    <i class="bi" [class]="'bi-' + e.icono" aria-hidden="true"></i> {{ e.texto }}
+                  <a class="enlace" [routerLink]="menu.enlace(e).ruta" [queryParams]="menu.enlace(e).params" [fragment]="e.fragmento" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.title]="colapsado() ? e.texto : null" [attr.aria-label]="colapsado() ? e.texto : null">
+                    <i class="bi" [class]="'bi-' + e.icono" aria-hidden="true"></i> <span class="texto-menu">{{ e.texto }}</span>
                   </a>
                 </li>
               }
             </ul>
           }
+          <button type="button" class="grupo-btn d-none d-lg-flex mt-3" [attr.aria-pressed]="colapsado()" [attr.aria-label]="colapsado() ? 'Expandir el menú' : 'Colapsar el menú a solo íconos'" [attr.title]="colapsado() ? 'Expandir el menú' : 'Colapsar el menú'" (click)="alternarColapso()">
+            <i class="bi" [class]="colapsado() ? 'bi-chevron-double-right' : 'bi-chevron-double-left'" aria-hidden="true"></i>
+            <span class="texto-menu">Colapsar</span>
+          </button>
         </nav>
       </div>
     </aside>
@@ -87,6 +113,7 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
         <router-outlet />
       </main>
     </div>
+    </div>
   `,
 })
 export class AdminLayout {
@@ -94,8 +121,17 @@ export class AdminLayout {
   private readonly sesion = inject(SesionService);
   private readonly router = inject(Router);
 
+  private readonly almacen = inject(StorageService);
   protected readonly menuAbierto = signal(false);
   private readonly url = signal(this.router.url);
+  /** Grupos que el usuario abrió o cerró (se recuerdan en localStorage). */
+  private readonly gruposGuardados = signal<EstadoGrupos>(this.almacen.leerLocal<EstadoGrupos>('pf_menu_grupos', {}));
+  /** Sidebar a solo íconos en escritorio. */
+  protected readonly colapsado = signal(this.almacen.leerLocal<boolean>('pf_menu_colapsado', false) === true);
+  private readonly grupoActual = computed(() => {
+    const e = this.menu.entradaDeRuta(this.url());
+    return e && 'grupo' in e ? e.grupo : null;
+  });
 
   protected readonly grupos = computed(() => {
     this.sesion.usuario();
@@ -123,6 +159,21 @@ export class AdminLayout {
         this.url.set(this.router.url);
         this.menuAbierto.set(false);
       });
+  }
+
+  protected estaAbierto(grupo: string): boolean {
+    return this.colapsado() || grupoAbierto(this.gruposGuardados(), grupo, this.grupoActual());
+  }
+
+  protected alternarGrupo(grupo: string): void {
+    const siguiente = { ...this.gruposGuardados(), [grupo]: !this.estaAbierto(grupo) };
+    this.gruposGuardados.set(siguiente);
+    this.almacen.escribirLocal('pf_menu_grupos', siguiente);
+  }
+
+  protected alternarColapso(): void {
+    this.colapsado.set(!this.colapsado());
+    this.almacen.escribirLocal('pf_menu_colapsado', this.colapsado());
   }
 
   @HostListener('document:keydown.escape')

@@ -137,3 +137,12 @@ export class MenuService {
     }));
   }
 }
+
+/** Grupos del sidebar abiertos o cerrados por el usuario (se guarda en localStorage). */
+export type EstadoGrupos = Partial<Record<string, boolean>>;
+
+/** Un grupo está abierto si el usuario lo decidió; si no, solo el grupo de la ruta actual. */
+export function grupoAbierto(guardados: EstadoGrupos, grupo: string, grupoActual: string | null): boolean {
+  const decidido = guardados[grupo];
+  return typeof decidido === 'boolean' ? decidido : grupo === grupoActual;
+}
