@@ -43,7 +43,7 @@ export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Lotes y kárdex', ruta: '/admin/inventario', grupo: 'Inventario', permiso: 'inventario', icono: 'boxes' },
   { texto: 'Compras', ruta: '/admin/compras', grupo: 'Inventario', permiso: 'compras', icono: 'truck' },
   { texto: 'Planes y promociones', ruta: '/admin/membresias', tabla: 'membresia', grupo: 'Gimnasio', permiso: 'planes', icono: 'card-checklist' },
-  { texto: 'Clases', ruta: '/admin/clases', tabla: 'clase', grupo: 'Gimnasio', permiso: 'clases', icono: 'calendar-event' },
+  { texto: 'Clases', ruta: '/admin/clases', grupo: 'Gimnasio', permiso: 'clases', icono: 'calendar-event' },
   { texto: 'Rutinas', ruta: '/admin/rutinas', grupo: 'Gimnasio', permiso: 'rutinas', icono: 'clipboard-pulse' },
   { texto: 'Personal', ruta: '/admin/personal', tabla: 'empleado', grupo: 'Gimnasio', permiso: ['empleados', 'asistencia'], icono: 'person-badge' },
   { texto: 'Aliados y comisiones', ruta: '/admin/aliados', tabla: 'profesional_aliado', grupo: 'Gimnasio', permiso: 'aliados', icono: 'handshake' },
@@ -84,7 +84,7 @@ export const ACCESOS_RAPIDOS: AccesoRapido[] = [
   { texto: 'Reportes', ruta: '/admin/reportes', permiso: 'reportes', roles: ['CON'], icono: 'graph-up' },
   { texto: 'Cierres de caja', ruta: '/admin/caja', permiso: 'caja:cierre', roles: ['CON'], icono: 'lock' },
   { texto: 'Rutinas', ruta: '/admin/rutinas', permiso: 'rutinas', roles: ['ENT'], icono: 'clipboard-pulse' },
-  { texto: 'Clases', ruta: '/admin/clases', permiso: 'clases', roles: ['ENT'], icono: 'calendar-event', tabla: 'clase' },
+  { texto: 'Clases', ruta: '/admin/clases', permiso: 'clases', roles: ['ENT'], icono: 'calendar-event' },
   { texto: 'Productos', ruta: '/admin/productos', permiso: 'inventario', roles: ['ADM'], icono: 'box-seam' },
 ];
 

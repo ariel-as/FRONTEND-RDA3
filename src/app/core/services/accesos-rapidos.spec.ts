@@ -43,20 +43,19 @@ describe('accesos rápidos del dashboard', () => {
 describe('menú como comodín de Tablas', () => {
   it('las pantallas sin migrar apuntan a /admin/tablas?tabla=', () => {
     const m = menu(['ADM'], [], true);
-    const clases = m.visible().flatMap((g) => g.entradas).find((e) => e.texto === 'Clases');
-    expect(m.enlace(clases!)).toEqual({ ruta: '/admin/tablas', params: { tabla: 'clase' }, fragmento: undefined });
+    m.visible().flatMap((g) => g.entradas).filter((e) => e.tabla).forEach((e) => expect(m.enlace(e)).toEqual({ ruta: '/admin/tablas', params: { tabla: e.tabla }, fragmento: e.fragmento }));
     const productos = m.visible().flatMap((g) => g.entradas).find((e) => e.texto === 'Productos');
     expect(m.enlace(productos!).ruta).toBe('/admin/productos');
   });
 
   it('cada opción del menú tiene pantalla real o tabla, salvo Notas de crédito (hasta EXTRA) y Reportes', () => {
     const m = menu(['ADM'], [], true);
-    const sinPantalla = m.visible().flatMap((g) => g.entradas).filter((e) => !e.tabla && !['/admin/productos', '/admin/tablas', '/admin/caja', '/admin/ventas', '/admin/inscripciones', '/admin/pedidos', '/admin/inventario', '/admin/compras', '/admin/entradas', '/admin/facturas', '/admin/notas-credito', '/admin/mensajes', '/admin/notificaciones', '/admin/usuarios', '/admin/rutinas'].includes(e.ruta));
+    const sinPantalla = m.visible().flatMap((g) => g.entradas).filter((e) => !e.tabla && !['/admin/productos', '/admin/tablas', '/admin/caja', '/admin/ventas', '/admin/inscripciones', '/admin/pedidos', '/admin/inventario', '/admin/compras', '/admin/entradas', '/admin/facturas', '/admin/notas-credito', '/admin/mensajes', '/admin/notificaciones', '/admin/usuarios', '/admin/rutinas', '/admin/clases'].includes(e.ruta));
     expect(sinPantalla.map((e) => e.texto)).toEqual(['Reportes']);
   });
 
-  it('la miga de pan de /admin/tablas?tabla=clase nombra «Clases»', () => {
-    expect(entradaDeRuta('/admin/tablas?tabla=clase')?.texto).toBe('Clases');
+  it('la miga de pan de /admin/tablas?tabla=… nombra la entrada provisional, o «Otras tablas» si ya está migrada', () => {
+    expect(entradaDeRuta('/admin/tablas?tabla=clase')?.texto).toBe('Otras tablas');
   });
 });
 
