@@ -48,6 +48,7 @@ const REALES: Record<string, () => Promise<unknown>> = {
   compras: () => import('./features/admin/compras/compras').then((m) => m.Compras),
   clientes: () => import('./features/admin/clientes/clientes').then((m) => m.Clientes),
   membresias: () => import('./features/admin/membresias/membresias').then((m) => m.Membresias),
+  personal: () => import('./features/admin/personal/personal').then((m) => m.Personal),
   clases: () => import('./features/admin/clases/clases').then((m) => m.Clases),
   reportes: () => import('./features/admin/reportes/reportes').then((m) => m.Reportes),
   rutinas: () => import('./features/admin/rutinas/rutinas').then((m) => m.Rutinas),

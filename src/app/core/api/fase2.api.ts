@@ -182,6 +182,8 @@ export class AsistenciaApi extends Fase2Base {
   entrada = (body: Cuerpo = {}): Resp => this.post('/admin/personal/asistencia/entrada', body);
   salida = (body: Cuerpo = {}): Resp => this.post('/admin/personal/asistencia/salida', body);
   reporte = (p?: Params): Resp => this.get('/admin/personal/asistencia', p);
+  // ADM corrige horas u observación (admin.routes.js: PATCH /admin/personal/asistencia/:id).
+  corregir = (id: Id, body: Cuerpo): Resp => this.patch(`/admin/personal/asistencia/${e(String(id))}`, body);
 }
 
 export const REPORTES = ['clientes', 'entradas', 'ventas', 'ganancia', 'inventario', 'inscripciones', 'caja', 'comisiones'] as const;

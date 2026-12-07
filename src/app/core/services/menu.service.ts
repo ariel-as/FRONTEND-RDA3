@@ -45,7 +45,7 @@ export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Planes y promociones', ruta: '/admin/membresias', grupo: 'Gimnasio', permiso: 'planes', icono: 'card-checklist' },
   { texto: 'Clases', ruta: '/admin/clases', grupo: 'Gimnasio', permiso: 'clases', icono: 'calendar-event' },
   { texto: 'Rutinas', ruta: '/admin/rutinas', grupo: 'Gimnasio', permiso: 'rutinas', icono: 'clipboard-pulse' },
-  { texto: 'Personal', ruta: '/admin/personal', tabla: 'empleado', grupo: 'Gimnasio', permiso: ['empleados', 'asistencia'], icono: 'person-badge' },
+  { texto: 'Personal', ruta: '/admin/personal', grupo: 'Gimnasio', permiso: ['empleados', 'asistencia'], icono: 'person-badge' },
   { texto: 'Aliados y comisiones', ruta: '/admin/aliados', tabla: 'profesional_aliado', grupo: 'Gimnasio', permiso: 'aliados', icono: 'handshake' },
   { texto: 'Usuarios', ruta: '/admin/usuarios', grupo: 'Administración', permiso: 'usuarios', icono: 'person-gear' },
   { texto: 'Datos del gimnasio', ruta: '/admin/gimnasio', tabla: 'gimnasio', grupo: 'Administración', permiso: 'gimnasio', icono: 'building' },
