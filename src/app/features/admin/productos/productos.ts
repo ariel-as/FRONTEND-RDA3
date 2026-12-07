@@ -63,7 +63,6 @@ export function filtrarPorCaducidad(filas: Fila[], filtro: string): Fila[] {
             <option value="porCaducar">Por caducar</option>
             <option value="caducados">Caducados</option>
             <option value="A">A la venta</option>
-            <option value="P">Pendiente</option>
             <option value="I">Inactivo</option>
           </select>
           <label class="visually-hidden" for="filtro-orden">Ordenar productos</label>
@@ -224,7 +223,7 @@ export class Productos implements OnInit {
     this.error.set('');
     try {
       const f = this.filtro();
-      // Parámetros reales de la API: page, limit, orden=caducidad y estado (A, P, I).
+      // Parámetros reales de la API: page, limit, orden=caducidad y estado (A o I).
       const res = (await firstValueFrom(
         this.admin.productos({ page: this.pagina(), limit: this.limite, orden: this.orden() === 'caducidad' ? 'caducidad' : undefined, estado: f && !['porCaducar', 'caducados'].includes(f) ? f : undefined }),
       )) as Pagina<Fila> | Fila[] | null;

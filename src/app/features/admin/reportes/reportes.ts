@@ -6,7 +6,7 @@ import { PermisosService } from '../../../core/services/permisos.service';
 import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vacio';
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
-import { Grafico, REPORTES, Seccion, errorRango, graficoDe, parametros, rangoInicial, seccionesDe } from './reportes.logic';
+import { Grafico, REPORTES, Seccion, errorRango, graficoDe, parametrosDe, rangoInicial, seccionesDe, usaRango } from './reportes.logic';
 
 /** `/admin/reportes` (admin-reportes.controller.js): reporte por tipo y rango, gráfico de barras con etiquetas y CSV. */
 @Component({
@@ -31,14 +31,18 @@ import { Grafico, REPORTES, Seccion, errorRango, graficoDe, parametros, rangoIni
               @for (r of opciones(); track r[0]) { <option [value]="r[0]">{{ r[1] }}</option> }
             </select>
           </div>
-          <div class="col-6 col-md-3">
-            <label class="form-label" for="reporte-desde">Desde</label>
-            <input class="form-control" type="date" id="reporte-desde" [value]="desde()" (change)="desde.set($any($event.target).value)" [class.is-invalid]="!!rangoMal()" [attr.aria-describedby]="rangoMal() ? 'reporte-rango-error' : null" />
-          </div>
-          <div class="col-6 col-md-3">
-            <label class="form-label" for="reporte-hasta">Hasta</label>
-            <input class="form-control" type="date" id="reporte-hasta" [value]="hasta()" (change)="hasta.set($any($event.target).value)" />
-          </div>
+          @if (conRango()) {
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="reporte-desde">Desde</label>
+              <input class="form-control" type="date" id="reporte-desde" [value]="desde()" (change)="desde.set($any($event.target).value)" [class.is-invalid]="!!rangoMal()" [attr.aria-describedby]="rangoMal() ? 'reporte-rango-error' : null" />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="reporte-hasta">Hasta</label>
+              <input class="form-control" type="date" id="reporte-hasta" [value]="hasta()" (change)="hasta.set($any($event.target).value)" />
+            </div>
+          } @else {
+            <p class="col-12 col-md-6 text-muted small mb-2" id="reporte-sin-rango"><i class="bi bi-info-circle" aria-hidden="true"></i> Muestra el inventario actual</p>
+          }
           <div class="col-12 col-md-2 d-flex gap-2">
             <button type="submit" class="btn btn-primary" [disabled]="cargando()">
               @if (cargando()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> } Ver
@@ -98,6 +102,7 @@ export class Reportes {
   protected readonly tipo = signal(this.opciones()[0]?.[0] ?? '');
   protected readonly desde = signal(rangoInicial().desde);
   protected readonly hasta = signal(rangoInicial().hasta);
+  protected readonly conRango = computed(() => usaRango(this.tipo()));
   protected readonly titulo = signal('Resultado');
   protected readonly seccion = signal<Seccion | null>(null);
   protected readonly grafico = signal<Grafico | null>(null);
@@ -111,12 +116,13 @@ export class Reportes {
   protected elegir(tipo: string): void {
     this.tipo.set(tipo);
     this.listoCsv.set(false);
+    this.rangoMal.set('');
   }
 
   protected async ver(): Promise<void> {
     this.error.set('');
     this.exito.set('');
-    this.rangoMal.set(errorRango(this.desde(), this.hasta()));
+    this.rangoMal.set(this.conRango() ? errorRango(this.desde(), this.hasta()) : '');
     if (this.rangoMal()) {
       document.getElementById('reporte-desde')?.focus();
       return;
@@ -125,7 +131,7 @@ export class Reportes {
     this.titulo.set(titulo);
     this.cargando.set(true);
     try {
-      const r = (await firstValueFrom(this.api.ver(this.tipo(), parametros(this.desde(), this.hasta())))) as { data?: unknown } | null;
+      const r = (await firstValueFrom(this.api.ver(this.tipo(), parametrosDe(this.tipo(), this.desde(), this.hasta())))) as { data?: unknown } | null;
       const datos = r?.data ?? r;
       this.grafico.set(graficoDe(datos));
       this.seccion.set(seccionesDe(datos));
@@ -143,7 +149,7 @@ export class Reportes {
   protected async csv(): Promise<void> {
     this.descargando.set(true);
     try {
-      const texto = await firstValueFrom(this.api.csv(this.tipo(), parametros(this.desde(), this.hasta())));
+      const texto = await firstValueFrom(this.api.csv(this.tipo(), parametrosDe(this.tipo(), this.desde(), this.hasta())));
       const enlace = document.createElement('a');
       enlace.href = URL.createObjectURL(new Blob([typeof texto === 'string' ? texto : JSON.stringify(texto)], { type: 'text/csv;charset=utf-8' }));
       enlace.download = `reporte-${this.tipo()}.csv`;

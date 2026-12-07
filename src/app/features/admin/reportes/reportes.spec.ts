@@ -1,4 +1,10 @@
-import { errorRango, graficoDe, parametros, rangoInicial, seccionesDe } from './reportes.logic';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { ReportesApi } from '../../../core/api/fase2.api';
+import { PermisosService } from '../../../core/services/permisos.service';
+import { Reportes } from './reportes';
+import { errorRango, graficoDe, parametros, parametrosDe, rangoInicial, seccionesDe } from './reportes.logic';
 
 describe('reportes.logic', () => {
   it('rango inicial de un mes, validación y parámetros', () => {
@@ -16,5 +22,48 @@ describe('reportes.logic', () => {
     const s = seccionesDe({ total: 2, resumen: { activos: 1 }, filas: [{ a: 1, b: null }] });
     expect(s.lineas.length).toBe(2);
     expect(s.tablas[0].filas).toEqual([['1', '—']]);
+  });
+});
+
+describe('reporte de inventario sin rango de fechas', () => {
+  let api: { ver: jest.Mock; csv: jest.Mock };
+
+  beforeEach(async () => {
+    api = { ver: jest.fn(() => of({ data: { total: 1 } })), csv: jest.fn(() => of('a,b')) };
+    await TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ReportesApi, useValue: api },
+        { provide: PermisosService, useValue: { puede: () => true } },
+      ],
+    }).compileComponents();
+  });
+
+  it('parametrosDe no envía desde/hasta para inventario', () => {
+    expect(parametrosDe('inventario', '2026-01-01', '2026-02-01')).toEqual({});
+    expect(parametrosDe('ventas', '2026-01-01', '2026-02-01')).toEqual({ desde: '2026-01-01', hasta: '2026-02-01' });
+  });
+
+  it('oculta el rango, muestra la nota y ver()/csv() no envían desde/hasta', async () => {
+    const fixture = TestBed.createComponent(Reportes);
+    const c = fixture.componentInstance as unknown as { elegir: (t: string) => void; ver: () => Promise<void>; csv: () => Promise<void> };
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#reporte-desde')).not.toBeNull();
+
+    c.elegir('inventario');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('#reporte-desde')).toBeNull();
+    expect(el.querySelector('#reporte-hasta')).toBeNull();
+    expect(el.querySelector('#reporte-sin-rango')?.textContent).toContain('Muestra el inventario actual');
+
+    await c.ver();
+    expect(api.ver).toHaveBeenCalledWith('inventario', {});
+
+    const crear = (URL.createObjectURL = jest.fn(() => 'blob:x'));
+    URL.revokeObjectURL = jest.fn();
+    await c.csv();
+    expect(crear).toHaveBeenCalled();
+    expect(api.csv).toHaveBeenCalledWith('inventario', {});
   });
 });

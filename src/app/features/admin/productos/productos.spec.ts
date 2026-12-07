@@ -124,6 +124,12 @@ describe('desactivar producto', () => {
     await fixture.whenStable();
   });
 
+  it('el filtro de estado solo ofrece A e I (GET /admin/productos no acepta P)', () => {
+    const valores = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLOptionElement>('#filtro-estado option')).map((o) => o.value);
+    expect(valores).toEqual(['', 'porCaducar', 'caducados', 'A', 'I']);
+    expect(valores).not.toContain('P');
+  });
+
   function accionDesactivar(): AccionFila {
     const acciones = (fixture.componentInstance as unknown as { acciones: (p: object) => AccionFila[] }).acciones({ id: 'PF1', nombre: 'Agua', estado: 'A' });
     return acciones.find((a) => a.texto === 'Desactivar') as AccionFila;

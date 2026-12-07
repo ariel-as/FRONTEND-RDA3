@@ -28,6 +28,11 @@ export function rangoInicial(hoy = new Date()): { desde: string; hasta: string }
 export const errorRango = (desde: string, hasta: string): string => (desde && hasta && desde > hasta ? 'La fecha inicial debe ser anterior a la final.' : '');
 export const parametros = (desde: string, hasta: string): Record<string, string> => ({ ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) });
 
+/** Reportes sin rango de fechas: GET /admin/reportes/inventario no acepta desde/hasta (muestra el inventario actual). */
+export const SIN_RANGO = ['inventario'];
+export const usaRango = (tipo: string): boolean => !SIN_RANGO.includes(tipo);
+export const parametrosDe = (tipo: string, desde: string, hasta: string): Record<string, string> => (usaRango(tipo) ? parametros(desde, hasta) : {});
+
 /** Barras para la primera lista que tenga una etiqueta y un número (máx. 31); la tabla tiene los mismos datos. */
 export function graficoDe(datos: unknown): Grafico | null {
   const listas = Object.values((datos as Obj) || {}).filter((v) => Array.isArray(v) && v.length && typeof v[0] === 'object') as Obj[][];
