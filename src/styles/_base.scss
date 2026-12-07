@@ -636,3 +636,21 @@ body {
     width: auto;
   }
 }
+
+// El campo de formulario es un bloque: tras un legend flotante (reboot de Bootstrap) su etiqueta queda encima del control.
+app-campo-formulario {
+  display: block;
+  clear: both;
+}
+
+// Contorno secundario: texto y borde con contraste claro (no parece deshabilitado) en los dos temas.
+.btn-outline-secondary {
+  --bs-btn-color: var(--color-texto);
+  --bs-btn-border-color: var(--color-borde);
+  --bs-btn-hover-color: var(--color-texto);
+  --bs-btn-hover-bg: var(--color-superficie-2);
+  --bs-btn-hover-border-color: var(--color-texto);
+  --bs-btn-active-color: var(--color-texto);
+  --bs-btn-active-bg: var(--color-superficie-2);
+  --bs-btn-active-border-color: var(--color-texto);
+}

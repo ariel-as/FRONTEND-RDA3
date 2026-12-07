@@ -192,7 +192,7 @@ const SECCIONES: [string, string][] = [
               <li><a routerLink="/admin/login">Acceso administrativo</a></li>
             </ul>
           </nav>
-          <div class="col-12 col-md-6 col-lg-3">
+          <div class="col-12 col-md-6 col-lg-2">
             <h2 class="h6">Horario</h2>
             <div class="pf-pie-dato small">
               <i class="bi bi-clock" aria-hidden="true"></i>
@@ -207,13 +207,13 @@ const SECCIONES: [string, string][] = [
               </ul>
             </div>
           </div>
-          <div class="col-12 col-md-6 col-lg-2 text-break">
+          <div class="col-12 col-md-6 col-lg-3">
             <h2 class="h6">Contacto</h2>
             <p class="pf-pie-dato small"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>{{ identidad.datos().direccion }}</span></p>
             @if (identidad.datos().telefono) {
               <p class="pf-pie-dato small"><i class="bi bi-telephone" aria-hidden="true"></i><a [attr.href]="'tel:' + identidad.datos().telefono">{{ identidad.datos().telefono }}</a></p>
             }
-            <p class="pf-pie-dato small"><i class="bi bi-envelope" aria-hidden="true"></i><a [attr.href]="'mailto:' + identidad.datos().correo">{{ identidad.datos().correo }}</a></p>
+            <p class="pf-pie-dato small text-break"><i class="bi bi-envelope" aria-hidden="true"></i><a [attr.href]="'mailto:' + identidad.datos().correo">{{ identidad.datos().correo }}</a></p>
           </div>
         </div>
         <div class="pf-pie-inferior d-flex flex-column flex-md-row justify-content-between gap-1 small mt-4 py-3">
