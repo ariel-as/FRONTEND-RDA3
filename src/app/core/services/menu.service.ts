@@ -52,7 +52,6 @@ export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Otras tablas', ruta: '/admin/tablas', grupo: 'Administración', permiso: 'tablas', icono: 'table' },
   { texto: 'Cierres de caja', ruta: '/admin/caja', fragmento: 'cierres', grupo: 'Contabilidad', permiso: 'caja:cierre', icono: 'lock' },
   { texto: 'Facturas', ruta: '/admin/facturas', grupo: 'Contabilidad', permiso: 'facturas', icono: 'receipt' },
-  // Sin `tabla`: el backend no tiene la tabla nota_credito, así que queda en pantalla provisional hasta EXTRA.
   { texto: 'Notas de crédito', ruta: '/admin/notas-credito', grupo: 'Contabilidad', permiso: 'facturas:leer', icono: 'receipt-cutoff' },
   { texto: 'Reportes', ruta: '/admin/reportes', grupo: 'Contabilidad', permiso: 'reportes', icono: 'graph-up' },
   { texto: 'Mensajes de contacto', ruta: '/admin/mensajes', tabla: 'mensaje_contacto', grupo: 'Comunicación', permiso: 'mensajes', icono: 'envelope' },
