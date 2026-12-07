@@ -7,7 +7,7 @@
   $min-contrast-ratio: 4.5,
   $font-family-sans-serif: (system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
   $grid-breakpoints: (xs: 0, sm: 576px, md: 768px, lg: 1024px, xl: 1280px, xxl: 1536px),
-  $container-max-widths: (sm: 540px, md: 720px, lg: 984px, xl: 1200px, xxl: 1400px)
+  $container-max-widths: (sm: 540px, md: 720px, lg: 984px, xl: 1200px, xxl: 1200px)
 );
 
 @use 'styles/base';

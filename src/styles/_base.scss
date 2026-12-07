@@ -361,3 +361,140 @@ h3[id] {
   line-height: 1;
   white-space: nowrap;
 }
+
+// ---- Diseño 2 ----
+
+// Campos con los colores del tema en los dos temas, flecha visible y foco amarillo.
+.form-control,
+.form-select,
+textarea.form-control {
+  color: var(--color-texto);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: var(--color-texto-suave);
+    opacity: 0.85;
+  }
+
+  &:focus {
+    color: var(--color-texto);
+    background-color: var(--color-superficie);
+    border-color: var(--color-accion-primaria);
+    box-shadow: 0 0 0 0.2rem rgb(255 208 0 / 0.35);
+  }
+
+  &:disabled,
+  &[readonly] {
+    background-color: var(--color-superficie-2);
+  }
+}
+
+.form-select option,
+.form-select optgroup {
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+[data-bs-theme='dark'] .form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23e4e4e4' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  color-scheme: dark;
+}
+
+// Títulos de sección del panel: mismo estilo y escala en todas las pantallas.
+app-admin-layout main {
+  h2.h5,
+  h2.h6,
+  .card-body > h2,
+  section > h2:not(.h2) {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    margin-bottom: 0.75rem;
+  }
+}
+
+// Microinteracciones discretas (150–200 ms); prefers-reduced-motion las anula arriba.
+.btn,
+.nav-link,
+.card,
+a {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+app-tarjeta-plan .card:hover,
+app-tarjeta-producto .card:hover {
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-tarjeta-plan .card:hover,
+  app-tarjeta-producto .card:hover {
+    transform: none;
+  }
+}
+
+// Plan recomendado: borde de acento y cinta «Más elegido» (amarillo como relleno con texto oscuro).
+.pf-plan-recomendado {
+  border: 2px solid var(--color-accion-primaria);
+}
+
+.pf-cinta {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--color-accion-primaria);
+  color: var(--color-texto-sobre-accion);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+
+.pf-precio-grande {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+// Etiqueta pequeña de categoría y aviso de stock bajo en las tarjetas de producto.
+.pf-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-superficie-2);
+  color: var(--color-texto-suave);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pf-etiqueta-aviso {
+  color: var(--color-advertencia);
+  border: 1px solid currentcolor;
+  background: transparent;
+}
+
+// Pie público en columnas.
+.pf-pie h2 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.pf-pie li {
+  padding: 0.2rem 0;
+}

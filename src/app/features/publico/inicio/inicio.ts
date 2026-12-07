@@ -13,6 +13,8 @@ import { TarjetaPlan } from '../tarjetas/tarjeta-plan';
 import { TarjetaProducto } from '../tarjetas/tarjeta-producto';
 import { TarjetaServicio } from '../tarjetas/tarjeta-servicio';
 import { Contacto } from './contacto';
+import { anclaCategoria, iconoCategoria, planRecomendado } from '../tienda/categorias';
+
 
 const DETALLE_NIVEL: Record<string, string> = {
   PRI: 'Técnica básica, adaptación y rutinas de cuerpo completo para empezar con seguridad.',
@@ -49,7 +51,19 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
   styles: `
     /* Hero como la referencia: cartel siempre oscuro con texto blanco sobre la foto del gimnasio (colores fijos, fuera del tema). */
     .pf-hero { position: relative; isolation: isolate; overflow: hidden; background-color: #0a0a0a; color: #fff; border-radius: .5rem; }
-    .pf-hero-foto { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .45; }
+    .pf-hero-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+    /* Capa oscura degradada: el texto se lee siempre, sea cual sea la foto. */
+    .pf-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / .55) 0%, rgb(0 0 0 / .7) 55%, rgb(0 0 0 / .88) 100%); }
+    .pf-alterna { background: var(--color-superficie); box-shadow: 0 0 0 100vmax var(--color-superficie); clip-path: inset(0 -100vmax); padding-top: 2.5rem !important; padding-bottom: 2.5rem; }
+    .pf-chips { position: sticky; top: 84px; z-index: 1020; display: flex; gap: .5rem; overflow-x: auto; padding: .6rem 0; margin-bottom: 1rem; background: var(--color-superficie); scrollbar-width: thin; }
+    .pf-chip { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; padding: .4rem 1rem; border-radius: 999px; border: 1px solid var(--color-borde); background: var(--color-fondo); color: var(--color-texto); font-weight: 500; transition: background-color .15s ease, border-color .15s ease; }
+    .pf-chip:hover { border-color: var(--color-texto); }
+    .pf-chip[aria-pressed='true'] { background: var(--color-accion-primaria); border-color: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
+    .pf-categoria + .pf-categoria { margin-top: 3.5rem; }
+    .pf-cat-titulo { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem; margin-bottom: 1.25rem; border-radius: 12px; background: var(--color-fondo); border: 1px solid var(--color-borde-suave); border-left: 6px solid var(--color-accion-primaria); }
+    .pf-cat-icono { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-size: 1.25rem; }
+    .pf-cat-titulo h3 { margin: 0; font-size: 1.35rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+    @media (prefers-reduced-motion: reduce) { .pf-chip { transition: none; } }
     .pf-hero-contenido { position: relative; }
     .pf-hero h1 { color: #fff; }
     .pf-hero .resaltado { color: #fff; text-decoration: underline; text-decoration-color: var(--color-accion-primaria); text-decoration-thickness: .15em; text-underline-offset: .1em; }
@@ -85,9 +99,9 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       } @else if (!planes().datos.length) {
         <app-estado-vacio titulo="No hay planes disponibles por ahora." mensaje="Consulta los precios vigentes en recepción." icono="card-list" />
       } @else {
-        <div class="row g-4">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 pf-rejilla">
           @for (p of planes().datos; track p.id) {
-            <div class="col-12 col-md-6 col-lg-4"><app-tarjeta-plan [plan]="p" (elegir)="elegirPlan($event)" /></div>
+            <div class="col"><app-tarjeta-plan [plan]="p" [recomendado]="p.id === recomendado()" (elegir)="elegirPlan($event)" /></div>
           }
         </div>
       }
@@ -101,7 +115,7 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       <p class="small text-body-secondary">Horarios de atención: lunes a viernes de 06:00 a 21:00, sábado de 09:00 a 12:00, domingo cerrado.</p>
     </section>
 
-    <section id="tienda" class="mb-5" aria-labelledby="titulo-tienda" [attr.aria-busy]="cargando()">
+    <section id="tienda" class="mb-5 pf-alterna" aria-labelledby="titulo-tienda" [attr.aria-busy]="cargando()">
       <h2 id="titulo-tienda" class="h2 text-uppercase">Tienda</h2>
       <p class="text-body-secondary">Suplementos, alimentación y ropa deportiva. Agrega al carrito sin iniciar sesión.</p>
       @if (productos().origen === 'indexeddb') {
@@ -114,12 +128,28 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       } @else if (!productos().datos.length) {
         <app-estado-vacio titulo="No hay productos disponibles por ahora." mensaje="Vuelve pronto: estamos reponiendo la tienda." icono="bag" />
       } @else {
-        @for (g of categorias(); track g[0]) {
-          <section class="mb-4" [attr.aria-labelledby]="'categoria-' + $index">
-            <h3 class="h4" [id]="'categoria-' + $index">{{ g[0] }}</h3>
-            <div class="row g-4">
+        <div class="pf-chips" role="group" aria-label="Filtrar la tienda por categoría">
+          <button type="button" class="pf-chip" [attr.aria-pressed]="categoriaActiva() === ''" (click)="filtrarCategoria('')">
+            <i class="bi bi-grid" aria-hidden="true"></i> Todas <span class="small">({{ productos().datos.length }})</span>
+          </button>
+          @for (g of categorias(); track g[0]) {
+            <button type="button" class="pf-chip" [attr.aria-pressed]="categoriaActiva() === g[0]" (click)="filtrarCategoria(g[0])">
+              <i class="bi" [class]="'bi-' + icono(g[0])" aria-hidden="true"></i> {{ g[0] }}
+            </button>
+          }
+        </div>
+        @for (g of categoriasVisibles(); track g[0]) {
+          <section class="pf-categoria" [id]="ancla(g[0])" [attr.aria-labelledby]="ancla(g[0]) + '-titulo'">
+            <div class="pf-cat-titulo">
+              <span class="pf-cat-icono" aria-hidden="true"><i class="bi" [class]="'bi-' + icono(g[0])"></i></span>
+              <div>
+                <h3 [id]="ancla(g[0]) + '-titulo'">{{ g[0] }}</h3>
+                <p class="small text-body-secondary mb-0">{{ g[1].length }} {{ g[1].length === 1 ? 'producto' : 'productos' }}</p>
+              </div>
+            </div>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
               @for (p of g[1]; track p.id) {
-                <div class="col-12 col-md-6 col-lg-3"><app-tarjeta-producto [producto]="p" (agregar)="agregarProducto($event)" /></div>
+                <div class="col"><app-tarjeta-producto [producto]="p" (agregar)="agregarProducto($event)" /></div>
               }
             </div>
           </section>
@@ -133,9 +163,9 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       @if (!cargando() && !clases().datos.length) {
         <app-estado-vacio titulo="No hay clases disponibles por ahora." icono="calendar-x" />
       } @else {
-        <div class="row g-4">
+        <div class="row row-cols-1 row-cols-lg-2 g-4">
           @for (c of clases().datos; track c.id) {
-            <div class="col-12 col-lg-6"><app-tarjeta-clase [clase]="c" [entrenador]="entrenadorDe(c)" /></div>
+            <div class="col"><app-tarjeta-clase [clase]="c" [entrenador]="entrenadorDe(c)" /></div>
           }
         </div>
       }
@@ -144,15 +174,15 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       @if (!cargando() && !entrenadores().length) {
         <app-estado-vacio titulo="No hay entrenadores disponibles por ahora." icono="people" />
       } @else {
-        <div class="row g-4">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
           @for (e of entrenadores(); track e.id) {
-            <div class="col-12 col-md-6 col-lg-4"><app-tarjeta-entrenador [entrenador]="e" /></div>
+            <div class="col"><app-tarjeta-entrenador [entrenador]="e" /></div>
           }
         </div>
       }
     </section>
 
-    <section id="rutinas" class="mb-5" aria-labelledby="titulo-rutinas">
+    <section id="rutinas" class="mb-5 pf-alterna" aria-labelledby="titulo-rutinas">
       <h2 id="titulo-rutinas" class="h2 text-uppercase">Rutinas</h2>
       <p class="text-body-secondary">Tu rutina se define según el nivel con el que entrenas. Los entrenadores la ajustan en el gimnasio y se puede cambiar cuando mejore tu condición.</p>
       <ul class="row g-3 list-unstyled">
@@ -167,9 +197,9 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       @if (servicios().length) {
         <h3 class="h4 text-uppercase mt-5">Servicios</h3>
         <p class="text-body-secondary">Dos pisos, máquinas de pesas, cardio, clases dirigidas y asesoría nutricional.</p>
-        <div class="row g-4">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
           @for (s of servicios(); track $index) {
-            <div class="col-12 col-md-6 col-lg-4"><app-tarjeta-servicio [servicio]="s" /></div>
+            <div class="col"><app-tarjeta-servicio [servicio]="s" /></div>
           }
         </div>
       }
@@ -187,7 +217,7 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       <a routerLink="/cliente/nutricion" class="btn btn-outline-secondary">Solicitar información</a>
     </section>
 
-    <section id="contacto" class="mb-5" aria-labelledby="titulo-contacto">
+    <section id="contacto" class="mb-5 pf-alterna" aria-labelledby="titulo-contacto">
       <h2 id="titulo-contacto" class="h2 text-uppercase">Contacto</h2>
       <p class="text-body-secondary">Planeta Fitness es un gimnasio ubicado en la Avenida San Rio de Janeiro y Panamá, en Quito, con dos pisos de entrenamiento. Puedes registrarte para asistencia, solicitar un plan, consultar con los entrenadores y recibir una rutina de acuerdo con tu nivel.</p>
       <div class="row g-4">
@@ -246,6 +276,22 @@ export class Inicio implements OnInit {
     });
     return [...grupos.entries()];
   });
+  protected readonly categoriaActiva = signal(sessionStorage.getItem('pf_tienda_categoria') ?? '');
+  protected readonly categoriasVisibles = computed(() => {
+    const activa = this.categoriaActiva();
+    const todas = this.categorias();
+    return activa && todas.some((g) => g[0] === activa) ? todas.filter((g) => g[0] === activa) : todas;
+  });
+  protected readonly recomendado = computed(() => planRecomendado(this.planes().datos));
+  protected readonly icono = iconoCategoria;
+  protected readonly ancla = anclaCategoria;
+
+  protected filtrarCategoria(nombre: string): void {
+    this.categoriaActiva.set(nombre);
+    sessionStorage.setItem('pf_tienda_categoria', nombre);
+    this.scroller.scrollToAnchor('tienda');
+  }
+
   protected readonly mensajeCatalogo = computed(() => {
     const avisos = [this.productos(), this.planes(), this.clases(), this.entrenadoresCrudos()].filter((r) => r.origen !== 'api').map((r) => r.mensaje);
     return [...new Set(avisos)].join(' ');

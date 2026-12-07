@@ -37,6 +37,13 @@ const SECCIONES: [string, string][] = [
       box-shadow: 0 8px 24px rgb(0 0 0 / .12);
       transition: padding .2s ease, box-shadow .2s ease;
     }
+    /* La cápsula mide lo mismo que el contenido del .container de la página (mismos bordes izquierdo y derecho). */
+    @media (min-width: 576px) { .pf-capsula { max-width: 516px; } }
+    @media (min-width: 768px) { .pf-capsula { max-width: 696px; } }
+    @media (min-width: 1024px) { .pf-capsula { max-width: 960px; } }
+    @media (min-width: 1280px) { .pf-capsula { max-width: 1176px; } }
+    .pf-capsula > * { align-self: center; }
+    .pf-capsula .btn, .pf-capsula .nav-link { min-height: 44px; }
     .compacta .pf-capsula { padding-top: .25rem; padding-bottom: .25rem; box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
     .compacta .logo { height: 40px; }
     .pf-capsula .nav-link { border-radius: 999px; padding: .5rem .85rem; color: var(--color-texto); min-height: 44px; display: inline-flex; align-items: center; }
@@ -150,13 +157,13 @@ const SECCIONES: [string, string][] = [
       <router-outlet />
     </main>
 
-    <footer class="border-top bg-body-tertiary mt-5 py-4">
+    <footer class="pf-pie border-top bg-body-tertiary mt-5 pt-5 pb-4">
       <div class="container row g-4 mx-auto">
         <div class="col-12 col-md-6 col-lg-3">
           <img src="img/logo/logo-planeta.png" class="logo" alt="Planeta Fitness" width="62" height="56" loading="lazy" />
           <p class="mt-2 small">Gimnasio en Quito, Ecuador. Entrena. Supera. Evoluciona.</p>
         </div>
-        <nav class="col-12 col-md-6 col-lg-3" aria-label="Secciones del sitio">
+        <nav class="col-6 col-md-3 col-lg-2" aria-label="Secciones del sitio">
           <h2 class="h6">Secciones</h2>
           <ul class="list-unstyled">
             @for (s of secciones.slice(1); track s[0]) {
@@ -165,7 +172,19 @@ const SECCIONES: [string, string][] = [
             <li><a routerLink="/cliente/nutricion">Nutrición</a></li>
           </ul>
         </nav>
-        <nav class="col-12 col-md-6 col-lg-3" aria-label="Accesos">
+        <div class="col-12 col-md-6 col-lg-3">
+          <h2 class="h6">Horario</h2>
+          <ul class="list-unstyled small">
+            @for (h of identidad.datos().horarios; track $index) {
+              <li><strong>{{ h.dia }}:</strong> {{ h.abierto === 'N' ? 'Cerrado' : (h.horaApertura || '').slice(0, 5) + ' a ' + (h.horaCierre || '').slice(0, 5) }}</li>
+            } @empty {
+              <li>Lunes a viernes: 06:00 a 21:00</li>
+              <li>Sábado: 09:00 a 12:00</li>
+              <li>Domingo: cerrado</li>
+            }
+          </ul>
+        </div>
+        <nav class="col-6 col-md-3 col-lg-2" aria-label="Accesos">
           <h2 class="h6">Accesos</h2>
           <ul class="list-unstyled">
             <li><a routerLink="/cliente/login">Inscríbete / Inicia sesión</a></li>
@@ -173,8 +192,9 @@ const SECCIONES: [string, string][] = [
             <li><a routerLink="/admin/login">Acceso administrativo</a></li>
           </ul>
         </nav>
-        <div class="col-12 col-md-6 col-lg-3">
+        <div class="col-12 col-md-6 col-lg-2 text-break">
           <h2 class="h6">Contacto</h2>
+
           <p class="mb-1 small">{{ identidad.datos().direccion }}</p>
           <p class="mb-1 small"><a [attr.href]="'mailto:' + identidad.datos().correo">{{ identidad.datos().correo }}</a></p>
           @if (identidad.datos().telefono) {
