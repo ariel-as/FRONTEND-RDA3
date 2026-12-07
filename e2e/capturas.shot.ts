@@ -10,6 +10,11 @@ const PANEL: [string, string][] = [
   ['compras', '/admin/compras'],
   ['inventario', '/admin/inventario'],
   ['inscripciones', '/admin/inscripciones'],
+  ['clientes', '/admin/clientes'],
+  ['entradas', '/admin/entradas'],
+  ['membresias', '/admin/membresias'],
+  ['gimnasio', '/admin/gimnasio'],
+  ['tablas', '/admin/tablas?tabla=categoria'],
 ];
 
 async function esperar(page: Page): Promise<void> {
@@ -71,6 +76,31 @@ for (const ancho of ANCHOS) {
         await page.goto(ruta, { waitUntil: 'domcontentloaded' });
         await esperar(page);
         await foto(page, nombre, ancho, tema);
+      }
+      // Menú de usuario abierto (avatar con iniciales, ir al sitio, tema y cerrar sesión).
+      await page.goto('/admin', { waitUntil: 'domcontentloaded' });
+      await esperar(page);
+      await page.locator('#menu-usuario-boton').click();
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `capturas/menu-usuario-${ancho}-${tema === 'dark' ? 'oscuro' : 'claro'}.png` });
+      await page.keyboard.press('Escape');
+      // Formulario de producto (secciones, prefijos y switches) y formulario dinámico de Tablas en diálogo.
+      await page.goto('/admin/productos', { waitUntil: 'domcontentloaded' });
+      await esperar(page);
+      const nuevo = page.getByRole('button', { name: 'Nuevo producto' });
+      if (await nuevo.isVisible().catch(() => false)) {
+        await nuevo.click();
+        await page.waitForTimeout(800);
+        await foto(page, 'producto-formulario', ancho, tema);
+      }
+      await page.goto('/admin/tablas?tabla=membresia', { waitUntil: 'domcontentloaded' });
+      await esperar(page);
+      const registro = page.getByRole('button', { name: 'Nuevo registro' });
+      if (await registro.isVisible().catch(() => false)) {
+        await registro.click();
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: `capturas/tablas-dialogo-${ancho}-${tema === 'dark' ? 'oscuro' : 'claro'}.png` });
+        await page.keyboard.press('Escape');
       }
       // Compras: diálogo o panel de recepción de la primera orden que se pueda recibir.
       await page.goto('/admin/compras', { waitUntil: 'domcontentloaded' });
