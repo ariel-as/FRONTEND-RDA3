@@ -16,6 +16,23 @@ export interface ColumnaTabla<T = Record<string, unknown>> {
   clase?: string;
 }
 
+/** Fecha de una celda: `dd/mm/aaaa` y, si la trae, la hora aparte (se muestra en gris). */
+export function fechaTabla(valor: unknown): { fecha: string; hora: string } | null {
+  if (typeof valor !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.exec(valor.trim());
+  if (!m) return null;
+  const [, a, mes, d, h, min, zona] = m;
+  if (h === undefined || (h === '00' && min === '00')) return { fecha: `${d}/${mes}/${a}`, hora: '' };
+  if (!zona) return { fecha: `${d}/${mes}/${a}`, hora: `${h}:${min}` };
+  const f = new Date(valor.trim());
+  if (Number.isNaN(f.getTime())) return null;
+  const dos = (n: number) => String(n).padStart(2, '0');
+  return { fecha: `${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()}`, hora: `${dos(f.getHours())}:${dos(f.getMinutes())}` };
+}
+
+/** Texto largo de una celda: se corta con elipsis y el texto completo va en `title`. */
+export const LARGO_ELIPSIS = 40;
+
 export interface OrdenTabla {
   clave: string;
   direccion: 'asc' | 'desc';
@@ -36,16 +53,32 @@ export interface ContextoCelda<T> {
   imports: [NgTemplateOutlet, EstadoVacio],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-template #simple let-v>
+      @if (fecha(v); as fh) {
+        <span class="text-nowrap">{{ fh.fecha }}</span>
+        @if (fh.hora) {
+          <span class="text-body-secondary small ms-1">{{ fh.hora }}</span>
+        }
+      } @else if (esLargo(v)) {
+        <span class="pf-elipsis" [attr.title]="v">{{ v }}</span>
+      } @else {
+        {{ v }}
+      }
+    </ng-template>
+
     @if (buscable()) {
       <div class="mb-3">
         <label class="visually-hidden" [attr.for]="idBusqueda">Buscar en la tabla</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
-          <input [id]="idBusqueda" type="search" class="form-control" placeholder="Buscar…" autocomplete="off" [value]="texto()" (input)="buscar($any($event.target).value)" />
+          <input [id]="idBusqueda" type="search" class="form-control" placeholder="Buscar…" autocomplete="off" [attr.aria-describedby]="avisoPagina() ? idBusqueda + '-ayuda' : null" [value]="texto()" (input)="buscar($any($event.target).value)" />
           @if (texto()) {
             <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
           }
         </div>
+        @if (avisoPagina()) {
+          <p class="form-text mb-0" [id]="idBusqueda + '-ayuda'"><i class="bi bi-info-circle" aria-hidden="true"></i> Buscando en esta página.</p>
+        }
       </div>
     }
 
@@ -55,8 +88,8 @@ export interface ContextoCelda<T> {
       <app-estado-vacio [titulo]="vacioTitulo()" [mensaje]="vacioMensaje()" icono="inbox" />
     } @else {
       <!-- Tabla: tablet y escritorio -->
-      <div class="table-responsive d-none d-md-block">
-        <table class="table align-middle">
+      <div class="table-responsive pf-tabla-contenedor d-none d-md-block">
+        <table class="table align-middle pf-tabla mb-0">
           <caption class="visually-hidden">{{ titulo() }}</caption>
           <thead>
             <tr>
@@ -91,7 +124,7 @@ export interface ContextoCelda<T> {
                       @if (c.plantilla && celda(); as t) {
                         <ng-container [ngTemplateOutlet]="t" [ngTemplateOutletContext]="{ $implicit: f, columna: c }" />
                       } @else {
-                        {{ valorDe(f, c) }}
+                        <ng-container [ngTemplateOutlet]="simple" [ngTemplateOutletContext]="{ $implicit: valorDe(f, c) }" />
                       }
                     </td>
                   }
@@ -119,7 +152,7 @@ export interface ContextoCelda<T> {
                       @if (c.plantilla && celda(); as t) {
                         <ng-container [ngTemplateOutlet]="t" [ngTemplateOutletContext]="{ $implicit: f, columna: c }" />
                       } @else {
-                        {{ valorDe(f, c) }}
+                        <ng-container [ngTemplateOutlet]="simple" [ngTemplateOutletContext]="{ $implicit: valorDe(f, c) }" />
                       }
                     </dd>
                   </div>
@@ -160,6 +193,9 @@ export class TablaDatos<T extends object = Record<string, unknown>> {
   /** Total de registros en modo servidor. */
   readonly totalServidor = input(0);
   readonly paginaServidor = input(1);
+  /** La API no busca: el buscador filtra solo la página visible y lo avisa. */
+  readonly busquedaLocalEnServidor = input(false);
+  protected readonly avisoPagina = computed(() => this.servidor() && this.busquedaLocalEnServidor() && this.paginas() > 1);
 
   readonly busquedaCambio = output<string>();
   readonly ordenCambio = output<OrdenTabla>();
@@ -180,6 +216,13 @@ export class TablaDatos<T extends object = Record<string, unknown>> {
       this.paginaLocal.set(1);
       this.busquedaCambio.emit(t);
     });
+  }
+
+  protected fecha(v: unknown): { fecha: string; hora: string } | null {
+    return fechaTabla(v);
+  }
+  protected esLargo(v: unknown): boolean {
+    return typeof v === 'string' && v.length > LARGO_ELIPSIS;
   }
 
   protected valorDe(fila: T, c: ColumnaTabla<T>): string | number {

@@ -183,3 +183,72 @@ h3[id] {
     display: none !important;
   }
 }
+
+// ---- Tablas (tabla-datos y tablas propias): aire, cabecera fija, separadores finos ----
+.pf-tabla-contenedor {
+  max-height: 72vh;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 12px;
+  background: var(--color-superficie);
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: var(--color-superficie-2);
+  --bs-table-hover-color: var(--color-texto);
+  --bs-table-color: var(--color-texto);
+  --bs-table-border-color: var(--color-borde-suave);
+
+  > :not(caption) > * > * {
+    padding: 0.75rem 0.85rem;
+    border-bottom-width: 1px;
+  }
+
+  > thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-superficie);
+    color: var(--color-texto-suave);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  > tbody > tr:last-child > * {
+    border-bottom-width: 0;
+  }
+
+  > tbody > tr:hover > * {
+    background: var(--color-superficie-2);
+  }
+
+  .text-end {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pf-elipsis {
+  display: inline-block;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+// Insignias de estado: mismo tamaño, redondeadas, con ícono.
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}

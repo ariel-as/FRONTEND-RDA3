@@ -82,6 +82,7 @@ export function filtrarPorCaducidad(filas: Fila[], filtro: string): Fila[] {
         titulo="Productos"
         [cargando]="cargando()"
         [servidor]="true"
+        [busquedaLocalEnServidor]="true"
         [totalServidor]="total()"
         [paginaServidor]="pagina()"
         [tamPagina]="limite"
