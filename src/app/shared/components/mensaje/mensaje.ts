@@ -22,13 +22,23 @@ const CLASES: Record<TipoMensaje, string> = {
   selector: 'app-mensaje',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .pf-mensajes { position: fixed; right: 1rem; bottom: 1rem; z-index: 1080; width: min(28rem, calc(100vw - 2rem)); display: grid; gap: .5rem; }
+    /* Toasts arriba a la derecha, bajo la cabecera: éxito en verde y error en rojo, siempre con ícono y texto. */
+    .pf-mensajes { position: fixed; right: 1rem; top: 5.5rem; z-index: 1080; width: min(26rem, calc(100vw - 2rem)); display: grid; gap: .5rem; }
+    .pf-toast { border-left-width: 5px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); animation: pf-toast-entra .18s ease-out; }
+    .pf-toast.alert-success { border-left-color: var(--color-exito); }
+    .pf-toast.alert-danger { border-left-color: var(--color-error); }
+    .pf-toast.alert-info { border-left-color: var(--color-info); }
+    .pf-toast.alert-warning { border-left-color: var(--color-advertencia); }
+    .pf-toast .bi { font-size: 1.15rem; line-height: 1.3; }
+    @keyframes pf-toast-entra { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .pf-toast { animation: none; } }
   `,
   template: `
     @if (global()) {
       <div class="pf-mensajes" aria-live="polite">
         @for (m of servicio.mensajes(); track m.id) {
-          <div class="alert d-flex align-items-start gap-2 mb-0" [class]="clase(m.tipo)" [attr.role]="m.tipo === 'error' ? 'alert' : 'status'">
+          <div class="alert pf-toast d-flex align-items-start gap-2 mb-0" [class]="clase(m.tipo) + ' pf-toast'"
+ [attr.role]="m.tipo === 'error' ? 'alert' : 'status'">
             <i class="bi flex-shrink-0" [class]="'bi-' + icono(m.tipo)" aria-hidden="true"></i>
             <span class="flex-grow-1">{{ m.texto }}</span>
             <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="servicio.cerrar(m.id)"></button>

@@ -200,8 +200,9 @@ export interface OpcionSelect {
       </fieldset>
 
       <app-mensaje [tipo]="resultado().tipo" [texto]="resultado().texto" />
-      <div class="d-flex flex-wrap justify-content-end gap-2">
+      <div class="pf-acciones-fijas d-flex flex-wrap justify-content-end gap-2">
         <button type="button" class="btn btn-outline-secondary" [disabled]="guardando()" (click)="cancelado.emit()">Cancelar</button>
+
         <app-boton-accion type="submit" [cargando]="guardando()" textoCargando="Guardando…">{{ modo() === 'editar' ? 'Guardar cambios' : modo() === 'proveedor' ? 'Crear y agregar al catálogo' : 'Crear producto' }}</app-boton-accion>
       </div>
     </form>

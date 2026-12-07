@@ -498,3 +498,26 @@ app-tarjeta-producto .card:hover {
 .pf-pie li {
   padding: 0.2rem 0;
 }
+
+// Formularios largos: secciones con título y acción principal fija abajo.
+form fieldset > legend.fs-6 {
+  font-size: 0.95rem !important;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-texto-suave);
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-borde-suave);
+}
+
+.pf-acciones-fijas {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 1rem calc(-1 * var(--bs-card-spacer-x, 1.5rem)) calc(-1 * var(--bs-card-spacer-y, 1.5rem));
+  padding: 0.85rem var(--bs-card-spacer-x, 1.5rem);
+  background: var(--color-superficie);
+  border-top: 1px solid var(--color-borde-suave);
+  border-radius: 0 0 12px 12px;
+}

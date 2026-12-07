@@ -19,16 +19,24 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
   styles: `
     dialog { border: 1px solid var(--color-borde); border-radius: .5rem; background: var(--color-superficie); color: var(--color-texto); max-width: min(40rem, calc(100vw - 2rem)); width: 100%; padding: 1.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
     dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+    dialog.fd-ancho { max-width: min(52rem, calc(100vw - 2rem)); }
+    /* Formularios largos: 2 columnas en escritorio y 1 en móvil; grupos y textos largos a todo el ancho. */
+    @media (min-width: 768px) {
+      .fd-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+      .fd-dos > fieldset, .fd-dos > .form-check, .fd-dos > app-campo-formulario:has(textarea) { grid-column: 1 / -1; }
+    }
+    .fd-acciones { position: sticky; bottom: -1.5rem; z-index: 2; margin: 1rem -1.5rem -1.5rem; padding: .85rem 1.5rem; background: var(--color-superficie); border-top: 1px solid var(--color-borde-suave); }
   `,
   template: `
     @if (servicio.solicitud(); as s) {
-      <dialog #dialogo role="dialog" aria-modal="true" aria-labelledby="fd-titulo" [attr.aria-describedby]="s.mensaje ? 'fd-mensaje' : null" (cancel)="$event.preventDefault(); servicio.cancelar()">
+      <dialog #dialogo [class.fd-ancho]="s.campos.length > 6" role="dialog" aria-modal="true" aria-labelledby="fd-titulo" [attr.aria-describedby]="s.mensaje ? 'fd-mensaje' : null" (cancel)="$event.preventDefault(); servicio.cancelar()">
         <h2 id="fd-titulo" class="h5">{{ s.titulo }}</h2>
         @if (s.mensaje) {
           <p id="fd-mensaje">{{ s.mensaje }}</p>
         }
         <form [formGroup]="s.form" (ngSubmit)="servicio.enviar()" novalidate [attr.aria-busy]="servicio.ocupado() ? 'true' : null">
           <app-resumen-errores-formulario [form]="s.form" [intentos]="servicio.intentos()" [etiquetas]="etiquetas(s.campos)" [ids]="ids(s.campos)" />
+          <div [class.fd-dos]="s.campos.length > 6">
           @for (c of s.campos; track c.nombre) {
             @if (visible(c)) {
             @switch (c.tipo ?? 'text') {
@@ -101,6 +109,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
             }
             }
           }
+          </div>
           @if (s.pagos; as p) {
             @if (p.visibleSi ? p.visibleSi(valores()) : true) {
               @if (p.nota?.(valores()); as nota) {
@@ -118,8 +127,9 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
               <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {{ texto }}
             </div>
           }
-          <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+          <div class="fd-acciones d-flex flex-wrap justify-content-end gap-2">
             <button type="button" class="btn btn-outline-secondary" [disabled]="servicio.ocupado()" (click)="servicio.cancelar()">Cancelar</button>
+
             <app-boton-accion type="submit" [tipo]="s.peligro ? 'peligro' : 'primario'" [cargando]="servicio.ocupado()" textoCargando="Procesando…">{{ s.textoConfirmar || 'Guardar' }}</app-boton-accion>
           </div>
         </form>
