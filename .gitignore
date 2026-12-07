@@ -49,3 +49,6 @@ dist
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# Capturas de revisión visual
+/capturas

@@ -9,7 +9,8 @@
     "test": "jest",
     "test:cov": "jest --coverage",
     "lint": "ng lint",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "capturas": "playwright test --config=playwright.capturas.config.ts"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
