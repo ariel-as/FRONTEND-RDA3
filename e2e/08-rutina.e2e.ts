@@ -1,50 +1,68 @@
-import { abrir, entrarAlPanel, expect, test } from './fixtures';
+import { abrir, dialogo, entrarAlPanel, expect, test } from './fixtures';
 
-/** Cédulas de clientes con inscripción activa, sacadas de la respuesta de /admin/inscripciones. */
-function cedulasDe(json: unknown): string[] {
+/** Cédula ecuatoriana válida al azar (provincia 01-24, tercer dígito < 6 y dígito verificador). */
+function cedulaValida(): string {
+  const azar = (n: number) => Math.floor(Math.random() * n);
+  const base = [String(1 + azar(24)).padStart(2, '0'), String(azar(6)), ...Array.from({ length: 6 }, () => String(azar(10)))].join('');
+  const suma = [...base].reduce((s, d, i) => {
+    const p = Number(d) * (i % 2 === 0 ? 2 : 1);
+    return s + (p >= 10 ? p - 9 : p);
+  }, 0);
+  return base + String((10 - (suma % 10)) % 10);
+}
+
+/** Primer plan activo de una sola persona que incluye rutina (si no hay de una persona, cualquiera con rutina). */
+function planConRutina(json: unknown): string {
   const raiz = json as { data?: unknown } | unknown[];
   const filas = (Array.isArray(raiz) ? raiz : Array.isArray((raiz as { data?: unknown }).data) ? (raiz as { data: unknown[] }).data : []) as Record<string, unknown>[];
-  const hoy = new Date().toISOString().slice(0, 10);
-  const out = new Set<string>();
-  for (const f of filas) {
-    if (f['estado'] && f['estado'] !== 'A') continue;
-    if (f['fechaFin'] && String(f['fechaFin']).slice(0, 10) < hoy) continue;
-    const t = f['titular'] as { clienteId?: unknown } | undefined;
-    const c = String(t?.clienteId ?? f['clienteId'] ?? '');
-    if (/^\d{10}$/.test(c)) out.add(c);
-  }
-  return [...out];
+  const conRutina = filas.filter((p) => (p['incluyeRutina'] === true || p['incluyeRutina'] === 'S') && (!p['estado'] || p['estado'] === 'A'));
+  const individual = conRutina.find((p) => Number(p['personas'] ?? p['numPersonas'] ?? 1) <= 1);
+  return String((individual ?? conRutina[0])?.['id'] ?? '');
 }
 
 test('8) asignar rutina con plantilla a un cliente con plan vigente', async ({ page }) => {
-  const candidatos: string[] = [];
-  if (process.env['E2E_CLIENTE_CEDULA']) candidatos.push(process.env['E2E_CLIENTE_CEDULA']);
-  const lista = page
-    .waitForResponse((r) => r.request().method() === 'GET' && /\/admin\/inscripciones(\?|$)/.test(r.url()), { timeout: 150_000 })
-    .catch(() => null);
-  await entrarAlPanel(page, '/admin/inscripciones');
-  const resp = await lista;
-  if (resp?.ok()) candidatos.push(...cedulasDe(await resp.json().catch(() => null)));
+  // 1. Cliente nuevo con cédula válida generada y nivel Principiante (tiene plantilla).
+  const cedula = cedulaValida();
+  test.info().annotations.push({ type: 'cliente', description: `${cedula.slice(0, 3)}******${cedula.slice(-1)}` });
+  await entrarAlPanel(page, '/admin/clientes');
+  await page.getByRole('button', { name: 'Nuevo cliente' }).click();
+  const d = dialogo(page);
+  await d.locator('#fd-cedula').fill(cedula);
+  await d.locator('#fd-nombre').fill('Prueba');
+  await d.locator('#fd-apellido').fill(`E2E ${Date.now()}`);
+  await d.locator('#fd-nivelId').selectOption('PRI');
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Cliente registrado.')).toBeVisible({ timeout: 30_000 });
 
+  // 2. Inscripción en un plan que incluye rutina, cobrada en efectivo.
+  const planes = page.waitForResponse((r) => r.request().method() === 'GET' && /\/admin\/membresias(\?|$)/.test(r.url()), { timeout: 90_000 });
+  await abrir(page, '/admin/inscripciones');
+  await page.getByRole('button', { name: 'Nueva inscripción' }).click();
+  const plan = planConRutina(await (await planes).json().catch(() => null));
+  test.skip(!plan, 'No hay ningún plan activo que incluya rutina');
+
+  const titular = page.getByRole('combobox', { name: /Titular/ });
+  await titular.fill(cedula);
+  const opcion = page.getByRole('listbox').getByRole('option').filter({ hasText: /Prueba/ }).first();
+  await expect(opcion).toBeVisible({ timeout: 30_000 });
+  await opcion.click();
+  await page.locator('#ni-membresiaId').selectOption(plan);
+  await page.getByRole('radio', { name: 'Efectivo', exact: true }).check();
+  await page.getByRole('button', { name: 'Confirmar y cobrar' }).click();
+
+  // Tras el cobro se ofrece la factura: se deja para después.
+  const factura = page.locator('dialog[open]').filter({ hasText: 'Generar factura' });
+  const exito = page.getByText(/Inscripción \d* ?registrada y cobrada/);
+  await expect(exito.or(factura).first()).toBeVisible({ timeout: 30_000 });
+  if (await factura.isVisible()) await factura.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(exito).toBeVisible();
+
+  // 3. Rutina desde la plantilla de su nivel.
   await abrir(page, '/admin/rutinas');
-  const cedula = page.locator('#rutina-cedula');
+  await page.locator('#rutina-cedula').fill(cedula);
+  await page.getByRole('button', { name: 'Consultar' }).click();
   const asignar = page.getByRole('button', { name: 'Asignar rutina' });
-  let elegido = '';
-  for (const c of candidatos.slice(0, 15)) {
-    await cedula.fill(c);
-    const ficha = page.waitForResponse((r) => r.url().includes(`/admin/rutinas/cliente/${c}`), { timeout: 60_000 }).catch(() => null);
-    await page.getByRole('button', { name: 'Consultar' }).click();
-    await ficha;
-    await expect(page.getByRole('button', { name: 'Consultar' })).toBeEnabled();
-    await page.waitForTimeout(300);
-    if (await asignar.isVisible()) {
-      elegido = c;
-      break;
-    }
-  }
-  test.skip(!elegido, `Ningún cliente con plan vigente que incluya rutina y sin rutina vigente (probados ${candidatos.length})`);
-  test.info().annotations.push({ type: 'cliente', description: `${elegido.slice(0, 3)}******${elegido.slice(-1)}` });
-
+  await expect(asignar).toBeVisible({ timeout: 60_000 });
   await asignar.click();
   await expect(page.getByRole('heading', { name: 'Asignar rutina' })).toBeVisible();
   // La plantilla del nivel precarga al menos un ejercicio.
