@@ -18,6 +18,16 @@ async function esperar(page: Page): Promise<void> {
 }
 
 async function foto(page: Page, nombre: string, ancho: number, tema: string): Promise<void> {
+  // Recorre la página para que carguen las imágenes diferidas (loading="lazy") antes de la captura completa.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 600) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(600);
+
   await page.screenshot({ path: `capturas/${nombre}-${ancho}-${tema === 'dark' ? 'oscuro' : 'claro'}.png`, fullPage: true });
 }
 

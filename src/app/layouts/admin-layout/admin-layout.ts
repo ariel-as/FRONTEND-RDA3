@@ -99,14 +99,15 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
             </ol>
           </nav>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-nowrap align-items-center gap-2">
           <app-campana />
           <app-selector-tema />
-          <span class="small text-end">
+          <span class="small text-end d-none d-md-inline">
             <strong>{{ nombreCompleto() }}</strong><br />
             <span class="text-body-secondary">{{ rol() }}</span>
           </span>
-          <button type="button" class="btn btn-outline-secondary" (click)="cerrarSesion()"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar sesión</button>
+          <button type="button" class="btn btn-outline-secondary" title="Cerrar sesión" (click)="cerrarSesion()"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> <span class="d-none d-md-inline">Cerrar sesión</span><span class="visually-hidden d-md-none">Cerrar sesión</span></button>
+
         </div>
       </header>
       <main id="contenido" class="p-3 p-lg-4" tabindex="-1">

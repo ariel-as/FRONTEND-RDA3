@@ -521,3 +521,18 @@ form fieldset > legend.fs-6 {
   border-top: 1px solid var(--color-borde-suave);
   border-radius: 0 0 12px 12px;
 }
+
+// Contorno primario: en tema claro, texto y borde en ámbar oscuro de la marca (nunca amarillo como texto sobre claro).
+.btn-outline-primary {
+  --bs-btn-color: var(--color-enlace);
+  --bs-btn-border-color: var(--color-enlace);
+  --bs-btn-hover-bg: var(--color-accion-primaria);
+  --bs-btn-hover-border-color: var(--color-accion-primaria);
+  --bs-btn-hover-color: var(--color-texto-sobre-accion);
+  --bs-btn-active-bg: var(--color-accion-primaria-hover);
+  --bs-btn-active-border-color: var(--color-accion-primaria-hover);
+  --bs-btn-active-color: var(--color-texto-sobre-accion);
+  --bs-btn-disabled-color: var(--color-texto-suave);
+  --bs-btn-disabled-border-color: var(--color-borde-suave);
+  --bs-btn-disabled-bg: transparent;
+}

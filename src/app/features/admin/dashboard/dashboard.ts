@@ -59,6 +59,9 @@ export function iconoIndicador(titulo: string): string {
     .icono-kpi { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: var(--color-superficie-2); font-size: 1.1rem; }
     .acceso { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; min-width: 9.5rem; padding: 1rem; border-radius: 12px; text-align: left; font-weight: 600; }
     .acceso .bi { font-size: 1.4rem; }
+    /* Rejilla de accesos: todas las tarjetas del mismo ancho (2 columnas en móvil). */
+    .pf-accesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; }
+    .pf-accesos .acceso { min-width: 0; }
     @media (prefers-reduced-motion: reduce) { .indicador { transition: none; } .indicador:hover { transform: none; } }
   `,
   template: `
@@ -68,7 +71,7 @@ export function iconoIndicador(titulo: string): string {
     @if (accesos().length) {
       <section class="mb-4" aria-labelledby="titulo-rapidos">
         <h2 id="titulo-rapidos" class="h5">Accesos rápidos</h2>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="pf-accesos">
           @for (a of accesos(); track a.texto) {
             <a class="btn btn-outline-secondary acceso" [routerLink]="a.enlace.ruta" [queryParams]="a.enlace.params" [fragment]="a.enlace.fragmento">
               <i class="bi" [class]="'bi-' + a.icono" aria-hidden="true"></i> {{ a.texto }}
@@ -141,7 +144,8 @@ export function iconoIndicador(titulo: string): string {
           <div class="row g-2">
             <div class="col-6 col-lg-4"><a class="d-block p-2 rounded border" routerLink="/admin/inventario"><span class="small d-block">Lotes por caducar</span><strong class="h4 mb-0">{{ alertas().porCaducar }}</strong></a></div>
             <div class="col-6 col-lg-4"><a class="d-block p-2 rounded border" routerLink="/admin/inventario"><span class="small d-block">Caducados con unidades</span><strong class="h4 mb-0">{{ alertas().caducados }}</strong></a></div>
-            <div class="col-6 col-lg-4"><a class="d-block p-2 rounded border" routerLink="/admin/inventario"><span class="small d-block">Sin stock o stock mínimo</span><strong class="h4 mb-0">{{ alertas().sinStock }}</strong></a></div>
+            <div class="col-12 col-sm-6 col-lg-4"><a class="d-block p-2 rounded border" routerLink="/admin/inventario"><span class="small d-block">Sin stock o stock mínimo</span>
+<strong class="h4 mb-0">{{ alertas().sinStock }}</strong></a></div>
           </div>
         </div></div>
       </section>
