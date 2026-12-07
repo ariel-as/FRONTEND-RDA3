@@ -43,6 +43,14 @@ for (const ancho of ANCHOS) {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await esperar(page);
       await foto(page, 'inicio', ancho, tema);
+      const sufijo = `${ancho}-${tema === 'dark' ? 'oscuro' : 'claro'}`;
+      await page.screenshot({ path: `capturas/inicio-arriba-${sufijo}.png` });
+      if (ancho < 1024) {
+        await page.getByRole('button', { name: 'Abrir el menú' }).click();
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `capturas/menu-movil-${sufijo}.png` });
+        await page.getByRole('button', { name: 'Cerrar el menú' }).click();
+      }
       await page.goto('/checkout', { waitUntil: 'domcontentloaded' });
       await esperar(page);
       await foto(page, 'checkout', ancho, tema);
