@@ -9,6 +9,7 @@ import { ApiError, Pagina, lista, mensajeDe } from '../../../core/models/api.mod
 import { formatearPrecio } from '../../../core/models/presentacion';
 import { PermisosService } from '../../../core/services/permisos.service';
 import { AccionFila, AccionesFila } from '../../../shared/acciones-fila/acciones-fila';
+import { AyudaInfo } from '../../../shared/components/ayuda-info/ayuda-info';
 import { BotonAccion } from '../../../shared/components/boton-accion/boton-accion';
 import { ComboboxBusqueda, OpcionCombo } from '../../../shared/components/combobox-busqueda/combobox-busqueda';
 import { DialogoService } from '../../../shared/components/dialogo-confirmacion/dialogo.service';
@@ -35,7 +36,7 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
 /** `/admin/compras` (admin-compras.controller.js): órdenes, recepción en tabla, proveedores y su catálogo. */
 @Component({
   selector: 'app-compras',
-  imports: [ReactiveFormsModule, CurrencyPipe, PageHeader, Mensaje, BotonAccion, ComboboxBusqueda, TablaDatos, AccionesFila, InsigniaEstado, CatalogoProveedor],
+  imports: [ReactiveFormsModule, CurrencyPipe, PageHeader, Mensaje, BotonAccion, ComboboxBusqueda, TablaDatos, AccionesFila, InsigniaEstado, CatalogoProveedor, AyudaInfo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header titulo="Compras" [migas]="[{ texto: 'Panel', ruta: '/admin' }, { texto: 'Compras' }]">
@@ -135,8 +136,12 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
                     <th scope="col" class="text-end">Ya recibido</th>
                     <th scope="col" class="text-end">Pendiente</th>
                     <th scope="col">Cantidad a recibir</th>
-                    <th scope="col">Costo unitario</th>
-                    <th scope="col">Lote del fabricante</th>
+                    <th scope="col" class="text-end">Costo pactado</th>
+                    <th scope="col">
+                      <span class="d-inline-flex align-items-center gap-1">Lote del fabricante (opcional)
+                        <app-ayuda-info texto="Lote del fabricante: el código impreso en la caja; sirve para retirar unidades si el fabricante avisa de un defecto." etiqueta="Lote del fabricante" />
+                      </span>
+                    </th>
                     <th scope="col">Caducidad</th>
                   </tr>
                 </thead>
@@ -153,8 +158,8 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
                           <div class="small text-danger" role="alert"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ l.error }}</div>
                         }
                       </td>
-                      <td><input class="form-control form-control-sm" style="min-width: 6.5rem" type="number" min="0" step="0.0001" inputmode="decimal" [value]="l.costoUnit" [attr.aria-label]="'Costo unitario de ' + l.producto" (input)="cambiarRecepcion(i, { costoUnit: numero($any($event.target).value) })" /></td>
-                      <td><input class="form-control form-control-sm" style="min-width: 7rem" type="text" maxlength="30" [value]="l.numFabricante" [attr.aria-label]="'Lote del fabricante de ' + l.producto" (input)="cambiarRecepcion(i, { numFabricante: $any($event.target).value })" /></td>
+                      <td class="text-end text-nowrap">{{ l.costoUnit | currency: 'USD' : 'symbol' : '1.2-4' }}</td>
+                      <td><input class="form-control form-control-sm" style="min-width: 7rem" type="text" maxlength="30" [value]="l.numFabricante" placeholder="Ej.: L2408-B" [attr.aria-label]="'Lote del fabricante (opcional) de ' + l.producto" (input)="cambiarRecepcion(i, { numFabricante: $any($event.target).value })" /></td>
                       <td>
                         @if (l.caduca) {
                           <input class="form-control form-control-sm" style="min-width: 9rem" type="date" [min]="hoy" [value]="l.fechaCaducidad" [required]="l.cantidad > 0" [attr.aria-label]="'Fecha de caducidad de ' + l.producto + ' (obligatoria)'" (input)="cambiarRecepcion(i, { fechaCaducidad: $any($event.target).value })" />
@@ -167,6 +172,7 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
                 </tbody>
               </table>
             </div>
+            <p class="form-text"><i class="bi bi-info-circle" aria-hidden="true"></i> El costo es el pactado en la orden. El número de lote interno se asigna solo y es consecutivo.</p>
             <div class="mb-3">
               <label class="form-label" for="rec-observacion">Observación</label>
               <textarea id="rec-observacion" class="form-control" rows="2" maxlength="200" [formControl]="observacionRecepcion"></textarea>
