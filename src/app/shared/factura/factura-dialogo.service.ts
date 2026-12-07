@@ -37,7 +37,7 @@ export class FacturaDialogoService {
   }
 
   /** Al terminar un cobro: ofrece generar la factura (a nombre del cliente o de CONSUMIDOR FINAL) y la muestra. */
-  async ofrecer(origen: { ventaId?: string | number; inscripcionId?: string | number }): Promise<string | null> {
+  async ofrecer(origen: { ventaId?: string | number; inscripcionId?: string | number; entradaId?: string | number }): Promise<string | null> {
     if (!this.permisos.puede('facturas:generar')) return null;
     const r = await this.formularios.abrir<Registro>({
       titulo: 'Generar factura',

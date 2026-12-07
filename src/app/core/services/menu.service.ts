@@ -33,7 +33,7 @@ export interface GrupoVisible {
 export const INICIO_PANEL = { texto: 'Dashboard', ruta: '/admin', permiso: null as Permiso, icono: 'speedometer2' };
 
 export const MENU_ADMIN: EntradaMenu[] = [
-  { texto: 'Entradas y aforo', ruta: '/admin/entradas', tabla: 'asistencia_cliente', grupo: 'Recepción', permiso: ['entradas', 'aforo'], icono: 'door-open' },
+  { texto: 'Entradas y aforo', ruta: '/admin/entradas', grupo: 'Recepción', permiso: ['entradas', 'aforo'], icono: 'door-open' },
   { texto: 'Inscripciones', ruta: '/admin/inscripciones', grupo: 'Recepción', permiso: 'inscripciones', icono: 'person-plus' },
   { texto: 'Clientes', ruta: '/admin/clientes', tabla: 'cliente', grupo: 'Recepción', permiso: 'clientes', icono: 'people' },
   { texto: 'Pedidos web', ruta: '/admin/pedidos', grupo: 'Recepción', permiso: 'pedidos', icono: 'bag-check' },
@@ -79,7 +79,7 @@ export interface AccesoRapido {
 export const ACCESOS_RAPIDOS: AccesoRapido[] = [
   { texto: 'Venta en mostrador', ruta: '/admin/ventas', permiso: 'ventas', roles: ['REC'], icono: 'cash-coin' },
   { texto: 'Cobrar inscripción', ruta: '/admin/inscripciones', permiso: 'inscripciones', roles: ['REC'], icono: 'person-plus' },
-  { texto: 'Registrar entrada', ruta: '/admin/entradas', permiso: ['entradas', 'aforo'], roles: ['REC'], icono: 'door-open', tabla: 'asistencia_cliente' },
+  { texto: 'Registrar entrada', ruta: '/admin/entradas', permiso: ['entradas', 'aforo'], roles: ['REC'], icono: 'door-open' },
   { texto: 'Pedidos web', ruta: '/admin/pedidos', permiso: 'pedidos', roles: ['REC'], icono: 'bag-check' },
   { texto: 'Facturas', ruta: '/admin/facturas', permiso: 'facturas', roles: ['CON'], icono: 'receipt', tabla: 'factura' },
   { texto: 'Reportes', ruta: '/admin/reportes', permiso: 'reportes', roles: ['CON'], icono: 'graph-up' },
