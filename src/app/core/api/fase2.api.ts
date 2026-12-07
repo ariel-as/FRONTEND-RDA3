@@ -143,7 +143,7 @@ export class ComprasApi extends Fase2Base {
   listar = (p?: Params): Resp => this.get('/admin/compras', p);
   detalle = (id: Id): Resp => this.get(`/admin/compras/${e(String(id))}`);
   autorizar = (id: Id): Resp => this.patch(`/admin/compras/${e(String(id))}/autorizar`);
-  anular = (id: Id): Resp => this.patch(`/admin/compras/${e(String(id))}/anular`);
+  anular = (id: Id, motivo?: string): Resp => this.patch(`/admin/compras/${e(String(id))}/anular`, motivo ? { motivo } : {});
   recibir = (id: Id, body: Cuerpo): Resp => this.post(`/admin/compras/${e(String(id))}/recepciones`, body);
   catalogo = (proveedorId: Id): Resp => this.get(`/admin/proveedores/${e(String(proveedorId))}/productos`);
   guardarCatalogo = (proveedorId: Id, productoId: Id, body: Cuerpo): Resp =>

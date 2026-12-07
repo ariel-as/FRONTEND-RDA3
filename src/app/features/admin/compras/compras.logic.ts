@@ -15,7 +15,7 @@ export interface LineaOrden {
   cantidadMinima: number;
 }
 
-export const minimoLinea = (c: { cantidadMinima?: unknown }): number => Math.max(1, num(c.cantidadMinima));
+export const minimoLinea = (c: { cantidadMinima?: unknown } | Registro): number => Math.max(1, num((c as { cantidadMinima?: unknown }).cantidadMinima));
 
 /** Línea nueva desde un registro del catálogo; la cantidad inicial es el mínimo del proveedor. */
 export function lineaDesdeCatalogo(c: Registro): LineaOrden {
@@ -70,7 +70,7 @@ export interface LineaRecepcion {
 export function lineasDeRecepcion(orden: Registro, caduca: (productoId: string) => boolean = () => false): LineaRecepcion[] {
   const items = (orden['items'] as Registro[] | undefined) ?? [];
   return items.map((l) => {
-    const pedido = num(l['cantidad'] ?? l['pedido']);
+    const pedido = num(l['cantidad'] ?? l['pedido'] ?? l['cantidadPedida']);
     const recibido = num(l['recibido']);
     const pendiente = Math.max(0, num(l['pendiente'] ?? pedido - recibido));
     const prod = l['producto'];
@@ -81,7 +81,7 @@ export function lineasDeRecepcion(orden: Registro, caduca: (productoId: string) 
       recibido,
       pendiente,
       cantidad: pendiente,
-      costoUnit: num(l['costoUnit'] ?? l['costo']),
+      costoUnit: num(l['costoUnit'] ?? l['costo'] ?? l['costoPactado']),
       numFabricante: '',
       fechaCaducidad: '',
       caduca: l['controlaCaducidad'] === 'S' || l['controlaCaducidad'] === true || caduca(String(l['productoId'])),
