@@ -536,3 +536,14 @@ form fieldset > legend.fs-6 {
   --bs-btn-disabled-border-color: var(--color-borde-suave);
   --bs-btn-disabled-bg: transparent;
 }
+
+// Contraseñas: solo nuestro ojo (se oculta el del navegador).
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+
+// Secciones a todo el ancho (hero, bandas alternas) sin barra horizontal.
+body {
+  overflow-x: clip;
+}

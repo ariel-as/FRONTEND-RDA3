@@ -55,7 +55,7 @@ export class CampoFormulario {
     this.cambios();
     if (this.errorServidor()) return this.errorServidor();
     const c = this.control();
-    return c && c.invalid && (c.touched || c.dirty) ? mensajeDeErrores(c.errors) : '';
+    return c && c.invalid && c.touched ? mensajeDeErrores(c.errors) : '';
   });
 
   constructor() {

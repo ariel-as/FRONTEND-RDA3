@@ -201,7 +201,7 @@ export class FormularioDialogo {
   }
   protected error(form: FormGroup, c: CampoDialogo): string {
     const control = form.controls[c.nombre];
-    if (!control?.invalid || !(control.touched || control.dirty)) return '';
+    if (!control?.invalid || !control.touched) return '';
     return typeof control.errors?.['servidor'] === 'string' ? control.errors['servidor'] : 'Este campo es obligatorio.';
   }
   protected marcada(form: FormGroup, c: CampoDialogo, valor: string): boolean {
