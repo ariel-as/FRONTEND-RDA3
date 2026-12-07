@@ -8,7 +8,7 @@ Fecha: 2026-12-07 · Navegador: Chromium (Playwright 1.65.2) · URL: `https://pl
 npx playwright install chromium   # una sola vez
 # Credenciales solo por variables de entorno (nunca en el código):
 E2E_ADMIN_CORREO=... E2E_ADMIN_CLAVE=... npm run e2e
-# Opcionales: PLAYWRIGHT_BASE_URL=http://localhost:4200  E2E_CLIENTE_CEDULA=<cédula para el flujo 8>
+# Opcional: PLAYWRIGHT_BASE_URL=http://localhost:4200
 ```
 
 - Carpeta `e2e/`, un archivo por flujo (`*.e2e.ts`), en serie (`workers: 1`) y en orden: el 05 abre el turno que usa el 06.
@@ -24,29 +24,25 @@ E2E_ADMIN_CORREO=... E2E_ADMIN_CLAVE=... npm run e2e
 | 1 | El inicio carga planes y productos | ✅ Pasa |
 | 2 | `/admin/productos` sin sesión lleva al login | ✅ Pasa |
 | 3 | Login admin | ✅ Pasa |
-| 4 | Crear un producto y desactivarlo | ❌ **Falla (app/servidor)** |
+| 4 | Crear un producto y desactivarlo | ✅ Pasa |
 | 5 | Abrir turno si no hay uno abierto | ✅ Pasa |
 | 6 | Venta de mostrador en efectivo | ✅ Pasa |
 | 7 | Orden de compra: crear, autorizar y recibir con la tabla | ✅ Pasa |
-| 8 | Asignar rutina con plantilla a cliente con plan vigente | ⏭️ Omitida en la corrida final (✅ pasó en la corrida anterior) |
+| 8 | Asignar rutina con plantilla a cliente con plan vigente | ✅ Pasa |
 | 9 | Sin errores de CORS ni 500 en consola | ✅ Pasa (y el vigía no marcó nada en ningún otro flujo) |
 
-Total de la corrida final: 7 pasan, 1 falla, 1 omitida (1,2 min).
+Total de la corrida final: 9 pasan, 0 fallan, 0 omitidas (54 s).
 
-## Fallos anotados (no se corrigió la app)
+## Correcciones desde la corrida anterior
 
-### Flujo 4: crear producto
-Con el formulario «Nuevo producto» llenado solo con lo obligatorio (nombre, primera categoría de la lista, precio sin IVA 1.50; el resto con sus valores por defecto), al pulsar «Crear producto» el servidor rechaza el alta y el formulario muestra:
+### Flujo 4: crear producto (antes fallaba)
+- Causa: `POST /productos` exige `stockMin` (en la base es `Int` obligatorio y el backend no pone valor por defecto al crear). Ahora `cuerpoProducto` y `cuerpoCatalogo` envían `stockMin: 0` cuando el campo está vacío (con prueba Jest).
+- El formulario ya no se reinicia cuando llegan las categorías: solo un cambio de modo o de producto lo reinicia, así que no se pierde lo escrito.
+- Ajustes de la prueba: tras crear, el formulario queda abierto y limpio con «Producto creado.» (antes esperaba que se cerrara); y como el listado se pagina en el servidor y la búsqueda solo filtra la página actual, la prueba recorre las páginas hasta encontrar el producto nuevo.
 
-> Los datos enviados no cumplen con el modelo de la base de datos.
-
-El formulario no marca ningún campo en el cliente, así que el usuario no sabe qué corregir. Puede ser que el cuerpo que arma `cuerpoProducto` no cumpla lo que espera la API (p. ej. algún campo opcional enviado como `null`/vacío o el código autogenerado) o una validación del backend. No se llegó a desactivar el producto, porque la prueba se detiene antes. Hay que revisarlo en la app o en la API.
-
-Aparte, durante la depuración se vio que el formulario se reinicia cuando llegan las categorías: lo escrito antes se borra («Nombre: Este campo es obligatorio»). La prueba ahora espera a que carguen antes de llenar, pero un usuario rápido también puede perder lo que escribió.
-
-### Flujo 8: rutina (omitida en la corrida final)
-En la corrida anterior el flujo pasó: el cliente quedó con la rutina asignada desde la plantilla («Rutina asignada.»). En la corrida final se omitió porque ningún cliente con inscripción activa cumplía las condiciones (plan vigente que incluya rutina y **sin** rutina vigente): el que había ya la tiene. No es un fallo de la app sino de los datos. Para repetirlo hace falta otro cliente en esas condiciones (se puede indicar con `E2E_CLIENTE_CEDULA`).
+### Flujo 8: rutina (antes omitido por falta de datos)
+Ahora prepara su propio cliente, sin `E2E_CLIENTE_CEDULA`: crea un cliente con una cédula válida generada (nivel Principiante), le registra y cobra en efectivo una inscripción de un plan activo que incluye rutina (se elige de `GET /admin/membresias`) y luego le asigna la rutina con la plantilla del nivel.
 
 ## Notas
-- Las pruebas escriben datos reales en el despliegue: productos `E2E Producto <timestamp>`, ventas en efectivo, órdenes de compra recibidas (suben stock), un turno de caja abierto y una rutina asignada.
+- Las pruebas escriben datos reales en el despliegue: productos `E2E Producto <timestamp>`, ventas en efectivo, órdenes de compra recibidas (suben stock), un turno de caja abierto y, en cada corrida, un cliente nuevo («Prueba Etoe …») con una inscripción cobrada en efectivo y una rutina asignada.
 - Los informes (`playwright-report/`, `test-results/`) están en `.gitignore`; las trazas pueden contener el correo de acceso, así que no se suben.

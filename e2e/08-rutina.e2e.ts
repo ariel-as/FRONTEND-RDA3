@@ -29,7 +29,8 @@ test('8) asignar rutina con plantilla a un cliente con plan vigente', async ({ p
   const d = dialogo(page);
   await d.locator('#fd-cedula').fill(cedula);
   await d.locator('#fd-nombre').fill('Prueba');
-  await d.locator('#fd-apellido').fill(`E2E ${Date.now()}`);
+  // El apellido solo admite letras: el sello de tiempo se pasa a letras.
+  await d.locator('#fd-apellido').fill(`Etoe ${[...String(Date.now()).slice(-6)].map((n) => 'abcdefghij'[Number(n)]).join('')}`);
   await d.locator('#fd-nivelId').selectOption('PRI');
   await d.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Cliente registrado.')).toBeVisible({ timeout: 30_000 });
