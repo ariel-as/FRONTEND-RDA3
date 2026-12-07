@@ -8,7 +8,6 @@ import { SesionService } from '../../../core/services/sesion.service';
 import { BotonAccion } from '../../../shared/components/boton-accion/boton-accion';
 import { CampoFormulario } from '../../../shared/components/campo-formulario/campo-formulario';
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
-import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { ResumenErroresFormulario } from '../../../shared/components/resumen-errores-formulario/resumen-errores-formulario';
 import { VerContrasena } from '../../../shared/components/ver-contrasena/ver-contrasena';
 import { aplicarErroresServidor } from '../../../shared/errores-servidor';
@@ -28,16 +27,36 @@ export function destinoSeguro(volver: string | null | undefined, hayPendencia: b
 /** `/cliente/login`: iniciar sesión y crear cuenta (auth.controller.js). */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, PageHeader, CampoFormulario, BotonAccion, Mensaje, ResumenErroresFormulario, VerContrasena],
+  imports: [ReactiveFormsModule, RouterLink, CampoFormulario, BotonAccion, Mensaje, ResumenErroresFormulario, VerContrasena],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .pf-acceso-logo { height: 72px; width: auto; }
+    .pf-acceso-form { height: 100%; }
+    .pf-pestanas .nav-link { flex: 1 1 0; justify-content: center; }
+  `,
   template: `
-    <app-page-header titulo="Inscríbete o inicia sesión" [migas]="[{ texto: 'Inicio', ruta: '/' }, { texto: 'Inscríbete' }]" />
-    <p class="text-body-secondary">Necesitas sesión para contratar un plan o finalizar una compra.</p>
+    <nav aria-label="Migas de pan" class="small">
+      <ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a routerLink="/">Inicio</a></li><li class="breadcrumb-item active" aria-current="page">Inscríbete</li></ol>
+    </nav>
+    <header class="text-center mb-4">
+      <img src="img/logo/logo-planeta.png" class="pf-acceso-logo mb-3" alt="" width="80" height="72" />
+      <h1 class="h2 fw-bold mb-1">Inscríbete o inicia sesión</h1>
+      <p class="text-body-secondary mb-0">Necesitas sesión para contratar un plan o finalizar una compra.</p>
+    </header>
     <app-mensaje tipo="info" [texto]="avisoSesion()" />
 
-    <div class="row g-4">
-      <section class="col-12 col-lg-5" aria-labelledby="titulo-formulario-login">
-        <form class="card card-body" [formGroup]="login" (ngSubmit)="entrar()" novalidate>
+    <ul class="nav nav-tabs pf-pestanas d-flex d-lg-none mb-3" role="tablist" aria-label="Elige qué quieres hacer">
+      <li class="nav-item d-flex flex-fill" role="presentation">
+        <button type="button" class="nav-link w-100 d-flex" role="tab" id="pestana-login" aria-controls="panel-login" [attr.aria-selected]="pestana() === 'login'" [class.active]="pestana() === 'login'" (click)="pestana.set('login')">Ingresar</button>
+      </li>
+      <li class="nav-item d-flex flex-fill" role="presentation">
+        <button type="button" class="nav-link w-100 d-flex" role="tab" id="pestana-registro" aria-controls="registro" [attr.aria-selected]="pestana() === 'registro'" [class.active]="pestana() === 'registro'" (click)="pestana.set('registro')">Crear cuenta</button>
+      </li>
+    </ul>
+
+    <div class="row g-4 align-items-stretch">
+      <section id="panel-login" class="col-12 col-lg-5 d-lg-block" [class.d-none]="pestana() !== 'login'" aria-labelledby="titulo-formulario-login">
+        <form class="card card-body pf-acceso-form" [formGroup]="login" (ngSubmit)="entrar()" novalidate>
           <h2 id="titulo-formulario-login" class="h4">Iniciar sesión</h2>
           <app-resumen-errores-formulario [form]="login" [intentos]="intentosLogin()" [etiquetas]="{ correo: 'Correo electrónico', contrasena: 'Contraseña' }" [ids]="{ correo: 'correo', contrasena: 'contrasena' }" />
           <app-campo-formulario etiqueta="Correo electrónico" idCampo="correo" [obligatorio]="true" [control]="login.controls.correo" ayuda="Usa el correo con el que te registraste.">
@@ -50,18 +69,18 @@ export function destinoSeguro(volver: string | null | undefined, hayPendencia: b
             </div>
           </app-campo-formulario>
           <app-mensaje [tipo]="resultadoLogin().tipo" [texto]="resultadoLogin().texto" />
-          <app-boton-accion type="submit" [cargando]="entrando()" textoCargando="Ingresando…">Iniciar sesión</app-boton-accion>
+          <app-boton-accion class="d-block pf-boton-ancho" type="submit" [cargando]="entrando()" textoCargando="Ingresando…">Iniciar sesión</app-boton-accion>
           <p class="small mt-3 mb-0">¿Formas parte del equipo? <a routerLink="/admin/login">Accede al panel administrativo</a>.</p>
         </form>
       </section>
 
-      <section id="registro" class="col-12 col-lg-7" aria-labelledby="titulo-formulario-registro">
-        <form class="card card-body" [formGroup]="registro" (ngSubmit)="registrar()" novalidate>
+      <section id="registro" class="col-12 col-lg-7 d-lg-block" [class.d-none]="pestana() !== 'registro'" aria-labelledby="titulo-formulario-registro">
+        <form class="card card-body pf-acceso-form" [formGroup]="registro" (ngSubmit)="registrar()" novalidate>
           <h2 id="titulo-formulario-registro" class="h4">Crear cuenta</h2>
           <p class="small text-body-secondary">Tu cuenta se guarda en el sistema del gimnasio. La contraseña se protege en el servidor.</p>
           <app-resumen-errores-formulario [form]="registro" [intentos]="intentosRegistro()" [etiquetas]="etiquetasRegistro" [ids]="idsRegistro" />
           <fieldset>
-            <legend class="h6">Tus datos</legend>
+            <legend class="fs-6">Tus datos</legend>
             <div class="row">
               <div class="col-12 col-md-6">
                 <app-campo-formulario etiqueta="Nombres" idCampo="nombre-registro" [obligatorio]="true" [control]="registro.controls.nombre">
@@ -100,7 +119,7 @@ export function destinoSeguro(volver: string | null | undefined, hayPendencia: b
             }
           </fieldset>
           <fieldset>
-            <legend class="h6">Tu contraseña</legend>
+            <legend class="fs-6">Tu contraseña</legend>
             <app-campo-formulario etiqueta="Contraseña" idCampo="contrasena-registro" [obligatorio]="true" [control]="registro.controls.contrasena" ayuda="Al menos 8 caracteres, con letras y números.">
               <div class="input-group">
                 <input id="contrasena-registro" class="form-control" [type]="verRegistro() ? 'text' : 'password'" formControlName="contrasena" autocomplete="new-password" maxlength="72" />
@@ -114,7 +133,7 @@ export function destinoSeguro(volver: string | null | undefined, hayPendencia: b
             </app-campo-formulario>
           </fieldset>
           <app-mensaje [tipo]="resultadoRegistro().tipo" [texto]="resultadoRegistro().texto" />
-          <app-boton-accion type="submit" [cargando]="registrando()" textoCargando="Creando cuenta…">Crear cuenta</app-boton-accion>
+          <app-boton-accion class="d-block pf-boton-ancho" type="submit" [cargando]="registrando()" textoCargando="Creando cuenta…">Crear cuenta</app-boton-accion>
         </form>
       </section>
     </div>
@@ -148,6 +167,8 @@ export class Login implements OnInit {
   protected readonly niveles = signal<Registro[]>([]);
   protected readonly errorNiveles = signal('');
   protected readonly verLogin = signal(false);
+  /** Pestaña visible en móvil (en escritorio se ven las dos lado a lado). */
+  protected readonly pestana = signal<'login' | 'registro'>('login');
   protected readonly verRegistro = signal(false);
   protected readonly intentosLogin = signal(0);
   protected readonly intentosRegistro = signal(0);
@@ -163,6 +184,7 @@ export class Login implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.avisoSesion.set(this.sesion.consumirAviso() ?? '');
+    if (this.ruta.snapshot.fragment === 'registro') this.pestana.set('registro');
     try {
       const lista = await this.catalogo.niveles();
       this.niveles.set(lista);

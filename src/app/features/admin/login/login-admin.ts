@@ -19,28 +19,55 @@ export function destinoPanel(volver: string | null | undefined): string {
   selector: 'app-login-admin',
   imports: [ReactiveFormsModule, RouterLink, CampoFormulario, BotonAccion, Mensaje, ResumenErroresFormulario, VerContrasena],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host { display: block; }
+    .pf-acceso { min-height: 100vh; min-height: 100svh; }
+    /* Lado de la foto: cartel siempre oscuro con texto blanco (colores fijos, fuera del tema). */
+    .pf-acceso-foto { position: relative; isolation: isolate; overflow: hidden; background: #0a0a0a; color: #fff; }
+    .pf-acceso-foto img.foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+    .pf-acceso-foto::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(160deg, rgb(0 0 0 / .55), rgb(0 0 0 / .85)); }
+    .pf-acceso-foto .lema { color: #fff; }
+    .pf-acceso-foto .lema span { text-decoration: underline; text-decoration-color: #ffd000; text-decoration-thickness: .12em; text-underline-offset: .12em; }
+    .pf-acceso-foto p { color: #d4d4d4; }
+    .logo { height: 72px; width: auto; }
+    .pf-acceso-panel { max-width: 28rem; }
+  `,
   template: `
-    <main id="contenido" class="container py-5" style="max-width: 32rem" tabindex="-1">
-      <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
-      <h1 class="h3 mb-1">Acceso administrativo</h1>
-      <p class="text-body-secondary">Solo para el personal de Planeta Fitness.</p>
-      <app-mensaje tipo="advertencia" [texto]="aviso()" />
-      <form class="card card-body" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
-        <app-resumen-errores-formulario [form]="form" [intentos]="intentos()" [etiquetas]="{ correo: 'Correo electrónico', contrasena: 'Contraseña' }" [ids]="{ correo: 'correo', contrasena: 'contrasena' }" />
-        <app-campo-formulario etiqueta="Correo electrónico" idCampo="correo" [obligatorio]="true" [control]="form.controls.correo">
-          <input id="correo" class="form-control" type="email" formControlName="correo" autocomplete="username" inputmode="email" />
-        </app-campo-formulario>
-        <app-campo-formulario etiqueta="Contraseña" idCampo="contrasena" [obligatorio]="true" [control]="form.controls.contrasena">
-          <div class="input-group">
-            <input id="contrasena" class="form-control" [type]="ver() ? 'text' : 'password'" formControlName="contrasena" autocomplete="current-password" maxlength="72" />
-            <app-ver-contrasena [(visible)]="ver" />
-          </div>
-        </app-campo-formulario>
-        <app-mensaje [tipo]="resultado().tipo" [texto]="resultado().texto" />
-        <app-boton-accion type="submit" [cargando]="entrando()" textoCargando="Ingresando…">Iniciar sesión</app-boton-accion>
-        <p class="small mt-3 mb-0"><a routerLink="/">Volver al sitio</a></p>
-      </form>
-    </main>
+    <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+    <div class="row g-0 pf-acceso">
+      <aside class="col-lg-6 d-none d-lg-flex pf-acceso-foto flex-column justify-content-end p-5" aria-label="Planeta Fitness">
+        <picture>
+          <source type="image/webp" srcset="img/gimnasio/hero-gimnasio.webp" />
+          <img src="img/gimnasio/hero-gimnasio.jpg" alt="" class="foto" width="1200" height="800" />
+        </picture>
+        <img src="img/logo/logo-planeta.png" class="logo mb-4 align-self-start" alt="Planeta Fitness" width="80" height="72" />
+        <p class="lema display-6 fw-bold text-uppercase mb-2">Entrena. Supera. <span>Evoluciona.</span></p>
+        <p class="mb-0">Panel del personal: recepción, inventario, gimnasio, contabilidad y administración.</p>
+      </aside>
+      <main id="contenido" class="col-12 col-lg-6 d-flex align-items-center justify-content-center px-3 py-5" tabindex="-1">
+        <div class="pf-acceso-panel w-100">
+          <img src="img/logo/logo-planeta.png" class="logo d-lg-none d-block mx-auto mb-3" alt="Planeta Fitness" width="80" height="72" />
+          <h1 class="h3 mb-1">Acceso administrativo</h1>
+          <p class="text-body-secondary">Solo para el personal de Planeta Fitness.</p>
+          <app-mensaje tipo="advertencia" [texto]="aviso()" />
+          <form class="card card-body" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+            <app-resumen-errores-formulario [form]="form" [intentos]="intentos()" [etiquetas]="{ correo: 'Correo electrónico', contrasena: 'Contraseña' }" [ids]="{ correo: 'correo', contrasena: 'contrasena' }" />
+            <app-campo-formulario etiqueta="Correo electrónico" idCampo="correo" [obligatorio]="true" [control]="form.controls.correo">
+              <input id="correo" class="form-control" type="email" formControlName="correo" autocomplete="username" inputmode="email" />
+            </app-campo-formulario>
+            <app-campo-formulario etiqueta="Contraseña" idCampo="contrasena" [obligatorio]="true" [control]="form.controls.contrasena">
+              <div class="input-group">
+                <input id="contrasena" class="form-control" [type]="ver() ? 'text' : 'password'" formControlName="contrasena" autocomplete="current-password" maxlength="72" />
+                <app-ver-contrasena [(visible)]="ver" />
+              </div>
+            </app-campo-formulario>
+            <app-mensaje [tipo]="resultado().tipo" [texto]="resultado().texto" />
+            <app-boton-accion class="d-block pf-boton-ancho" type="submit" [cargando]="entrando()" textoCargando="Ingresando…">Iniciar sesión</app-boton-accion>
+          </form>
+          <p class="mt-3 mb-0 text-center"><a routerLink="/" class="btn btn-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al sitio</a></p>
+        </div>
+      </main>
+    </div>
   `,
 })
 export class LoginAdmin implements OnInit {
