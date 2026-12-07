@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { SesionApi } from '../api/sesion.api';
 import { ApiError, esApiError } from '../models/api.models';
 import { DatosRegistro, Pendencia, ResultadoSesion, RolEsperado, Usuario } from '../models/sesion.models';
+import { CacheCatalogos } from './cache-catalogos.service';
 import { CLAVES, StorageService } from './storage.service';
 
 // `staff` es el personal del panel sin ADM (REC, ENT o CON).
@@ -25,6 +26,7 @@ export class SesionService {
   private readonly api = inject(SesionApi);
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
+  private readonly cache = inject(CacheCatalogos);
 
   private readonly _usuario = signal<Usuario | null>(this.storage.leerUsuarioGuardado<Usuario>());
   /** Usuario de la sesión (o null). */
@@ -112,6 +114,8 @@ export class SesionService {
 
   cerrarSesion(): boolean {
     this.storage.borrarSesion();
+    // Lo guardado en memoria depende de los permisos del usuario: no pasa a la siguiente sesión.
+    this.cache.limpiar();
     this._usuario.set(null);
     return true;
   }

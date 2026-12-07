@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
+import { CacheCatalogos } from '../services/cache-catalogos.service';
 import { ApiClient } from './api-client';
 import { Cuerpo, esApiError } from '../models/api.models';
 import { Registro } from '../models/dominio.models';
@@ -17,12 +18,13 @@ function aLista(data: unknown): Registro[] {
 @Injectable({ providedIn: 'root' })
 export class CatalogoApi {
   private readonly api = inject(ApiClient);
+  private readonly cache = inject(CacheCatalogos);
 
   productos(): Observable<Registro[]> {
     return this.api.get('/productos?limit=100').pipe(map(aLista));
   }
   planes(): Observable<Registro[]> {
-    return this.api.get('/membresias').pipe(map(aLista));
+    return this.cache.obtener('membresia:publica', () => this.api.get('/membresias')).pipe(map(aLista));
   }
   clases(): Observable<Registro[]> {
     return this.api.get('/clases').pipe(map(aLista));
@@ -34,7 +36,7 @@ export class CatalogoApi {
     return this.api.get<Registro>('/gimnasio');
   }
   niveles(): Observable<Registro[]> {
-    return this.api.get('/niveles').pipe(map(aLista), catchError(() => of([] as Registro[])));
+    return this.cache.obtener('nivel:publica', () => this.api.get('/niveles')).pipe(map(aLista), catchError(() => of([] as Registro[])));
   }
   aliados(): Observable<Registro[]> {
     return this.api.get<Registro[]>('/aliados').pipe(catchError(() => of([] as Registro[])));

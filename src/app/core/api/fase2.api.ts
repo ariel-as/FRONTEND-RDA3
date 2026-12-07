@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map, of, switchMap } from 'rxjs';
 import { Cuerpo, Params, lista } from '../models/api.models';
 import { PagoCobro, Registro } from '../models/dominio.models';
+import { CacheCatalogos } from '../services/cache-catalogos.service';
 import { ApiClient, consulta, e } from './api-client';
 
 type Id = string | number;
@@ -198,11 +199,13 @@ export class ReportesApi extends Fase2Base {
 
 @Injectable({ providedIn: 'root' })
 export class MembresiasAdminApi extends Fase2Base {
-  listar = (p?: Params): Resp => this.get('/admin/membresias', p);
+  private readonly cache = inject(CacheCatalogos);
+  listar = (p?: Params): Resp => this.cache.obtener(`membresia:admin${consulta(p)}`, () => this.get('/admin/membresias', p));
 }
 
 @Injectable({ providedIn: 'root' })
 export class PlanesApi {
   private readonly api = inject(ApiClient);
-  listar = (): Resp => this.api.get('/membresias');
+  private readonly cache = inject(CacheCatalogos);
+  listar = (): Resp => this.cache.obtener('membresia:publica-cruda', () => this.api.get('/membresias'));
 }
