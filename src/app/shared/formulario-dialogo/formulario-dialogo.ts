@@ -66,7 +66,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
                     }
                   </div>
                 } @else {
-                  <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''">
+                  <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''" [info]="c.info ?? ''">
                     <select class="form-select" [id]="id(c)" [formControlName]="c.nombre">
                       <option value="">{{ c.requerido ? 'Selecciona una opción' : 'Sin asignar' }}</option>
                       @for (o of c.opciones ?? []; track o.valor) {
@@ -77,12 +77,12 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
                 }
               }
               @case ('textarea') {
-                <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''">
+                <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''" [info]="c.info ?? ''">
                   <textarea class="form-control" rows="3" [id]="id(c)" [formControlName]="c.nombre" [attr.maxlength]="c.maxlength ?? null" [readonly]="!!c.soloLectura"></textarea>
                 </app-campo-formulario>
               }
               @default {
-                <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''">
+                <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''" [info]="c.info ?? ''">
                   <input
                     class="form-control"
                     [id]="id(c)"

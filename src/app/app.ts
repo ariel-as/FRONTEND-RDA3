@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { EjemplosService } from './core/services/ejemplos.service';
 import { TemaService } from './core/services/tema.service';
 import { AvisoServidor } from './shared/components/aviso-servidor/aviso-servidor';
 import { DialogoConfirmacion } from './shared/components/dialogo-confirmacion/dialogo-confirmacion';
@@ -27,4 +28,6 @@ import { Mensaje } from './shared/components/mensaje/mensaje';
 export class App {
   // Se instancia al arrancar para aplicar el tema guardado o el del sistema.
   protected readonly tema = inject(TemaService);
+  // Ejemplos «Ej.: …» en los campos que no tienen placeholder (H6/H10).
+  protected readonly ejemplos = inject(EjemplosService);
 }

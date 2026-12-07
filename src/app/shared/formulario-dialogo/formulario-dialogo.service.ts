@@ -26,6 +26,8 @@ export interface CampoDialogo {
   patron?: string;
   mensajePatron?: string;
   ayuda?: string;
+  /** Texto del ícono de ayuda (ⓘ) junto a la etiqueta. */
+  info?: string;
   valor?: string | number | boolean | string[] | null;
   paso?: string;
   inputmode?: string;

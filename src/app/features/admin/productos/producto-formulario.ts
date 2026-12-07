@@ -8,6 +8,7 @@ import { ComprasApi } from '../../../core/api/fase2.api';
 import { mensajeDe } from '../../../core/models/api.models';
 import { IMAGEN_GENERICA, imagenProducto, rutaImagen, urlImagenValida } from '../../../core/models/presentacion';
 import { BotonAccion } from '../../../shared/components/boton-accion/boton-accion';
+import { AyudaInfo } from '../../../shared/components/ayuda-info/ayuda-info';
 import { CampoFormulario } from '../../../shared/components/campo-formulario/campo-formulario';
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { ResumenErroresFormulario } from '../../../shared/components/resumen-errores-formulario/resumen-errores-formulario';
@@ -25,7 +26,7 @@ export interface OpcionSelect {
  */
 @Component({
   selector: 'app-producto-formulario',
-  imports: [ReactiveFormsModule, RouterLink, CampoFormulario, BotonAccion, Mensaje, ResumenErroresFormulario],
+  imports: [ReactiveFormsModule, RouterLink, CampoFormulario, BotonAccion, Mensaje, ResumenErroresFormulario, AyudaInfo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="card card-body mb-4" [formGroup]="form" (ngSubmit)="guardar()" novalidate aria-labelledby="titulo-form">
@@ -43,13 +44,13 @@ export interface OpcionSelect {
         <legend class="fs-6">Datos básicos</legend>
         <div class="row g-2">
           <div class="col-12 col-md-4">
-            <app-campo-formulario etiqueta="Código" idCampo="id" [control]="form.controls.id" ayuda="Déjalo vacío y se genera solo.">
-              <input id="id" class="form-control" formControlName="id" maxlength="13" autocomplete="off" />
+            <app-campo-formulario etiqueta="Código" idCampo="id" [control]="form.controls.id" ayuda="Déjalo vacío y se genera solo." info="Código del producto: identificador interno. Si lo dejas vacío, el sistema asigna el siguiente PF.">
+              <input id="id" class="form-control" formControlName="id" maxlength="13" autocomplete="off" placeholder="Ej.: PF0112 (déjalo vacío y se genera solo)" />
             </app-campo-formulario>
           </div>
           <div class="col-12 col-md-8">
             <app-campo-formulario etiqueta="Nombre" idCampo="nombre" [obligatorio]="true" [control]="form.controls.nombre">
-              <input id="nombre" class="form-control" formControlName="nombre" maxlength="100" autocomplete="off" />
+              <input id="nombre" class="form-control" formControlName="nombre" maxlength="100" autocomplete="off" placeholder="Ej.: Proteína Whey 2 lb" />
             </app-campo-formulario>
           </div>
           <div class="col-12 col-md-6">
@@ -73,7 +74,7 @@ export interface OpcionSelect {
           </div>
           <div class="col-6 col-md-3">
             <app-campo-formulario etiqueta="Contenido" idCampo="contenido" [control]="form.controls.contenido">
-              <input id="contenido" class="form-control" type="number" step="0.01" min="0" inputmode="decimal" formControlName="contenido" />
+              <input id="contenido" class="form-control" type="number" step="0.01" min="0" inputmode="decimal" formControlName="contenido" placeholder="Ej.: 2 (lb)" />
             </app-campo-formulario>
           </div>
           <div class="col-6 col-md-3">
@@ -98,6 +99,7 @@ export interface OpcionSelect {
             <div class="form-check mt-2">
               <input id="pagaIva" class="form-check-input" type="checkbox" formControlName="pagaIva" />
               <label class="form-check-label" for="pagaIva">Grava IVA</label>
+              <app-ayuda-info texto="Grava IVA: márcalo si al venderlo se cobra 15 % de IVA." etiqueta="Grava IVA" />
             </div>
           </div>
           @if (modo() !== 'proveedor') {
@@ -126,13 +128,13 @@ export interface OpcionSelect {
           @if (modo() !== 'proveedor') {
             <div class="col-6 col-md-3">
               <app-campo-formulario etiqueta="Stock" idCampo="stock" [control]="form.controls.stock" [ayuda]="modo() === 'editar' ? 'Si lo subes, entra como un lote nuevo.' : 'Unidades con las que empieza.'">
-                <input id="stock" class="form-control" type="number" step="1" min="0" inputmode="numeric" formControlName="stock" />
+                <input id="stock" class="form-control" type="number" step="1" min="0" inputmode="numeric" formControlName="stock" placeholder="Ej.: 24" />
               </app-campo-formulario>
             </div>
           }
           <div class="col-6 col-md-3">
             <app-campo-formulario etiqueta="Stock mínimo" idCampo="stockMin" [control]="form.controls.stockMin" ayuda="Opcional: avisa cuando baje de aquí.">
-              <input id="stockMin" class="form-control" type="number" step="1" min="0" inputmode="numeric" formControlName="stockMin" />
+              <input id="stockMin" class="form-control" type="number" step="1" min="0" inputmode="numeric" formControlName="stockMin" placeholder="Ej.: 5" />
             </app-campo-formulario>
           </div>
           <div class="col-6 col-md-3">
@@ -142,13 +144,13 @@ export interface OpcionSelect {
           </div>
           @if (modo() === 'proveedor') {
             <div class="col-6 col-md-3">
-              <app-campo-formulario etiqueta="Código del proveedor" idCampo="codigoProveedor" [control]="form.controls.codigoProveedor">
+              <app-campo-formulario etiqueta="Código del proveedor" idCampo="codigoProveedor" [control]="form.controls.codigoProveedor" info="El código con el que el proveedor identifica este producto en sus facturas.">
                 <input id="codigoProveedor" class="form-control" formControlName="codigoProveedor" maxlength="30" autocomplete="off" />
               </app-campo-formulario>
             </div>
             <div class="col-6 col-md-3">
               <app-campo-formulario etiqueta="Cantidad mínima" idCampo="cantidadMinima" [control]="form.controls.cantidadMinima">
-                <input id="cantidadMinima" class="form-control" type="number" step="1" min="1" inputmode="numeric" formControlName="cantidadMinima" />
+                <input id="cantidadMinima" class="form-control" type="number" step="1" min="1" inputmode="numeric" formControlName="cantidadMinima" placeholder="Ej.: 6" />
               </app-campo-formulario>
             </div>
           } @else {
@@ -166,8 +168,8 @@ export interface OpcionSelect {
           </div>
           @if (caduca()) {
             <div class="col-6 col-md-3">
-              <app-campo-formulario etiqueta="Días de alerta" idCampo="diasAlertaCad" [control]="form.controls.diasAlertaCad" ayuda="Entre 1 y 365.">
-                <input id="diasAlertaCad" class="form-control" type="number" min="1" max="365" inputmode="numeric" formControlName="diasAlertaCad" />
+              <app-campo-formulario etiqueta="Días de alerta" idCampo="diasAlertaCad" [control]="form.controls.diasAlertaCad" ayuda="Entre 1 y 365." info="Cuántos días antes de que caduque un lote aparece el aviso «Por caducar».">
+                <input id="diasAlertaCad" class="form-control" type="number" min="1" max="365" inputmode="numeric" formControlName="diasAlertaCad" placeholder="Ej.: 30" />
               </app-campo-formulario>
             </div>
             @if (modo() !== 'proveedor') {

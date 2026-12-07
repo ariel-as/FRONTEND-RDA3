@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { mensajeDeErrores } from '../../validators';
+import { AyudaInfo } from '../ayuda-info/ayuda-info';
 
 /**
  * Etiqueta + control + ayuda + error. Conecta `aria-invalid`, `aria-describedby` y `aria-required`
@@ -8,16 +9,22 @@ import { mensajeDeErrores } from '../../validators';
  */
 @Component({
   selector: 'app-campo-formulario',
+  imports: [AyudaInfo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-3">
-      <label [attr.for]="idCampo()" class="form-label">
-        {{ etiqueta() }}
-        @if (obligatorio()) {
-          <span aria-hidden="true">*</span>
-          <span class="visually-hidden">(obligatorio)</span>
+      <div class="d-flex align-items-center gap-1">
+        <label [attr.for]="idCampo()" class="form-label mb-1">
+          {{ etiqueta() }}
+          @if (obligatorio()) {
+            <span aria-hidden="true">*</span>
+            <span class="visually-hidden">(obligatorio)</span>
+          }
+        </label>
+        @if (info()) {
+          <app-ayuda-info class="mb-1" [texto]="info()" [etiqueta]="etiqueta()" />
         }
-      </label>
+      </div>
       <ng-content />
       @if (ayuda()) {
         <div class="form-text" [id]="idCampo() + '-ayuda'">{{ ayuda() }}</div>
@@ -35,6 +42,8 @@ export class CampoFormulario {
   readonly etiqueta = input.required<string>();
   readonly idCampo = input.required<string>();
   readonly ayuda = input('');
+  /** Texto del ícono de ayuda (ⓘ) junto a la etiqueta, para los campos que no son obvios. */
+  readonly info = input('');
   readonly obligatorio = input(false);
   readonly control = input<AbstractControl | null>(null);
   /** Error que viene del servidor (se muestra junto al campo). */
