@@ -12,6 +12,8 @@ export interface RelacionTabla {
   idRemoto: string;
   opcionesTabla: string;
   camposExtra?: Cuerpo;
+  /** Filtra las filas de `opcionesTabla` que se ofrecen (por ejemplo solo servicios internos). */
+  filtrar?: (fila: Obj) => boolean;
 }
 
 /** Subconjunto de la config de `iniciarPantalla` (admin-generico.controller.js). */
@@ -32,6 +34,10 @@ export interface ConfigPantallaTabla {
   ayudas?: Record<string, string>;
   relaciones?: RelacionTabla[];
   mensajeExito?: string;
+  /** Carga propia de filas en lugar de `/admin/tablas/:tabla` (cargarFilas). */
+  cargarFilas?: () => Promise<unknown>;
+  /** Campos que solo se muestran según otros valores del formulario (alPrepararFormulario). */
+  visibleSi?: Record<string, (valores: Record<string, unknown>) => boolean>;
   /** Permiso que habilita escribir (sin él, solo el ADM en tablas CRUD). */
   permisoEscritura?: string | string[];
   puedeCrear?: boolean;
@@ -66,6 +72,7 @@ export function ajustarCampos(campos: CampoDialogo[], config: ConfigPantallaTabl
       if (modo === 'crear' && (x.valor === '' || x.valor === null || x.valor === undefined) && config.defaults?.[c.nombre] !== undefined) x.valor = config.defaults[c.nombre];
       if (config.soloLecturaCampos?.includes(c.nombre)) x.soloLectura = true;
       if (config.ayudas?.[c.nombre]) x.ayuda = config.ayudas[c.nombre];
+      if (config.visibleSi?.[c.nombre]) x.visibleSi = config.visibleSi[c.nombre];
       return x;
     });
 }

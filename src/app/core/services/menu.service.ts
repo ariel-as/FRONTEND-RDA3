@@ -42,7 +42,7 @@ export const MENU_ADMIN: EntradaMenu[] = [
   { texto: 'Productos', ruta: '/admin/productos', grupo: 'Inventario', permiso: 'inventario', icono: 'box-seam' },
   { texto: 'Lotes y kárdex', ruta: '/admin/inventario', grupo: 'Inventario', permiso: 'inventario', icono: 'boxes' },
   { texto: 'Compras', ruta: '/admin/compras', grupo: 'Inventario', permiso: 'compras', icono: 'truck' },
-  { texto: 'Planes y promociones', ruta: '/admin/membresias', tabla: 'membresia', grupo: 'Gimnasio', permiso: 'planes', icono: 'card-checklist' },
+  { texto: 'Planes y promociones', ruta: '/admin/membresias', grupo: 'Gimnasio', permiso: 'planes', icono: 'card-checklist' },
   { texto: 'Clases', ruta: '/admin/clases', grupo: 'Gimnasio', permiso: 'clases', icono: 'calendar-event' },
   { texto: 'Rutinas', ruta: '/admin/rutinas', grupo: 'Gimnasio', permiso: 'rutinas', icono: 'clipboard-pulse' },
   { texto: 'Personal', ruta: '/admin/personal', tabla: 'empleado', grupo: 'Gimnasio', permiso: ['empleados', 'asistencia'], icono: 'person-badge' },

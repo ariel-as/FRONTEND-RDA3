@@ -32,6 +32,8 @@ export interface CampoDialogo {
   soloLectura?: boolean;
   /** Select con buscador (combobox) para listas largas de referencias. */
   buscable?: boolean;
+  /** El campo solo se muestra (y se envía) cuando devuelve true. */
+  visibleSi?: (valores: Valores) => boolean;
 }
 
 export type Valores = Record<string, string | number | boolean | string[] | undefined>;
@@ -107,6 +109,8 @@ export function construirGrupo(campos: CampoDialogo[]): FormGroup {
 export function valoresDe(campos: CampoDialogo[], form: FormGroup): Valores {
   const valores: Valores = {};
   for (const c of campos) {
+    // Un campo oculto por `visibleSi` queda deshabilitado y no se envía.
+    if (c.visibleSi && form.get(c.nombre)?.disabled) continue;
     const bruto = form.get(c.nombre)?.value;
     if (c.tipo === 'number') valores[c.nombre] = bruto === '' || bruto === null || bruto === undefined ? undefined : Number(bruto);
     else if (c.tipo === 'checkbox') valores[c.nombre] = Boolean(bruto);

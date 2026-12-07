@@ -112,7 +112,8 @@ export class PantallaTabla implements OnInit {
   async listar(): Promise<void> {
     this.cargando.set(true);
     try {
-      const res = (await firstValueFrom(this.admin.tablaFilas(this.config().tabla, { page: this.pagina(), limit: this.limite }))) as Pagina<Fila> | Fila[] | null;
+      const cfg = this.config();
+      const res = (cfg.cargarFilas ? await cfg.cargarFilas() : await firstValueFrom(this.admin.tablaFilas(cfg.tabla, { page: this.pagina(), limit: this.limite }))) as Pagina<Fila> | Fila[] | null;
       this.filas.set(filasDe(res));
       const pg = !Array.isArray(res) ? res?.pagination : undefined;
       this.total.set(pg?.total ?? (pg?.totalPages ? pg.totalPages * this.limite : this.filas().length));
@@ -139,7 +140,7 @@ export class PantallaTabla implements OnInit {
       if (!local) continue;
       const [existentes, opciones, meta] = await Promise.all([
         firstValueFrom(this.admin.tablaFilas(rel.tabla, { [rel.idLocal]: String(local), limit: 100 })).then(filasDe),
-        firstValueFrom(this.admin.tablaOpciones(rel.opcionesTabla)).then((r) => normalizarOpciones(r)),
+        firstValueFrom(this.admin.tablaFilas(rel.opcionesTabla, { limit: 200 })).then((r) => normalizarOpciones(filasDe(r).filter((f) => !rel.filtrar || rel.filtrar(f)))),
         firstValueFrom(this.admin.tablaMeta(rel.tabla)).then((m) => m as MetaTabla).catch(() => null),
       ]);
       antes[rel.tabla] = existentes.map((r) => String(r[rel.idRemoto]));

@@ -30,6 +30,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
         <form [formGroup]="s.form" (ngSubmit)="servicio.enviar()" novalidate [attr.aria-busy]="servicio.ocupado() ? 'true' : null">
           <app-resumen-errores-formulario [form]="s.form" [intentos]="servicio.intentos()" [etiquetas]="etiquetas(s.campos)" [ids]="ids(s.campos)" />
           @for (c of s.campos; track c.nombre) {
+            @if (visible(c)) {
             @switch (c.tipo ?? 'text') {
               @case ('checkbox') {
                 <div class="form-check mb-3">
@@ -98,6 +99,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
                 </app-campo-formulario>
               }
             }
+            }
           }
           @if (s.pagos; as p) {
             @if (p.visibleSi ? p.visibleSi(valores()) : true) {
@@ -131,13 +133,27 @@ export class FormularioDialogo {
   private readonly dialogo = viewChild<ElementRef<HTMLDialogElement>>('dialogo');
   /** Valores actuales del formulario (para el total y el cliente del bloque de pagos). */
   protected readonly valores = signal<Valores>({});
+  protected visible(c: CampoDialogo): boolean {
+    return c.visibleSi ? c.visibleSi(this.valores()) : true;
+  }
   private previo: Element | null = null;
 
   constructor() {
     effect((onCleanup) => {
       const s = this.servicio.solicitud();
       if (!s) return;
-      const leer = (): void => this.valores.set(valoresDe(s.campos, s.form));
+      // Los campos ocultos por `visibleSi` se deshabilitan: no se validan ni se envían.
+      const leer = (): void => {
+        const v = valoresDe(s.campos, s.form);
+        for (const c of s.campos) {
+          if (!c.visibleSi) continue;
+          const ctl = s.form.get(c.nombre);
+          const ver = c.visibleSi(v);
+          if (ver && ctl?.disabled) ctl.enable({ emitEvent: false });
+          if (!ver && ctl?.enabled) ctl.disable({ emitEvent: false });
+        }
+        this.valores.set(v);
+      };
       leer();
       const sub = s.form.valueChanges.subscribe(leer);
       onCleanup(() => sub.unsubscribe());
