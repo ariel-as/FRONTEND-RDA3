@@ -9,7 +9,8 @@ test('10) registrar un pago a proveedor desde Cuentas por pagar', async ({ page 
   await expect(tabla.or(vacio).first()).toBeVisible({ timeout: 60_000 });
 
   const pagar = page.getByRole('button', { name: /^Registrar pago de la orden \d+$/ }).first();
-  if (!(await pagar.isVisible().catch(() => false))) {
+  await expect(pagar.or(vacio).first()).toBeVisible({ timeout: 60_000 });
+  if (!(await pagar.isVisible())) {
     await expect(vacio).toBeVisible();
     return;
   }
