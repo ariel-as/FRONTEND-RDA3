@@ -23,20 +23,23 @@ import { FormularioDialogoService } from '../../../shared/formulario-dialogo/for
 import { ColumnaMeta, MetaTabla, OpcionesPorTabla, camposDesdeMeta, columnasDe, claveFila, cuerpoDesdeValores, normalizarOpciones, referenciaDe, textoCelda } from '../tablas/tablas.logic';
 import { opcionesDe } from '../productos/proveedores-producto';
 import { CatalogoProveedor } from './catalogo-proveedor';
+import { CuentasPorPagar } from './cuentas-por-pagar';
+import { PagoProveedorDialogo } from './pago-proveedor-dialogo';
+import { VENCIDA, estaVencida, puedePagar, seccionPagos, tienePagos, vistaPago } from './pagos-proveedor.logic';
 import {
   LineaOrden, LineaRecepcion, PATRON_IDENTIFICACION, cuerpoOrden, cuerpoRecepcion, errorLineaRecepcion, errorRecepcion, erroresOrden,
   lineaDesdeCatalogo, lineasDeRecepcion, minimoLinea, totalOrden,
 } from './compras.logic';
 
 type Fila = Record<string, unknown>;
-type Pestana = 'ordenes' | 'proveedores';
+type Pestana = 'ordenes' | 'proveedores' | 'cxp';
 
 const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?? r ?? {}) as Fila;
 
 /** `/admin/compras` (admin-compras.controller.js): órdenes, recepción en tabla, proveedores y su catálogo. */
 @Component({
   selector: 'app-compras',
-  imports: [ReactiveFormsModule, CurrencyPipe, PageHeader, Mensaje, BotonAccion, ComboboxBusqueda, TablaDatos, AccionesFila, InsigniaEstado, CatalogoProveedor, AyudaInfo],
+  imports: [ReactiveFormsModule, CurrencyPipe, PageHeader, Mensaje, BotonAccion, ComboboxBusqueda, TablaDatos, AccionesFila, InsigniaEstado, CatalogoProveedor, AyudaInfo, CuentasPorPagar, PagoProveedorDialogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header titulo="Compras" [migas]="[{ texto: 'Panel', ruta: '/admin' }, { texto: 'Compras' }]">
@@ -55,6 +58,11 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
       <li class="nav-item" role="presentation">
         <button type="button" class="nav-link" [class.active]="pestana() === 'proveedores'" role="tab" id="tab-proveedores" [attr.aria-selected]="pestana() === 'proveedores'" aria-controls="panel-proveedores" (click)="pestana.set('proveedores')">Proveedores</button>
       </li>
+      @if (puedeVerPagos()) {
+        <li class="nav-item" role="presentation">
+          <button type="button" class="nav-link" [class.active]="pestana() === 'cxp'" role="tab" id="tab-cxp" [attr.aria-selected]="pestana() === 'cxp'" aria-controls="panel-cxp" (click)="pestana.set('cxp')">Cuentas por pagar</button>
+        </li>
+      }
     </ul>
 
     @if (pestana() === 'ordenes') {
@@ -209,6 +217,18 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
                 @case ('estado') {
                   <app-insignia-estado tipo="compra" [codigo]="o.estado" />
                 }
+                @case ('estadoPago') {
+                  <span class="d-inline-flex flex-wrap gap-1">
+                    @if (vistaPago(o); as v) {
+                      <app-insignia-estado [vista]="v" />
+                    } @else {
+                      <span aria-label="Sin recepción">—</span>
+                    }
+                    @if (vencida(o)) {
+                      <app-insignia-estado [vista]="insigniaVencida" />
+                    }
+                  </span>
+                }
                 @case ('acciones') {
                   <app-acciones-fila [acciones]="accionesOrden(o)" (hecho)="listarOrdenes()" />
                 }
@@ -217,6 +237,16 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
           </app-tabla-datos>
         </section>
       </div>
+    }
+
+    @if (pestana() === 'cxp' && puedeVerPagos()) {
+      <div id="panel-cxp" role="tabpanel" aria-labelledby="tab-cxp">
+        <app-cuentas-por-pagar [proveedores]="opcionesProveedor()" [recarga]="recargaCxp()" (pagar)="pagoOrden.set($event)" />
+      </div>
+    }
+
+    @if (pagoOrden(); as orden) {
+      <app-pago-proveedor-dialogo [orden]="orden" (guardado)="pagoRegistrado($event)" (cerrar)="pagoOrden.set(null)" />
     }
 
     @if (pestana() === 'proveedores') {
@@ -259,6 +289,14 @@ export class Compras implements OnInit {
   protected readonly limite = 20;
   protected readonly estadosOrden = Object.entries({ P: 'Pendiente', A: 'Autorizada', M: 'Recibida parcialmente', R: 'Recibida completa', X: 'Anulada' });
   protected readonly puedeGestionar = computed(() => this.permisos.puede('compras:gestionar'));
+  protected readonly puedeVerPagos = computed(() => this.permisos.puede(['compras:leer', 'compras:pagar']));
+
+  // Pagos a proveedores
+  protected readonly pagoOrden = signal<Fila | null>(null);
+  protected readonly recargaCxp = signal(0);
+  protected readonly vistaPago = vistaPago;
+  protected readonly vencida = estaVencida;
+  protected readonly insigniaVencida = VENCIDA;
 
   protected readonly pestana = signal<Pestana>('ordenes');
   protected readonly error = signal('');
@@ -322,6 +360,8 @@ export class Compras implements OnInit {
     { clave: 'lineas', titulo: 'Líneas', clase: 'text-end', valor: (o) => String(o['lineas'] ?? '') },
     { clave: 'monto', titulo: 'Monto', clase: 'text-end', valor: (o) => formatearPrecio(o['monto']) },
     { clave: 'estado', titulo: 'Estado', plantilla: true },
+    { clave: 'estadoPago', titulo: 'Pago', plantilla: true, insignia: false },
+    { clave: 'saldo', titulo: 'Saldo', clase: 'text-end', insignia: false, valor: (o) => (o['estadoPago'] === null || o['estadoPago'] === undefined ? '—' : formatearPrecio(o['saldo'])) },
     { clave: 'acciones', titulo: 'Acciones', plantilla: true },
   ];
 
@@ -379,7 +419,11 @@ export class Compras implements OnInit {
     const id = String(o['id']);
     const estado = String(o['estado']);
     return [
-      { texto: 'Detalle', permiso: 'compras', etiqueta: `Detalle de la orden ${id}`, ejecutar: () => this.detalle.ver(`Orden de compra ${id}`, () => this.api.detalle(id)) },
+      { texto: 'Detalle', permiso: 'compras', etiqueta: `Detalle de la orden ${id}`, ejecutar: () => this.detalle.ver(`Orden de compra ${id}`, () => this.detalleConPagos(id, o)) },
+      ...(puedePagar(o) && this.permisos.puede('compras:pagar')
+        ? [{ texto: 'Registrar pago', permiso: 'compras:pagar', etiqueta: `Registrar pago de la orden ${id}`, ejecutar: () => void this.pagoOrden.set(o) } as AccionFila]
+        : []),
+      ...(tienePagos(o) ? [{ texto: 'Ver pagos', permiso: ['compras:leer', 'compras:pagar'], etiqueta: `Ver pagos de la orden ${id}`, ejecutar: () => this.detalle.ver(`Pagos de la orden ${id}`, async () => seccionPagos(desenvolver(await firstValueFrom(this.api.pagos(id))))) } as AccionFila] : []),
       ...(estado === 'P' && this.permisos.esAdm()
         ? [
             {
@@ -417,6 +461,25 @@ export class Compras implements OnInit {
           ]
         : []),
     ];
+  }
+
+  /** Detalle de la orden con la sección «Pagos» (resumen y lista) cuando ya tiene recepción. */
+  private async detalleConPagos(id: string, o: Fila): Promise<Fila> {
+    const orden = desenvolver(await firstValueFrom(this.api.detalle(id)));
+    if (o['estadoPago'] === null || o['estadoPago'] === undefined || !this.puedeVerPagos()) return orden;
+    try {
+      return { ...orden, pagos: seccionPagos(desenvolver(await firstValueFrom(this.api.pagos(id)))) };
+    } catch (e) {
+      return { ...orden, pagos: { aviso: mensajeDe(e, 'No se pudieron cargar los pagos.') } };
+    }
+  }
+
+  /** Tras registrar un pago: mensaje, refrescar la fila (lista) y la pestaña de cuentas por pagar. */
+  protected async pagoRegistrado(mensaje: string): Promise<void> {
+    this.pagoOrden.set(null);
+    this.exito.set(mensaje);
+    this.recargaCxp.update((n) => n + 1);
+    await this.listarOrdenes();
   }
 
   private proveedorDe(o: Fila): string {

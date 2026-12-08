@@ -125,7 +125,7 @@ export interface ContextoCelda<T> {
               }
             } @else {
               @for (f of visibles(); track $index) {
-                <tr>
+                <tr [class]="claseFila()?.(f) ?? ''">
                   @for (c of columnas(); track c.clave) {
                     <td [class]="c.clase ?? ''">
                       @if (c.plantilla && celda(); as t) {
@@ -154,7 +154,7 @@ export interface ContextoCelda<T> {
           }
         } @else {
           @for (f of visibles(); track $index) {
-            <article class="pf-superficie p-3">
+            <article class="pf-superficie p-3" [class]="claseFila()?.(f) ?? ''">
               <dl class="mb-0">
                 @for (c of columnas(); track c.clave) {
                   <div class="d-flex justify-content-between gap-3 py-1">
@@ -199,6 +199,8 @@ export class TablaDatos<T extends object = Record<string, unknown>> {
   readonly filas = input<T[]>([]);
   readonly titulo = input('Tabla de datos');
   readonly cargando = input(false);
+  /** Clase extra de una fila (por ejemplo, resaltar las vencidas). */
+  readonly claseFila = input<((fila: T) => string) | null>(null);
   readonly buscable = input(true);
   readonly tamPagina = input(10);
   readonly vacioTitulo = input('No hay resultados');
