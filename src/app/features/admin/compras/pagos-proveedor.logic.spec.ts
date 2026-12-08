@@ -30,6 +30,15 @@ describe('pagos-proveedor.logic', () => {
     expect(erroresPago({ ...tr, monto: '' }, 100, null).monto).toBe('Escribe el monto a pagar.');
   });
 
+  it('acepta el monto numérico que entrega el input type="number"', () => {
+    expect(erroresPago({ ...tr, monto: 0.01 }, 100, null)).toEqual({});
+    expect(erroresPago({ ...tr, monto: 100 }, 100, null)).toEqual({});
+    expect(erroresPago({ ...tr, monto: 100.01 }, 100, null).monto).toContain('saldo pendiente');
+    expect(erroresPago({ ...tr, monto: null }, 100, null).monto).toBe('Escribe el monto a pagar.');
+    expect(cuerpoPago({ ...tr, monto: 0.01 })).toEqual({ monto: 0.01, metodoPago: 'TR', referencia: 'TRF-1' });
+    expect(cuerpoPago({ ...tr, monto: 100 })).toMatchObject({ monto: 100 });
+  });
+
   it('en efectivo el monto no puede superar lo que hay en caja', () => {
     const ef: ValoresPago = { ...tr, metodoPago: 'EF', referencia: '' };
     expect(erroresPago({ ...ef, monto: '30' }, 100, 20).monto).toBe('En caja solo hay $20.00 en efectivo.');

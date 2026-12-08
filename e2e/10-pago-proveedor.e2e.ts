@@ -25,7 +25,7 @@ test('10) registrar un pago a proveedor desde Cuentas por pagar', async ({ page 
   await d.getByRole('radio', { name: 'Transferencia' }).check();
   await d.getByRole('textbox', { name: /Referencia/ }).fill(`E2E-${Date.now()}`);
   await d.getByRole('button', { name: 'Guardar pago' }).click();
-  await dialogo(page).getByRole('button', { name: 'Registrar pago' }).click();
+  await page.getByRole('dialog', { name: `Pago de la orden ${id}` }).getByRole('button', { name: 'Registrar pago' }).click();
 
   await expect(page.getByText(`Pago de $0.01 registrado en la orden ${id}.`)).toBeVisible({ timeout: 30_000 });
 });

@@ -35,7 +35,7 @@ export function fechaCorta(valor: unknown): string {
 export const fechaLimite = (fila: Registro): string => fechaCorta(fila['fechaVencPago']);
 
 export interface ValoresPago {
-  monto: string;
+  monto: string | number | null;
   metodoPago: MetodoPagoProveedor;
   referencia: string;
   observacion: string;
@@ -53,7 +53,7 @@ export interface ErroresPago {
  */
 export function erroresPago(v: ValoresPago, saldo: number, efectivo: number | null): ErroresPago {
   const e: ErroresPago = {};
-  const texto = v.monto.trim();
+  const texto = String(v.monto ?? '').trim();
   const monto = Number(texto);
   if (!texto) e.monto = 'Escribe el monto a pagar.';
   else if (!Number.isFinite(monto) || monto <= 0) e.monto = 'El monto debe ser mayor que cero.';
@@ -69,10 +69,11 @@ export function erroresPago(v: ValoresPago, saldo: number, efectivo: number | nu
 
 /** Cuerpo exacto de `POST /admin/compras/:id/pagos`. */
 export function cuerpoPago(v: ValoresPago): Cuerpo {
+  const texto = String(v.monto ?? '').trim();
   const ref = v.referencia.trim();
   const obs = v.observacion.trim();
   return {
-    monto: Number(v.monto),
+    monto: Number(texto),
     metodoPago: v.metodoPago,
     ...(v.metodoPago === 'TR' && ref ? { referencia: ref } : {}),
     ...(obs ? { observacion: obs } : {}),

@@ -118,7 +118,7 @@ export class PagoProveedorDialogo implements OnInit {
   readonly cerrar = output<void>();
 
   protected readonly form = new FormGroup({
-    monto: new FormControl('', { nonNullable: true }),
+    monto: new FormControl<string | number | null>('', { nonNullable: true }),
     metodoPago: new FormControl<MetodoPagoProveedor>('TR', { nonNullable: true }),
     referencia: new FormControl('', { nonNullable: true }),
     observacion: new FormControl('', { nonNullable: true }),
