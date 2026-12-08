@@ -52,3 +52,10 @@ dist
 
 # Capturas de revisión visual
 /capturas
+
+# Instrucciones de desarrollo (no se suben)
+/00_REGLAS_Y_DISENO.md
+/FRONT_*.md
+/BLOQUE_*.md
+/DISENO*.md
+/EXTRA.md
