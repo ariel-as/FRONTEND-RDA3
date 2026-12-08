@@ -708,6 +708,7 @@ app-admin-layout main .d-flex.align-items-end {
 // interruptor o checkbox baja lo que mide la etiqueta, así su borde superior e inferior coincide con el
 // del control aunque debajo haya ayuda o error. Las etiquetas de esa fila miden siempre lo mismo.
 .row:has(> .pf-accion-campo) .form-label {
+  display: block;
   margin-bottom: var(--pf-etiqueta-margen) !important;
   line-height: var(--pf-etiqueta-alto);
   max-width: 100%;
