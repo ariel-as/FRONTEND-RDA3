@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, of, switchMap } from 'rxjs';
+import { Observable, map, of, switchMap, tap } from 'rxjs';
 import { Cuerpo, Params, lista } from '../models/api.models';
 import { PagoCobro, Registro } from '../models/dominio.models';
 import { CacheCatalogos } from '../services/cache-catalogos.service';
@@ -140,6 +140,7 @@ export class InventarioApi extends Fase2Base {
 
 @Injectable({ providedIn: 'root' })
 export class ComprasApi extends Fase2Base {
+  private readonly cache = inject(CacheCatalogos);
   crear = (body: Cuerpo): Resp => this.post('/admin/compras', body);
   listar = (p?: Params): Resp => this.get('/admin/compras', p);
   detalle = (id: Id): Resp => this.get(`/admin/compras/${e(String(id))}`);
@@ -152,6 +153,13 @@ export class ComprasApi extends Fase2Base {
   quitarCatalogo = (proveedorId: Id, productoId: Id): Resp =>
     this.del(`/admin/proveedores/${e(String(proveedorId))}/productos/${e(String(productoId))}`);
   productoNuevo = (proveedorId: Id, body: Cuerpo): Resp => this.post(`/admin/proveedores/${e(String(proveedorId))}/productos/nuevo`, body);
+  pagos = (id: Id): Resp => this.get(`/admin/compras/${e(String(id))}/pagos`);
+  /** Body exacto `{ monto, metodoPago, referencia?, observacion? }`; invalida lo guardado de compras. */
+  registrarPago = (id: Id, body: Cuerpo): Resp =>
+    this.post(`/admin/compras/${e(String(id))}/pagos`, body).pipe(
+      tap({ next: () => ['compra', 'orden_compra', 'cuentas-por-pagar'].forEach((t) => this.cache.invalidar(t)) }),
+    );
+  cuentasPorPagar = (p?: Params): Resp => this.get('/admin/cuentas-por-pagar', p);
 }
 
 @Injectable({ providedIn: 'root' })
