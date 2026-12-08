@@ -84,14 +84,13 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
         <div class="row g-2 align-items-end mb-3">
           <div class="col-6 col-md-3">
             <label class="form-label" for="cuadres-desde">Desde</label>
-            <input id="cuadres-desde" type="date" class="form-control" [value]="desde()" (change)="desde.set($any($event.target).value)" />
+            <input id="cuadres-desde" type="date" class="form-control" [value]="desde()" (change)="desde.set($any($event.target).value); cargarCuadres()" />
           </div>
           <div class="col-6 col-md-3">
             <label class="form-label" for="cuadres-hasta">Hasta</label>
-            <input id="cuadres-hasta" type="date" class="form-control" [value]="hasta()" (change)="hasta.set($any($event.target).value)" />
+            <input id="cuadres-hasta" type="date" class="form-control" [value]="hasta()" (change)="hasta.set($any($event.target).value); cargarCuadres()" />
           </div>
           <div class="col-12 col-md-auto d-flex gap-2">
-            <button type="button" class="btn btn-outline-primary" (click)="cargarCuadres()">Filtrar</button>
             <button type="button" class="btn btn-outline-secondary" (click)="limpiarCuadres()">Limpiar</button>
           </div>
         </div>

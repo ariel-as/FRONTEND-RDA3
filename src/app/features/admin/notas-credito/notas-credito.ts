@@ -37,20 +37,19 @@ const datos = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?? r ??
       <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-6 col-md-3">
           <label class="form-label" for="notas-tipo">Tipo</label>
-          <select id="notas-tipo" class="form-select" (change)="tipo.set($any($event.target).value)">
+          <select id="notas-tipo" class="form-select" [value]="tipo()" (change)="tipo.set($any($event.target).value); filtrar()">
             <option value="" [selected]="tipo() === ''">Todos</option>
             @for (t of tipos; track t[0]) { <option [value]="t[0]" [selected]="tipo() === t[0]">{{ t[1] }}</option> }
           </select>
         </div>
         <div class="col-6 col-md-3">
           <label class="form-label" for="notas-estado">Estado</label>
-          <select id="notas-estado" class="form-select" (change)="estado.set($any($event.target).value)">
+          <select id="notas-estado" class="form-select" [value]="estado()" (change)="estado.set($any($event.target).value); filtrar()">
             <option value="" [selected]="estado() === ''">Todos</option>
             @for (e of estados; track e[0]) { <option [value]="e[0]" [selected]="estado() === e[0]">{{ e[1] }}</option> }
           </select>
         </div>
         <div class="col-12 col-md-auto d-flex gap-2">
-          <button type="submit" class="btn btn-outline-primary">Filtrar</button>
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
         </div>
       </form>

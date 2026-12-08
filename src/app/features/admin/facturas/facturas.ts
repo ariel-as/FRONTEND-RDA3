@@ -62,14 +62,13 @@ const nombre = (x: unknown): string => String(typeof x === 'object' && x ? ((x a
           <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
             <div class="col-12 col-md-4">
               <label class="form-label" for="facturas-estado">Estado</label>
-              <select id="facturas-estado" class="form-select" (change)="estado.set($any($event.target).value)">
+              <select id="facturas-estado" class="form-select" [value]="estado()" (change)="estado.set($any($event.target).value); filtrar()">
                 <option value="" [selected]="estado() === ''">Todas</option>
                 <option value="E" [selected]="estado() === 'E'">Registrada en el SRI</option>
                 <option value="A" [selected]="estado() === 'A'">Anulada</option>
               </select>
             </div>
             <div class="col-12 col-md-auto d-flex gap-2">
-              <button type="submit" class="btn btn-outline-primary">Filtrar</button>
               <button type="button" class="btn btn-outline-secondary" (click)="estado.set(''); filtrar()">Limpiar</button>
             </div>
           </form>

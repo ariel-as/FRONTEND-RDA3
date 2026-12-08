@@ -26,13 +26,12 @@ type Fila = Record<string, unknown>;
       <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-12 col-md-4">
           <label class="form-label" for="mensajes-estado">Estado</label>
-          <select id="mensajes-estado" class="form-select" (change)="estado.set($any($event.target).value)">
+          <select id="mensajes-estado" class="form-select" [value]="estado()" (change)="estado.set($any($event.target).value); filtrar()">
             <option value="" [selected]="estado() === ''">Todos</option>
             @for (e of estados; track e[0]) { <option [value]="e[0]" [selected]="estado() === e[0]">{{ e[1] }}</option> }
           </select>
         </div>
         <div class="col-12 col-md-auto d-flex gap-2">
-          <button type="submit" class="btn btn-outline-primary">Filtrar</button>
           <button type="button" class="btn btn-outline-secondary" (click)="estado.set(''); filtrar()">Limpiar</button>
         </div>
       </form>

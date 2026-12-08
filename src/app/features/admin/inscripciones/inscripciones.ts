@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { InscripcionesApi, MembresiasAdminApi } from '../../../core/api/fase2.api';
 import { Pagina, lista, mensajeDe } from '../../../core/models/api.models';
@@ -22,7 +23,7 @@ type Fila = Record<string, unknown>;
 /** `/admin/inscripciones` (admin-inscripciones.controller.js): crear, cobrar las pendientes, integrantes, renovar, suspender y anular. */
 @Component({
   selector: 'app-inscripciones',
-  imports: [PageHeader, Mensaje, BotonAccion, TablaDatos, AccionesFila, InsigniaEstado, InscripcionNueva],
+  imports: [ReactiveFormsModule, PageHeader, Mensaje, BotonAccion, TablaDatos, AccionesFila, InsigniaEstado, InscripcionNueva],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header titulo="Inscripciones" [migas]="[{ texto: 'Panel', ruta: '/admin' }, { texto: 'Inscripciones' }]">
@@ -39,10 +40,10 @@ type Fila = Record<string, unknown>;
 
     <section class="card card-body mb-4" aria-labelledby="titulo-lista-inscripciones">
       <h2 id="titulo-lista-inscripciones" class="h5">Listado</h2>
-      <form class="row g-2 align-items-end mb-3" (ngSubmit)="filtrar()">
+      <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-6 col-md-3">
           <label class="form-label" for="filtro-inscripcion-estado">Estado</label>
-          <select id="filtro-inscripcion-estado" class="form-select" [value]="estado()" (change)="estado.set($any($event.target).value)">
+          <select id="filtro-inscripcion-estado" class="form-select" [value]="estado()" (change)="estado.set($any($event.target).value); filtrar()">
             <option value="">Todos</option>
             <option value="P">Pendiente de pago</option>
             <option value="A">Activa</option>
@@ -53,7 +54,7 @@ type Fila = Record<string, unknown>;
         </div>
         <div class="col-6 col-md-2">
           <label class="form-label" for="filtro-inscripcion-canal">Canal</label>
-          <select id="filtro-inscripcion-canal" class="form-select" [value]="canal()" (change)="canal.set($any($event.target).value)">
+          <select id="filtro-inscripcion-canal" class="form-select" [value]="canal()" (change)="canal.set($any($event.target).value); filtrar()">
             <option value="">Todos</option>
             <option value="W">Web</option>
             <option value="L">Local</option>
@@ -61,10 +62,9 @@ type Fila = Record<string, unknown>;
         </div>
         <div class="col-12 col-md-3">
           <label class="form-label" for="filtro-inscripcion-cliente">Cédula del cliente</label>
-          <input id="filtro-inscripcion-cliente" class="form-control" type="search" inputmode="numeric" maxlength="10" autocomplete="off" [value]="clienteId()" (input)="clienteId.set($any($event.target).value)" />
+          <input id="filtro-inscripcion-cliente" class="form-control" type="search" inputmode="numeric" maxlength="10" autocomplete="off" [value]="clienteId()" (input)="clienteId.set($any($event.target).value); filtrarEnUnRato()" />
         </div>
         <div class="col-12 col-md-auto d-flex flex-wrap gap-2">
-          <button type="submit" class="btn btn-outline-primary">Filtrar</button>
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
           <button type="button" class="btn btn-outline-secondary" [attr.aria-pressed]="webPendientes()" [class.active]="webPendientes()" (click)="alternarWebPendientes()">Web pendientes de cobro</button>
         </div>
@@ -104,6 +104,11 @@ export class Inscripciones implements OnInit {
   private readonly formularios = inject(FormularioDialogoService);
   private readonly facturas = inject(FacturaDialogoService);
   private readonly detalle = inject(DetalleDialogoService);
+  private espera?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.espera));
+  }
 
   protected readonly limite = 20;
   protected readonly puedeGestionar = computed(() => this.permisos.puede('inscripciones:gestionar'));
@@ -177,7 +182,13 @@ export class Inscripciones implements OnInit {
       this.cargando.set(false);
     }
   }
+  /** Campos de texto: filtra 400 ms después de la última tecla. */
+  protected filtrarEnUnRato(): void {
+    clearTimeout(this.espera);
+    this.espera = setTimeout(() => this.filtrar(), 400);
+  }
   protected filtrar(): void {
+    clearTimeout(this.espera);
     this.pagina.set(1);
     void this.listar();
   }

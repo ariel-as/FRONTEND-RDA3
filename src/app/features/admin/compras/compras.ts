@@ -196,10 +196,10 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
 
         <section class="card card-body mb-4" aria-labelledby="titulo-lista-ordenes">
           <h2 id="titulo-lista-ordenes" class="h5">Órdenes de compra</h2>
-          <form class="row g-2 align-items-end mb-3" (ngSubmit)="filtrarOrdenes()">
+          <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrarOrdenes()">
             <div class="col-12 col-md-4">
               <label class="form-label" for="ordenes-estado">Estado</label>
-              <select id="ordenes-estado" class="form-select" (change)="estadoFiltro.set($any($event.target).value)">
+              <select id="ordenes-estado" class="form-select" [value]="estadoFiltro()" (change)="estadoFiltro.set($any($event.target).value); filtrarOrdenes()">
                 <option value="" [selected]="estadoFiltro() === ''">Todos</option>
                 @for (e of estadosOrden; track e[0]) {
                   <option [value]="e[0]" [selected]="estadoFiltro() === e[0]">{{ e[1] }}</option>
@@ -207,7 +207,6 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
               </select>
             </div>
             <div class="col-12 col-md-auto d-flex gap-2">
-              <button type="submit" class="btn btn-outline-primary">Filtrar</button>
               <button type="button" class="btn btn-outline-secondary" (click)="limpiarOrdenes()">Limpiar</button>
             </div>
           </form>

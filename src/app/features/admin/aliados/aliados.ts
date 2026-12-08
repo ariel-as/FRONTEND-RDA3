@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
 import { AliadosApi } from '../../../core/api/fase2.api';
@@ -35,9 +35,8 @@ type Fila = Record<string, unknown>;
       <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-6 col-md-3"><label class="form-label" for="comisiones-desde">Desde</label><input class="form-control" type="date" id="comisiones-desde" [value]="desde()" (change)="desde.set($any($event.target).value); filtrar()" /></div>
         <div class="col-6 col-md-3"><label class="form-label" for="comisiones-hasta">Hasta</label><input class="form-control" type="date" id="comisiones-hasta" [value]="hasta()" (change)="hasta.set($any($event.target).value); filtrar()" /></div>
-        <div class="col-12 col-md-3"><label class="form-label" for="comisiones-cedula">Cédula del aliado</label><input class="form-control" type="search" id="comisiones-cedula" inputmode="numeric" maxlength="10" [value]="cedula()" (input)="cedula.set($any($event.target).value.trim())" /></div>
+        <div class="col-12 col-md-3"><label class="form-label" for="comisiones-cedula">Cédula del aliado</label><input class="form-control" type="search" id="comisiones-cedula" inputmode="numeric" maxlength="10" [value]="cedula()" (input)="cedula.set($any($event.target).value.trim()); filtrarEnUnRato()" /></div>
         <div class="col-12 col-md-auto d-flex gap-2">
-          <button type="submit" class="btn btn-outline-primary">Filtrar</button>
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
         </div>
       </form>
@@ -51,6 +50,11 @@ export class Aliados implements OnInit {
   private readonly admin = inject(AdminApi);
   private readonly permisos = inject(PermisosService);
   private readonly formularios = inject(FormularioDialogoService);
+  private espera?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.espera));
+  }
 
   protected readonly limite = 20;
   protected readonly puedeCobrar = computed(() => this.permisos.puede('aliados:cobrar'));
@@ -95,7 +99,13 @@ export class Aliados implements OnInit {
       this.cargando.set(false);
     }
   }
+  /** Campos de texto: filtra 400 ms después de la última tecla. */
+  protected filtrarEnUnRato(): void {
+    clearTimeout(this.espera);
+    this.espera = setTimeout(() => this.filtrar(), 400);
+  }
   protected filtrar(): void {
+    clearTimeout(this.espera);
     this.error.set(errorFiltrosComision(this.desde(), this.hasta(), this.cedula()));
     if (this.error()) return;
     this.pagina.set(1);
