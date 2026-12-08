@@ -138,7 +138,7 @@ const dinero = (x: unknown): string => (x === null || x === undefined || x === '
     @if (pestana() === 'kardex') {
       <section id="panel-kardex" role="tabpanel" aria-labelledby="tab-kardex" class="card card-body mb-4">
         <h2 id="titulo-kardex" class="h5" tabindex="-1">Kárdex</h2>
-        <div class="row g-2 align-items-end mb-3">
+        <div class="row g-2 align-items-start mb-3">
           <div class="col-12 col-md-6">
             <app-combobox-busqueda etiqueta="Producto" [opciones]="opcionesProductos()" [formControl]="productoKardex" [obligatorio]="true" ayuda="Elige un producto para ver sus movimientos." />
           </div>
@@ -151,7 +151,7 @@ const dinero = (x: unknown): string => (x === null || x === undefined || x === '
               }
             </select>
           </div>
-          <div class="col-12 col-md-auto">
+          <div class="col-12 col-md-auto pf-accion-campo">
             <button type="button" class="btn btn-outline-secondary" (click)="limpiarKardex()">Limpiar</button>
           </div>
         </div>

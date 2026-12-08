@@ -60,6 +60,15 @@ $azul-300: #8ec5ff;
   --color-foco: #{$amarillo-500};
 }
 
+// ---- Medidas de formulario (iguales en los dos temas) ----
+// Etiqueta de campo: alto de línea + margen inferior. Con su suma se alinea una acción con el control.
+@mixin medidas {
+  --pf-etiqueta-alto: 1.5rem;
+  --pf-etiqueta-margen: 0.35rem;
+  --pf-etiqueta-espacio: calc(var(--pf-etiqueta-alto) + var(--pf-etiqueta-margen));
+  --pf-control-alto: 44px;
+}
+
 // ---- 3. Componente: variables de Bootstrap que apuntan a los semánticos ----
 @mixin puente-bootstrap {
   --bs-body-bg: var(--color-fondo);

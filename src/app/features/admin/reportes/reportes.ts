@@ -24,7 +24,7 @@ import { Grafico, REPORTES, Seccion, errorRango, graficoDe, parametrosDe, rangoI
       @if (!opciones().length) {
         <app-estado-vacio titulo="Sin reportes disponibles" mensaje="Tu rol no tiene permiso para ver reportes." />
       } @else {
-        <form class="row g-2 align-items-end" (submit)="$event.preventDefault(); ver()">
+        <form class="row g-2 align-items-start" (submit)="$event.preventDefault(); ver()">
           <div class="col-12 col-md-4">
             <label class="form-label" for="reporte-tipo">Reporte</label>
             <select class="form-select" id="reporte-tipo" [value]="tipo()" (change)="elegir($any($event.target).value)">
@@ -41,9 +41,9 @@ import { Grafico, REPORTES, Seccion, errorRango, graficoDe, parametrosDe, rangoI
               <input class="form-control" type="date" id="reporte-hasta" [value]="hasta()" (change)="hasta.set($any($event.target).value)" />
             </div>
           } @else {
-            <p class="col-12 col-md-6 text-muted small mb-2" id="reporte-sin-rango"><i class="bi bi-info-circle" aria-hidden="true"></i> Muestra el inventario actual</p>
+            <p class="col-12 col-md-6 text-muted small mb-2 align-self-end" id="reporte-sin-rango"><i class="bi bi-info-circle" aria-hidden="true"></i> Muestra el inventario actual</p>
           }
-          <div class="col-12 col-md-2 d-flex gap-2">
+          <div class="col-12 col-md-2 d-flex gap-2 pf-accion-campo">
             <button type="submit" class="btn btn-primary" [disabled]="cargando()">
               @if (cargando()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> } Ver
             </button>

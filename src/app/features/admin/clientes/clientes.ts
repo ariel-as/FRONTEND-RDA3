@@ -30,7 +30,7 @@ type Fila = Record<string, unknown>;
     <app-mensaje tipo="exito" [texto]="exito()" />
     <section class="card card-body mb-4" aria-labelledby="titulo-clientes">
       <h2 id="titulo-clientes" class="h5">Clientes registrados</h2>
-      <form class="row g-2 align-items-end mb-3" role="search" (submit)="$event.preventDefault(); filtrar()">
+      <form class="row g-2 align-items-start mb-3" role="search" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-12 col-md-5">
           <label class="form-label" for="buscar-cliente">Buscar</label>
           <input id="buscar-cliente" class="form-control" type="search" maxlength="60" autocomplete="off" placeholder="Ej.: 1712345678 o Pérez" [value]="buscar()" (input)="escribir($any($event.target).value)" aria-describedby="buscar-cliente-ayuda" />
@@ -44,7 +44,7 @@ type Fila = Record<string, unknown>;
             <option value="I" [selected]="estado() === 'I'">Inactivos</option>
           </select>
         </div>
-        <div class="col-12 col-md-auto d-flex gap-2">
+        <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
           <button type="submit" class="btn btn-outline-primary">Buscar</button>
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
         </div>

@@ -37,13 +37,13 @@ interface Vista { titulo: string; objetivo: string; nivel: string; periodo: stri
     @if (!editor() && !vista()) {
       <section class="card card-body mb-4" aria-labelledby="titulo-ficha">
         <h2 id="titulo-ficha" class="h5">Ficha del cliente</h2>
-        <form class="row g-2 align-items-end" (submit)="$event.preventDefault(); consultar()">
+        <form class="row g-2 align-items-start" (submit)="$event.preventDefault(); consultar()">
           <div class="col-12 col-md-6">
             <label class="form-label" for="rutina-cedula">Cédula del cliente <span aria-hidden="true">*</span><span class="visually-hidden">obligatorio</span></label>
             <input #cedulaInput id="rutina-cedula" class="form-control" inputmode="numeric" maxlength="10" autocomplete="off" [value]="cedula()" (input)="cedula.set($any($event.target).value)" aria-describedby="rutina-cedula-ayuda" />
             <div id="rutina-cedula-ayuda" class="form-text">10 dígitos. Enter consulta.</div>
           </div>
-          <div class="col-12 col-md-auto">
+          <div class="col-12 col-md-auto pf-accion-campo">
             <button type="submit" class="btn btn-primary" [disabled]="consultando()">
               @if (consultando()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> } @else { <i class="bi bi-search" aria-hidden="true"></i> } Consultar
             </button>

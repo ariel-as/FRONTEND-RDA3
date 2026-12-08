@@ -23,7 +23,7 @@ type Fila = Record<string, unknown>;
     <app-mensaje tipo="exito" [texto]="exito()" />
     <section class="card card-body mb-4" aria-labelledby="titulo-mensajes">
       <h2 id="titulo-mensajes" class="h5">Mensajes</h2>
-      <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
+      <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-12 col-md-4">
           <label class="form-label" for="mensajes-estado">Estado</label>
           <select id="mensajes-estado" class="form-select" [value]="estado()" (change)="estado.set($any($event.target).value); filtrar()">
@@ -31,7 +31,7 @@ type Fila = Record<string, unknown>;
             @for (e of estados; track e[0]) { <option [value]="e[0]" [selected]="estado() === e[0]">{{ e[1] }}</option> }
           </select>
         </div>
-        <div class="col-12 col-md-auto d-flex gap-2">
+        <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
           <button type="button" class="btn btn-outline-secondary" (click)="estado.set(''); filtrar()">Limpiar</button>
         </div>
       </form>

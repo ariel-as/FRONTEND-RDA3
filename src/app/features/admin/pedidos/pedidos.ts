@@ -31,9 +31,11 @@ type Fila = Record<string, unknown>;
     <section class="card card-body mb-4" aria-labelledby="titulo-pedidos">
       <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <h2 id="titulo-pedidos" class="h5 mb-0">Pedidos</h2>
-        <div class="d-flex flex-wrap align-items-end gap-2">
-          <button type="button" class="btn btn-outline-secondary" [class.active]="estado() === 'R'" [attr.aria-pressed]="estado() === 'R'" (click)="cambiarEstado(estado() === 'R' ? '' : 'R')">Por verificar</button>
-          <div>
+        <div class="row g-2 align-items-start">
+          <div class="col-12 col-md-auto pf-accion-campo">
+            <button type="button" class="btn btn-outline-secondary" [class.active]="estado() === 'R'" [attr.aria-pressed]="estado() === 'R'" (click)="cambiarEstado(estado() === 'R' ? '' : 'R')">Por verificar</button>
+          </div>
+          <div class="col-12 col-md-auto">
             <label class="form-label mb-1" for="filtro-estado">Estado</label>
             <select id="filtro-estado" class="form-select w-auto" [value]="estado()" (change)="cambiarEstado($any($event.target).value)">
               <option value="">Todos</option>
@@ -45,7 +47,9 @@ type Fila = Record<string, unknown>;
             </select>
           </div>
           @if (estado()) {
-            <button type="button" class="btn btn-outline-secondary" (click)="cambiarEstado('')">Limpiar</button>
+            <div class="col-12 col-md-auto pf-accion-campo">
+              <button type="button" class="btn btn-outline-secondary" (click)="cambiarEstado('')">Limpiar</button>
+            </div>
           }
         </div>
       </div>

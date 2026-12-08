@@ -28,12 +28,12 @@ export function opcionesDe(respuesta: unknown): OpcionCombo[] {
   template: `
     <section class="card card-body" aria-labelledby="titulo-proveedores-producto">
       <h2 id="titulo-proveedores-producto" class="h5">Proveedores del producto</h2>
-      <div class="row g-2 align-items-end mb-3">
+      <div class="row g-2 align-items-start mb-3">
         <div class="col-12 col-md-8">
           <app-combobox-busqueda etiqueta="Producto" [opciones]="productos()" (elegido)="elegir($event)" ayuda="Elige un producto para ver sus proveedores." />
         </div>
         @if (puedeGestionar()) {
-          <div class="col-12 col-md-4">
+          <div class="col-12 col-md-4 pf-accion-campo">
             <button type="button" class="btn btn-outline-primary w-100" [disabled]="!elegido()" (click)="asignar()">Asignar proveedores</button>
           </div>
         }

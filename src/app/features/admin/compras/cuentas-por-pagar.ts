@@ -57,17 +57,17 @@ const MAX_PAGINAS = 20;
 
     <section class="card card-body mb-4" aria-labelledby="titulo-cxp">
       <h2 id="titulo-cxp" class="h5">Cuentas por pagar</h2>
-      <form class="row g-2 align-items-end mb-3" (ngSubmit)="cargar()">
+      <form class="row g-2 align-items-start mb-3" (ngSubmit)="cargar()">
         <div class="col-12 col-md-5">
           <app-combobox-busqueda etiqueta="Proveedor" [opciones]="proveedores()" [formControl]="proveedor" (elegido)="cargar()" />
         </div>
-        <div class="col-12 col-md-auto">
-          <div class="form-check d-flex align-items-center gap-2" style="min-height: 44px">
+        <div class="col-12 col-md-auto pf-accion-campo">
+          <div class="form-check gap-2">
             <input id="cxp-vencidas" class="form-check-input mt-0" type="checkbox" [formControl]="soloVencidas" (change)="cargar()" />
             <label class="form-check-label" for="cxp-vencidas">Solo vencidas</label>
           </div>
         </div>
-        <div class="col-12 col-md-auto d-flex gap-2">
+        <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
           <button type="submit" class="btn btn-outline-primary">Filtrar</button>
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
         </div>

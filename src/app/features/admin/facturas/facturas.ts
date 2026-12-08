@@ -59,7 +59,7 @@ const nombre = (x: unknown): string => String(typeof x === 'object' && x ? ((x a
       @case ('facturas') {
         <section class="card card-body mb-4" role="tabpanel" aria-labelledby="tab-facturas">
           <h2 class="h5">Facturas</h2>
-          <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
+          <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault(); filtrar()">
             <div class="col-12 col-md-4">
               <label class="form-label" for="facturas-estado">Estado</label>
               <select id="facturas-estado" class="form-select" [value]="estado()" (change)="estado.set($any($event.target).value); filtrar()">
@@ -68,7 +68,7 @@ const nombre = (x: unknown): string => String(typeof x === 'object' && x ? ((x a
                 <option value="A" [selected]="estado() === 'A'">Anulada</option>
               </select>
             </div>
-            <div class="col-12 col-md-auto d-flex gap-2">
+            <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
               <button type="button" class="btn btn-outline-secondary" (click)="estado.set(''); filtrar()">Limpiar</button>
             </div>
           </form>

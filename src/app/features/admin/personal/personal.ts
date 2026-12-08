@@ -31,7 +31,7 @@ type Fila = Record<string, unknown>;
       <app-mensaje tipo="error" [texto]="error()" />
       <app-mensaje tipo="exito" [texto]="exito()" />
       @if (gestiona()) {
-        <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault()">
+        <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault()">
           <div class="col-12 col-md-5">
             <label class="form-label" for="marcar-empleado">Registrar a</label>
             <select id="marcar-empleado" class="form-select" [value]="empleadoMarca()" (change)="empleadoMarca.set($any($event.target).value)">
@@ -39,7 +39,7 @@ type Fila = Record<string, unknown>;
               @for (o of empleados(); track o.valor) { <option [value]="o.valor">{{ o.texto }}</option> }
             </select>
           </div>
-          <div class="col-12 col-md-auto d-flex flex-wrap gap-2">
+          <div class="col-12 col-md-auto d-flex flex-wrap gap-2 pf-accion-campo">
             <button type="button" class="btn btn-outline-primary" [disabled]="marcando()" (click)="marcar('entrada')"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Registrar entrada</button>
             <button type="button" class="btn btn-outline-primary" [disabled]="marcando()" (click)="marcar('salida')"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Registrar salida</button>
           </div>
@@ -48,11 +48,11 @@ type Fila = Record<string, unknown>;
         <p class="small text-body-secondary">Para marcar tu entrada o salida usa el dashboard.</p>
       }
       @if (verReporte()) {
-        <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
+        <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault(); filtrar()">
           <div class="col-6 col-md-3"><label class="form-label" for="asistencia-desde">Desde</label><input class="form-control" type="date" id="asistencia-desde" [value]="desde()" (change)="desde.set($any($event.target).value)" /></div>
           <div class="col-6 col-md-3"><label class="form-label" for="asistencia-hasta">Hasta</label><input class="form-control" type="date" id="asistencia-hasta" [value]="hasta()" (change)="hasta.set($any($event.target).value)" /></div>
           <div class="col-12 col-md-3"><label class="form-label" for="asistencia-empleado">Cédula del empleado (opcional)</label><input class="form-control" type="search" id="asistencia-empleado" inputmode="numeric" maxlength="10" [value]="empleado()" (input)="empleado.set($any($event.target).value.trim())" /></div>
-          <div class="col-12 col-md-auto d-flex gap-2">
+          <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
             <button type="submit" class="btn btn-outline-primary">Ver reporte</button>
             <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
           </div>

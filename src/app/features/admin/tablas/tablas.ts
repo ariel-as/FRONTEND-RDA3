@@ -38,7 +38,7 @@ type Fila = Record<string, unknown>;
     </app-page-header>
     <app-mensaje tipo="error" [texto]="error()" />
 
-    <div class="row g-2 align-items-end mb-3">
+    <div class="row g-2 align-items-start mb-3">
       <div class="col-12 col-md-6 col-lg-4">
         <label class="form-label" for="selector-tabla">Tabla</label>
         <select id="selector-tabla" class="form-select" [value]="tabla()" (change)="elegir($any($event.target).value)">
@@ -64,7 +64,7 @@ type Fila = Record<string, unknown>;
         </div>
       }
       @if (hayFiltros()) {
-        <div class="col-auto"><button type="button" class="btn btn-outline-secondary" (click)="limpiarFiltros()">Limpiar</button></div>
+        <div class="col-12 col-md-auto pf-accion-campo"><button type="button" class="btn btn-outline-secondary" (click)="limpiarFiltros()">Limpiar</button></div>
       }
     </div>
 

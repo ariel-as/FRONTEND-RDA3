@@ -34,7 +34,7 @@ const datos = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?? r ??
     <app-mensaje tipo="exito" [texto]="exito()" />
     <section class="card card-body mb-4" aria-labelledby="titulo-notas">
       <h2 id="titulo-notas" class="h5">Notas de crédito</h2>
-      <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
+      <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-6 col-md-3">
           <label class="form-label" for="notas-tipo">Tipo</label>
           <select id="notas-tipo" class="form-select" [value]="tipo()" (change)="tipo.set($any($event.target).value); filtrar()">
@@ -49,7 +49,7 @@ const datos = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?? r ??
             @for (e of estados; track e[0]) { <option [value]="e[0]" [selected]="estado() === e[0]">{{ e[1] }}</option> }
           </select>
         </div>
-        <div class="col-12 col-md-auto d-flex gap-2">
+        <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
         </div>
       </form>

@@ -46,7 +46,7 @@ type Fila = Record<string, unknown>;
           </fieldset>
           <fieldset class="mb-2">
             <legend class="fs-6"><i class="bi bi-bag" aria-hidden="true"></i> Productos</legend>
-            <div class="row g-2 align-items-end">
+            <div class="row g-2 align-items-start">
               <div class="col-12 col-md-6">
                 <app-combobox-busqueda etiqueta="Producto" [opciones]="opcionesProductos()" formControlName="producto" [obligatorio]="true" />
               </div>
@@ -58,7 +58,7 @@ type Fila = Record<string, unknown>;
                 <label class="form-label" for="venta-descuento">Descuento ($)</label>
                 <input id="venta-descuento" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" formControlName="descuento" />
               </div>
-              <div class="col-12 col-md-2">
+              <div class="col-12 col-md-2 pf-accion-campo">
                 <button type="submit" class="btn btn-outline-secondary w-100" [disabled]="!puedeAgregar()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
               </div>
             </div>
@@ -126,7 +126,7 @@ type Fila = Record<string, unknown>;
 
     <section class="card card-body mb-4" aria-labelledby="titulo-lista-ventas">
       <h2 id="titulo-lista-ventas" class="h5">Ventas</h2>
-      <form class="row g-2 align-items-end mb-3" (ngSubmit)="filtrar()">
+      <form class="row g-2 align-items-start mb-3" (ngSubmit)="filtrar()">
         <div class="col-6 col-md-3">
           <label class="form-label" for="ventas-desde">Desde</label>
           <input id="ventas-desde" type="date" class="form-control" [value]="desde()" (change)="desde.set($any($event.target).value)" />
@@ -143,7 +143,7 @@ type Fila = Record<string, unknown>;
             <option value="W">Web</option>
           </select>
         </div>
-        <div class="col-6 col-md-auto d-flex gap-2">
+        <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
           <button type="submit" class="btn btn-outline-primary">Filtrar</button>
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
         </div>

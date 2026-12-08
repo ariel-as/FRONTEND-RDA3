@@ -196,7 +196,7 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
 
         <section class="card card-body mb-4" aria-labelledby="titulo-lista-ordenes">
           <h2 id="titulo-lista-ordenes" class="h5">Órdenes de compra</h2>
-          <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrarOrdenes()">
+          <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault(); filtrarOrdenes()">
             <div class="col-12 col-md-4">
               <label class="form-label" for="ordenes-estado">Estado</label>
               <select id="ordenes-estado" class="form-select" [value]="estadoFiltro()" (change)="estadoFiltro.set($any($event.target).value); filtrarOrdenes()">
@@ -206,7 +206,7 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
                 }
               </select>
             </div>
-            <div class="col-12 col-md-auto d-flex gap-2">
+            <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
               <button type="button" class="btn btn-outline-secondary" (click)="limpiarOrdenes()">Limpiar</button>
             </div>
           </form>

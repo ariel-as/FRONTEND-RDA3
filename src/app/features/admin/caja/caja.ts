@@ -81,7 +81,7 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
 
     @if (pestana() === 'cuadres' && puedeVer()) {
       <section class="card card-body mb-4" id="panel-cuadres" role="tabpanel" aria-labelledby="tab-cuadres">
-        <div class="row g-2 align-items-end mb-3">
+        <div class="row g-2 align-items-start mb-3">
           <div class="col-6 col-md-3">
             <label class="form-label" for="cuadres-desde">Desde</label>
             <input id="cuadres-desde" type="date" class="form-control" [value]="desde()" (change)="desde.set($any($event.target).value); cargarCuadres()" />
@@ -90,7 +90,7 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
             <label class="form-label" for="cuadres-hasta">Hasta</label>
             <input id="cuadres-hasta" type="date" class="form-control" [value]="hasta()" (change)="hasta.set($any($event.target).value); cargarCuadres()" />
           </div>
-          <div class="col-12 col-md-auto d-flex gap-2">
+          <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
             <button type="button" class="btn btn-outline-secondary" (click)="limpiarCuadres()">Limpiar</button>
           </div>
         </div>

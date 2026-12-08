@@ -87,7 +87,7 @@ export interface OpcionSelect {
 
       <fieldset class="mb-3">
         <legend class="fs-6"><i class="bi bi-cash-coin" aria-hidden="true"></i> Precio y venta</legend>
-        <div class="row g-2">
+        <div class="row g-2 align-items-start">
           @if (modo() !== 'proveedor') {
             <div class="col-6 col-md-3">
               <app-campo-formulario etiqueta="Precio sin IVA" idCampo="precio" [obligatorio]="true" [control]="form.controls.precio">
@@ -95,16 +95,16 @@ export interface OpcionSelect {
               </app-campo-formulario>
             </div>
           }
-          <div class="col-6 col-md-3 d-flex align-items-center">
-            <div class="form-check form-switch pf-interruptor mt-2">
+          <div class="col-12 col-md-3 pf-accion-campo">
+            <div class="form-check form-switch pf-interruptor">
               <input id="pagaIva" class="form-check-input" type="checkbox" role="switch" formControlName="pagaIva" />
               <label class="form-check-label" for="pagaIva">Grava IVA</label>
               <app-ayuda-info texto="Grava IVA: márcalo si al venderlo se cobra 15 % de IVA." etiqueta="Grava IVA" />
             </div>
           </div>
           @if (modo() !== 'proveedor') {
-            <div class="col-6 col-md-3 d-flex align-items-center">
-              <div class="form-check form-switch pf-interruptor mt-2">
+            <div class="col-12 col-md-3 pf-accion-campo">
+              <div class="form-check form-switch pf-interruptor">
                 <input id="publicarWeb" class="form-check-input" type="checkbox" role="switch" formControlName="publicarWeb" />
                 <label class="form-check-label" for="publicarWeb">Vender en web</label>
               </div>

@@ -32,11 +32,11 @@ type Fila = Record<string, unknown>;
     <app-mensaje tipo="exito" [texto]="exito()" />
     <section class="card card-body mb-4" aria-labelledby="titulo-comisiones">
       <h2 id="titulo-comisiones" class="h5">Comisiones de aliados</h2>
-      <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrar()">
+      <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-6 col-md-3"><label class="form-label" for="comisiones-desde">Desde</label><input class="form-control" type="date" id="comisiones-desde" [value]="desde()" (change)="desde.set($any($event.target).value); filtrar()" /></div>
         <div class="col-6 col-md-3"><label class="form-label" for="comisiones-hasta">Hasta</label><input class="form-control" type="date" id="comisiones-hasta" [value]="hasta()" (change)="hasta.set($any($event.target).value); filtrar()" /></div>
         <div class="col-12 col-md-3"><label class="form-label" for="comisiones-cedula">Cédula del aliado</label><input class="form-control" type="search" id="comisiones-cedula" inputmode="numeric" maxlength="10" [value]="cedula()" (input)="cedula.set($any($event.target).value.trim()); filtrarEnUnRato()" /></div>
-        <div class="col-12 col-md-auto d-flex gap-2">
+        <div class="col-12 col-md-auto d-flex gap-2 pf-accion-campo">
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
         </div>
       </form>

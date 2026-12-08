@@ -76,11 +76,13 @@ type Fila = Record<string, unknown>;
         @if (limite() > 0) {
           <fieldset class="mb-3">
             <legend class="fs-6"><i class="bi bi-people" aria-hidden="true"></i> Acompañantes <span class="small text-body-secondary">(hasta {{ limite() }})</span></legend>
-            <div class="d-flex flex-wrap gap-2 align-items-end">
-              <div class="flex-grow-1">
+            <div class="row g-2 align-items-start">
+              <div class="col-12 col-md">
                 <app-combobox-busqueda etiqueta="Acompañante" [opciones]="opcionesClientes()" [formControl]="acompanante" (busqueda)="buscarCliente($event)" />
               </div>
-              <button type="button" class="btn btn-outline-secondary" (click)="agregarAcompanante()"><i class="bi bi-person-plus" aria-hidden="true"></i> Agregar</button>
+              <div class="col-12 col-md-auto pf-accion-campo">
+                <button type="button" class="btn btn-outline-secondary" (click)="agregarAcompanante()"><i class="bi bi-person-plus" aria-hidden="true"></i> Agregar</button>
+              </div>
             </div>
             <ul class="list-unstyled mt-2 mb-0">
               @for (a of acompanantes(); track a.valor) {

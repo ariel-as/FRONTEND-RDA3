@@ -704,6 +704,41 @@ app-admin-layout main .d-flex.align-items-end {
   }
 }
 
+// Acción junto a un campo (.pf-accion-campo): la fila usa align-items-start y el contenedor del botón,
+// interruptor o checkbox baja lo que mide la etiqueta, así su borde superior e inferior coincide con el
+// del control aunque debajo haya ayuda o error. Las etiquetas de esa fila miden siempre lo mismo.
+.row:has(> .pf-accion-campo) .form-label {
+  margin-bottom: var(--pf-etiqueta-margen) !important;
+  line-height: var(--pf-etiqueta-alto);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-accion-campo .btn {
+  min-height: var(--pf-control-alto);
+}
+
+.pf-accion-campo > .form-check,
+.pf-accion-campo > .pf-interruptor {
+  display: flex;
+  align-items: center;
+  min-height: var(--pf-control-alto);
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .pf-accion-campo {
+    margin-top: var(--pf-etiqueta-espacio);
+  }
+
+  .row > .pf-accion-campo {
+    margin-top: calc(var(--bs-gutter-y) + var(--pf-etiqueta-espacio));
+  }
+}
+
 // Formularios (Diseño 4): etiquetas en negrita suave, campos de 44 px con radio de 8 px,
 // ayudas en gris pequeño, prefijos y sufijos con el mismo alto e interruptores para S/N.
 .form-label,

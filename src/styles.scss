@@ -12,6 +12,10 @@
 
 @use 'styles/base';
 
+:root {
+  @include t.medidas;
+}
+
 :root,
 [data-bs-theme='light'] {
   @include t.tema-claro;
