@@ -11,6 +11,7 @@ import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos
 import { DetalleDialogoService } from '../../../shared/detalle-dialogo/detalle-dialogo.service';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { camposCliente, cuerpoCliente, errorCedula, esProtegido, idCliente, nivelCliente, nombrePersona } from './clientes.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 
@@ -103,20 +104,24 @@ export class Clientes implements OnInit {
     void this.listar();
   }
 
+  private readonly peticiones = new UltimaPeticion();
   protected async listar(): Promise<void> {
+    const vigente = this.peticiones.nueva();
     this.cargando.set(true);
     try {
       const p: Record<string, string | number> = { page: this.pagina(), limit: this.limite };
       if (this.buscar().trim()) p['buscar'] = this.buscar().trim();
       if (this.estado()) p['estado'] = this.estado();
       const r = (await firstValueFrom(this.api.listar(p))) as Pagina<Fila> | Fila[] | null;
+      if (!vigente()) return;
       this.filas.set(lista<Fila>(r as never));
       this.total.set((!Array.isArray(r) ? r?.pagination?.total : undefined) ?? this.filas().length);
       this.error.set('');
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar los clientes.'));
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
   protected escribir(texto: string): void {

@@ -6,7 +6,8 @@ test('15) renovar y registrar una suspensión futura de una inscripción', async
   await entrarAlPanel(page, '/admin');
   await asegurarTurno(page);
   const c = await crearCliente(page);
-  const id = await inscribir(page, c.cedula, 'EF');
+  // Un pase diario termina hoy: la suspensión debe empezar antes del fin de la membresía, así que se usa un plan más largo.
+  const id = await inscribir(page, c.cedula, 'EF', /pase diario/i);
   const tabla = await filtrarInscripciones(page, c.cedula);
   const fila = filaPorId(tabla, id);
   await expect(fila).toBeVisible();

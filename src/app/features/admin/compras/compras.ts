@@ -30,6 +30,7 @@ import {
   LineaOrden, LineaRecepcion, PATRON_IDENTIFICACION, cuerpoOrden, cuerpoRecepcion, errorLineaRecepcion, errorRecepcion, erroresOrden,
   lineaDesdeCatalogo, lineasDeRecepcion, minimoLinea, totalOrden,
 } from './compras.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 type Pestana = 'ordenes' | 'proveedores' | 'cxp';
@@ -387,18 +388,22 @@ export class Compras implements OnInit {
   }
 
   // ---------------- Órdenes ----------------
+  private readonly peticionesOrdenes = new UltimaPeticion();
   protected async listarOrdenes(): Promise<void> {
+    const vigente = this.peticionesOrdenes.nueva();
     this.cargando.set(true);
     try {
       const r = (await firstValueFrom(this.api.listar({ page: this.paginaOrdenes(), limit: this.limite, ...(this.estadoFiltro() ? { estado: this.estadoFiltro() } : {}) }))) as Pagina<Fila> | Fila[] | null;
+      if (!vigente()) return;
       this.ordenes.set(lista<Fila>(r as never));
       const pg = !Array.isArray(r) ? r?.pagination : undefined;
       this.totalOrdenes.set(pg?.total ?? this.ordenes().length);
       if (pg?.page) this.paginaOrdenes.set(pg.page);
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar las órdenes de compra.'));
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
   protected filtrarOrdenes(): void {

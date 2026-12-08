@@ -125,13 +125,20 @@ export const filaPorId = (tabla: Locator, id: string): Locator =>
 
 /** Ejecuta una acción de fila: botón principal visible o, si no, desde el menú «⋯». */
 export async function accionFila(fila: Locator, nombre: string | RegExp): Promise<void> {
-  const directo = fila.getByRole('button', { name: nombre });
+  // El botón «⋯» se llama «Más acciones (<acción>)»: no cuenta como el botón directo.
+  const directo = fila.getByRole('button', { name: nombre }).and(fila.locator('button:not([aria-haspopup])'));
   if (await directo.isVisible().catch(() => false)) {
     await directo.click();
     return;
   }
   await fila.getByRole('button', { name: /^Más acciones/ }).click();
   await fila.locator('ul.menu-fila').getByRole('button', { name: nombre }).click();
+}
+
+/** El backend rechaza una salida antes de un minuto desde la entrada: espera lo que falte desde `desde` (ms). */
+export async function esperarMinutoDesde(page: Page, desde: number): Promise<void> {
+  const falta = desde + 62_000 - Date.now();
+  if (falta > 0) await page.waitForTimeout(falta);
 }
 
 /** Cierra el aviso de cookies del sitio público si está a la vista. */
@@ -226,7 +233,7 @@ export async function crearProductoE2E(page: Page): Promise<string> {
 }
 
 /** Inscribe al cliente en el plan activo más barato que el servidor acepte; devuelve el número de la inscripción. */
-export async function inscribir(page: Page, cedula: string, metodo: 'EF' | 'TR' = 'EF'): Promise<string> {
+export async function inscribir(page: Page, cedula: string, metodo: 'EF' | 'TR' = 'EF', excluir?: RegExp): Promise<string> {
   await abrir(page, '/admin/inscripciones');
   await page.getByRole('button', { name: 'Nueva inscripción' }).click();
   const seccion = page.locator('section', { has: page.getByRole('heading', { name: 'Nueva inscripción en el local' }) });
@@ -241,7 +248,7 @@ export async function inscribir(page: Page, cedula: string, metodo: 'EF' | 'TR' 
   const plan = seccion.locator('#ni-membresiaId');
   await expect(plan.locator('option').nth(1)).toBeAttached({ timeout: 30_000 });
   const planes = (await plan.locator('option').evaluateAll((os) => os.map((o) => ({ valor: (o as HTMLOptionElement).value, texto: o.textContent ?? '' }))))
-    .filter((o) => o.valor)
+    .filter((o) => o.valor && !(excluir && excluir.test(o.texto)))
     .map((o) => ({ ...o, precio: montoDe(/\(([^)]*)\)\s*$/.exec(o.texto)?.[1] ?? '999999') }))
     .sort((a, b) => a.precio - b.precio);
 

@@ -23,16 +23,23 @@ test('31) aliados: cobrar una comisión de $0.01 en efectivo y verla filtrada po
     await page.getByRole('listbox').getByRole('option').first().click();
   }
 
-  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
-  await d.locator('#fd-fechaDesde').fill(hoy);
-  await d.locator('#fd-fechaHasta').fill(hoy);
+  // El servidor no acepta periodos que se crucen con uno ya cobrado: se prueba con días pasados al azar.
   await d.locator('#fd-monto').fill('0.01');
   await d.locator('#fd-metodoPago').selectOption('EF');
-  const peticion = page.waitForRequest((r) => r.method() === 'POST' && /aliad/i.test(r.url()));
-  await d.getByRole('button', { name: 'Registrar cobro' }).click();
-  const req = await peticion;
-  const cedula = /\/(\d{10})(\/|\?|$)/.exec(req.url())?.[1] ?? String((req.postDataJSON() as Record<string, unknown> | null)?.['cedula'] ?? '');
-  await expect(page.getByText('Comisión cobrada.')).toBeVisible({ timeout: 30_000 });
+  const exito = page.getByText('Comisión cobrada.');
+  const cruce = d.getByRole('alert').filter({ hasText: 'se cruza con uno ya cobrado' });
+  let cedula = '';
+  for (let intento = 0; intento < 5 && !(await exito.isVisible()); intento++) {
+    const dia = new Date(Date.now() - (20 + Math.floor(Math.random() * 300)) * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+    await d.locator('#fd-fechaDesde').fill(dia);
+    await d.locator('#fd-fechaHasta').fill(dia);
+    const peticion = page.waitForRequest((r) => r.method() === 'POST' && /aliad/i.test(r.url()));
+    await d.getByRole('button', { name: 'Registrar cobro' }).click();
+    const req = await peticion;
+    cedula = /\/(\d{10})(\/|\?|$)/.exec(req.url())?.[1] ?? String((req.postDataJSON() as Record<string, unknown> | null)?.['cedula'] ?? '');
+    await expect(exito.or(cruce).first()).toBeVisible({ timeout: 30_000 });
+  }
+  await expect(exito).toBeVisible();
   expect(cedula).toMatch(/^\d{10}$/);
 
   const filtrado = page.waitForResponse((r) => new URL(r.url()).searchParams.toString().includes(cedula));

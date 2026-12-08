@@ -34,6 +34,10 @@ test('33) tablas comodín: tres catálogos se filtran y abren su detalle (solo l
 
     const fila = tabla.locator('tbody tr').first();
     const ver = fila.getByRole('button', { name: /^Ver detalle/ });
+    const editar = fila.getByRole('button', { name: /^Editar/ });
+    // Tras «Limpiar» la tabla se vuelve a cargar: se espera a que la fila tenga su acción.
+    await expect(tabla.locator('.pf-skeleton')).toHaveCount(0, { timeout: 30_000 });
+    await expect(ver.or(editar).first()).toBeVisible({ timeout: 30_000 });
     if (await ver.isVisible()) {
       await ver.click();
       const d = dialogoNombrado(page, /^Detalle de/);
@@ -43,7 +47,7 @@ test('33) tablas comodín: tres catálogos se filtran y abren su detalle (solo l
       await expect(d).toBeHidden();
     } else {
       // Tabla editable: se abre el formulario y se cancela, sin guardar.
-      await fila.getByRole('button', { name: /^Editar/ }).click();
+      await editar.click();
       const d = dialogoNombrado(page, /^Editar/);
       await expect(d).toBeVisible({ timeout: 30_000 });
       await d.getByRole('button', { name: 'Cancelar' }).click();

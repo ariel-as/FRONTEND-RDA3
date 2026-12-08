@@ -126,7 +126,7 @@ type Fila = Record<string, unknown>;
 
     <section class="card card-body mb-4" aria-labelledby="titulo-lista-ventas">
       <h2 id="titulo-lista-ventas" class="h5">Ventas</h2>
-      <form class="row g-2 align-items-start mb-3" (ngSubmit)="filtrar()">
+      <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault(); filtrar()">
         <div class="col-6 col-md-3">
           <label class="form-label" for="ventas-desde">Desde</label>
           <input id="ventas-desde" type="date" class="form-control" [value]="desde()" (change)="desde.set($any($event.target).value)" />

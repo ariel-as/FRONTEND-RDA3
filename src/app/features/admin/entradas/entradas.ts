@@ -52,7 +52,7 @@ export const claseAforo = (pct: number): string => (pct >= 90 ? 'bg-danger' : pc
     @if (gestiona()) {
       <section class="card card-body mb-4" aria-labelledby="titulo-entrada">
         <h2 id="titulo-entrada" class="h5">Registrar entrada</h2>
-        <form class="row g-2 align-items-start" (ngSubmit)="consultar()" novalidate>
+        <form class="row g-2 align-items-start" (submit)="$event.preventDefault(); consultar()" novalidate>
           <div class="col-12 col-md-5">
             <label class="form-label" for="cedula-entrada">Cédula del cliente <span aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span></label>
             <input id="cedula-entrada" class="form-control" type="text" inputmode="numeric" maxlength="10" autocomplete="off" [formControl]="cedula" [attr.aria-invalid]="errorCedula() ? 'true' : null" aria-describedby="ayuda-cedula" />

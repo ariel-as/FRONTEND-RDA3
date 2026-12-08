@@ -8,6 +8,7 @@ import { ListaNotificaciones, Registro } from '../../../core/models/dominio.mode
 import { fechaCorta } from '../../../core/models/presentacion';
 import { MensajesService } from '../../../core/services/mensajes.service';
 import { PedidoService } from '../../../core/services/pedido.service';
+import { Usuario } from '../../../core/models/sesion.models';
 import { SesionService } from '../../../core/services/sesion.service';
 import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vacio';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
@@ -48,6 +49,12 @@ export function diasDeRutina(r: Registro | null): DiaRutina[] {
   return dias.sort((a, b) => ORDEN_DIAS.indexOf(sinTildes(a.dia)) - ORDEN_DIAS.indexOf(sinTildes(b.dia)));
 }
 
+/** Datos del perfil: `/auth/me` puede traer el correo solo como `login` y la cédula solo como `clienteId`. */
+export function datosPerfil(u: Usuario | null | undefined): { correo: string; telefono: string; cedula: string } {
+  const texto = (...v: unknown[]): string => String(v.find((x) => typeof x === 'string' && x.trim()) ?? '-');
+  return { correo: texto(u?.correo, u?.login), telefono: texto(u?.telefono), cedula: texto(u?.cedula, u?.['clienteId']) };
+}
+
 /** `/cliente/mi-cuenta`: perfil, planes, rutina asignada y notificaciones (iniciarMiCuenta). */
 @Component({
   selector: 'app-mi-cuenta',
@@ -63,9 +70,9 @@ export function diasDeRutina(r: Registro | null): DiaRutina[] {
         <h2 id="titulo-mi-perfil" class="h4">Mi perfil</h2>
         <dl class="row card card-body mb-0 mx-0">
           <dt class="col-sm-3">Nombre</dt><dd class="col-sm-9">{{ nombre() }}</dd>
-          <dt class="col-sm-3">Correo</dt><dd class="col-sm-9">{{ sesion.usuario()?.correo || '-' }}</dd>
-          <dt class="col-sm-3">Teléfono</dt><dd class="col-sm-9">{{ sesion.usuario()?.telefono || '-' }}</dd>
-          <dt class="col-sm-3">Cédula</dt><dd class="col-sm-9 mb-0">{{ sesion.usuario()?.cedula || '-' }}</dd>
+          <dt class="col-sm-3">Correo</dt><dd class="col-sm-9">{{ perfil().correo }}</dd>
+          <dt class="col-sm-3">Teléfono</dt><dd class="col-sm-9">{{ perfil().telefono }}</dd>
+          <dt class="col-sm-3">Cédula</dt><dd class="col-sm-9 mb-0">{{ perfil().cedula }}</dd>
         </dl>
       </section>
 
@@ -162,6 +169,7 @@ export class MiCuenta implements OnInit {
   protected readonly cargandoNotificaciones = signal(true);
   protected readonly errorNotificaciones = signal('');
   protected readonly dias = computed(() => diasDeRutina(this.rutina()));
+  protected readonly perfil = computed(() => datosPerfil(this.sesion.usuario()));
   protected readonly nombre = computed(() => [this.sesion.usuario()?.nombre, this.sesion.usuario()?.apellido].filter(Boolean).join(' ') || this.sesion.usuario()?.login || '-');
   protected readonly textoNoLeidas = computed(() => {
     const n = this.notificaciones().noLeidas;

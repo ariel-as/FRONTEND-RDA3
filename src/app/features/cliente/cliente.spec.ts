@@ -3,7 +3,7 @@ import { CarritoService } from '../../core/services/carrito.service';
 import { PedidoService } from '../../core/services/pedido.service';
 import { proveedoresHttp } from '../../core/testing/ayudas';
 import { destinoSeguro } from './login/login';
-import { diasDeRutina } from './mi-cuenta/mi-cuenta';
+import { datosPerfil, diasDeRutina } from './mi-cuenta/mi-cuenta';
 
 describe('destinoSeguro', () => {
   it('con pendencia de checkout va al checkout', () => expect(destinoSeguro('/cliente/mis-pedidos', true)).toBe('/checkout'));
@@ -12,6 +12,16 @@ describe('destinoSeguro', () => {
     expect(destinoSeguro('//malo.com', false)).toBe('/');
     expect(destinoSeguro('https://malo.com', false)).toBe('/');
     expect(destinoSeguro(null, false)).toBe('/');
+  });
+});
+
+describe('datosPerfil', () => {
+  it('usa el login como correo y el clienteId como cédula si /auth/me no trae correo ni cédula', () => {
+    expect(datosPerfil({ login: 'ana@correo.ec', clienteId: '1710034065', nombre: 'Ana' })).toEqual({ correo: 'ana@correo.ec', telefono: '-', cedula: '1710034065' });
+  });
+  it('prefiere correo y cédula explícitos, y muestra «-» sin usuario', () => {
+    expect(datosPerfil({ correo: 'a@b.ec', login: 'otro@b.ec', cedula: '1', clienteId: '2', telefono: '0991234567' })).toEqual({ correo: 'a@b.ec', telefono: '0991234567', cedula: '1' });
+    expect(datosPerfil(null)).toEqual({ correo: '-', telefono: '-', cedula: '-' });
   });
 });
 

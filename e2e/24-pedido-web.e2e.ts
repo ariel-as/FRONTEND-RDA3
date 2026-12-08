@@ -31,7 +31,9 @@ test('24) pedido web por transferencia: el ADM lo verifica y entrega, el cliente
     const id = (await fila.locator('td').first().innerText()).trim();
     const insignia = fila.locator('app-insignia-estado');
 
-    for (let paso = 0; paso < 4 && !/Entregado/.test(await insignia.innerText()); paso++) {
+    // El servidor nombra «Retirado» al pedido entregado.
+    const entregado = /Entregado|Retirado/;
+    for (let paso = 0; paso < 4 && !entregado.test(await insignia.innerText()); paso++) {
       const antes = await insignia.innerText();
       const reportar = fila.getByRole('button', { name: `Reportar pago del pedido número ${id}` });
       const convertir = fila.getByRole('button', { name: new RegExp(`convertir en venta el pedido número ${id}$`) });
@@ -50,11 +52,11 @@ test('24) pedido web por transferencia: el ADM lo verifica y entrega, el cliente
       }
       await expect(insignia).not.toHaveText(antes, { timeout: 30_000 });
     }
-    await expect(insignia).toHaveText(/Entregado/);
+    await expect(insignia).toHaveText(entregado);
   } finally {
     await contexto.close();
   }
 
   await abrir(page, '/cliente/mis-pedidos');
-  await expect(page.locator('section[aria-labelledby="titulo-pedidos-tienda"]').getByText('Entregado')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('section[aria-labelledby="titulo-pedidos-tienda"]').getByText(/Entregado|Retirado/).first()).toBeVisible({ timeout: 60_000 });
 });

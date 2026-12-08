@@ -13,6 +13,7 @@ import { FacturaDialogoService } from '../../../shared/factura/factura-dialogo.s
 import { numeroFactura } from '../../../shared/factura/factura.logic';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { PATRON_CLAVE_ACCESO, PATRON_NUM_COMPROBANTE, clientePendiente, estadoFacturaTexto, numeroPendiente, origenPendiente, tipoPendiente } from './facturas.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 type Pestana = 'pendientes' | 'facturas' | 'porAnular';
@@ -144,14 +145,17 @@ export class Facturas implements OnInit {
     void this.cargar();
   }
 
+  private readonly peticiones = new UltimaPeticion();
   protected async cargar(): Promise<void> {
+    const vigente = this.peticiones.nueva();
     this.cargando.set(true);
-    const seguro = async <T>(p: Promise<T>, texto: string): Promise<T | null> => p.catch((e) => (this.error.set(mensajeDe(e, texto)), null));
+    const seguro = async <T>(p: Promise<T>, texto: string): Promise<T | null> => p.catch((e) => (vigente() && this.error.set(mensajeDe(e, texto)), null));
     const [pend, fac, anu] = await Promise.all([
       seguro(firstValueFrom(this.api.pendientes({ limit: 500 })), 'No se pudieron cargar los pendientes.'),
       seguro(firstValueFrom(this.api.listar({ page: this.pagina(), limit: this.limite, ...(this.estado() ? { estado: this.estado() } : {}) })), 'No se pudieron cargar las facturas.'),
       this.permisos.puede('facturas:sri') ? seguro(firstValueFrom(this.api.porAnular({ limit: 500 })), 'No se pudieron cargar las facturas por anular.') : Promise.resolve(null),
     ]);
+    if (!vigente()) return;
     this.pendientes.set(lista<Fila>(pend as never));
     this.facturas.set(lista<Fila>(fac as never));
     this.porAnular.set(lista<Fila>(anu as never));

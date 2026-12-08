@@ -12,6 +12,7 @@ import { InsigniaEstado } from '../../../shared/components/insignia-estado/insig
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
 import { VENCIDA, estaVencida, fechaLimite, puedePagar, totalesCxp, vistaPago } from './pagos-proveedor.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 const LIMITE = 100;
@@ -57,7 +58,7 @@ const MAX_PAGINAS = 20;
 
     <section class="card card-body mb-4" aria-labelledby="titulo-cxp">
       <h2 id="titulo-cxp" class="h5">Cuentas por pagar</h2>
-      <form class="row g-2 align-items-start mb-3" (ngSubmit)="cargar()">
+      <form class="row g-2 align-items-start mb-3" (submit)="$event.preventDefault(); cargar()">
         <div class="col-12 col-md-5">
           <app-combobox-busqueda etiqueta="Proveedor" [opciones]="proveedores()" [formControl]="proveedor" (elegido)="cargar()" />
         </div>
@@ -133,8 +134,10 @@ export class CuentasPorPagar {
     });
   }
 
+  private readonly peticiones = new UltimaPeticion();
   /** Trae todas las páginas (limit 100) para sumar los totales en el front. */
   protected async cargar(): Promise<void> {
+    const vigente = this.peticiones.nueva();
     this.cargando.set(true);
     this.error.set('');
     try {
@@ -142,6 +145,7 @@ export class CuentasPorPagar {
       const todas: Fila[] = [];
       for (let page = 1; page <= MAX_PAGINAS; page++) {
         const r = (await firstValueFrom(this.api.cuentasPorPagar({ ...base, page }))) as Pagina<Fila> | Fila[] | null;
+        if (!vigente()) return;
         const filas = lista<Fila>(r as never);
         todas.push(...filas);
         const total = !Array.isArray(r) ? r?.pagination?.total : undefined;
@@ -149,9 +153,10 @@ export class CuentasPorPagar {
       }
       this.filas.set(todas);
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar las cuentas por pagar.'));
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
 

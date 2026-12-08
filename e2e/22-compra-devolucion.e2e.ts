@@ -26,7 +26,7 @@ test('22) devolución parcial al proveedor: nota de crédito y baja el saldo por
   await d.locator('#fd-motivo').fill(`E2E devolución ${marca()}`);
   await d.getByRole('button', { name: 'Registrar devolución' }).click();
 
-  const exito = page.getByText(/Devolución al proveedor registrada \(nota .+\)/);
+  const exito = page.getByText(/Devolución al proveedor registrada \(nota .+\)/).first();
   await expect(exito).toBeVisible({ timeout: 30_000 });
   const nota = /\(nota ([^)]+)\)/.exec(await exito.innerText())?.[1].trim() ?? '';
   expect(nota, 'Número de la nota de crédito del proveedor').not.toBe('');

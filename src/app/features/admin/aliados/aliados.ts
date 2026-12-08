@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
 import { AliadosApi } from '../../../core/api/fase2.api';
-import { Pagina, lista, mensajeDe } from '../../../core/models/api.models';
+import { Pagina, mensajeDe } from '../../../core/models/api.models';
 import { PermisosService } from '../../../core/services/permisos.service';
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
@@ -12,7 +12,8 @@ import { CampoDialogo, FormularioDialogoService } from '../../../shared/formular
 import { PantallaTabla } from '../../../shared/pantalla-tabla/pantalla-tabla';
 import { ConfigPantallaTabla } from '../../../shared/pantalla-tabla/pantalla-tabla.logic';
 import { normalizarOpciones } from '../tablas/tablas.logic';
-import { cuerpoCobro, errorCobro, errorFiltrosComision, estadoComision, metodoTexto, montoTexto, nombreAliado } from './aliados.logic';
+import { cuerpoCobro, errorCobro, errorFiltrosComision, estadoComision, filasComisiones, metodoTexto, montoTexto, nombreAliado } from './aliados.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 
@@ -83,7 +84,9 @@ export class Aliados implements OnInit {
     void this.listar();
   }
 
+  private readonly peticiones = new UltimaPeticion();
   protected async listar(): Promise<void> {
+    const vigente = this.peticiones.nueva();
     this.cargando.set(true);
     try {
       const p: Record<string, string | number> = { page: this.pagina(), limit: this.limite };
@@ -91,12 +94,14 @@ export class Aliados implements OnInit {
       if (this.hasta()) p['hasta'] = this.hasta();
       if (this.cedula()) p['cedula'] = this.cedula();
       const r = (await firstValueFrom(this.api.comisiones(p))) as Pagina<Fila> | Fila[] | null;
-      this.filas.set(lista<Fila>(r as never));
+      if (!vigente()) return;
+      this.filas.set(filasComisiones(r));
       this.total.set((!Array.isArray(r) ? r?.pagination?.total : undefined) ?? this.filas().length);
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar las comisiones.'));
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
   /** Campos de texto: filtra 400 ms después de la última tecla. */

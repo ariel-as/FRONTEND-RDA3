@@ -59,6 +59,12 @@ export interface ContextoCelda<T> {
   selector: 'app-tabla-datos',
   imports: [NgTemplateOutlet, EstadoVacio, InsigniaEstado],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Tarjetas en móvil: un texto largo (un correo) se parte en vez de ensanchar la tarjeta más que la pantalla.
+  styles: `
+    .pf-tarjetas { grid-template-columns: minmax(0, 1fr); }
+    .pf-tarjetas dt { flex-shrink: 0; }
+    .pf-tarjetas dd { min-width: 0; overflow-wrap: anywhere; }
+  `,
   template: `
     <ng-template #simple let-v>
       @if (fecha(v); as fh) {
@@ -147,7 +153,7 @@ export interface ContextoCelda<T> {
       </div>
 
       <!-- Tarjetas: móvil -->
-      <div class="d-md-none d-grid gap-3">
+      <div class="d-md-none d-grid gap-3 pf-tarjetas">
         @if (cargando()) {
           @for (n of esqueleto; track n) {
             <div class="pf-superficie p-3"><span class="pf-skeleton mb-2"></span><span class="pf-skeleton"></span></div>

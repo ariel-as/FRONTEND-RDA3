@@ -21,6 +21,7 @@ import {
   OPCIONES_ESTADO_LOTE, TIPOS_KARDEX, coincideEstado, cuerpoAjuste, cuerpoEntrada, errorAjuste, esFefo, estadoParaServidor,
   nombreMovimiento, proximaCaducidad, puedeDarseDeBaja, situacionCaducidad, tipoInventarioTexto,
 } from './inventario.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 type Pestana = 'lotes' | 'kardex' | 'alertas' | 'productos';
@@ -61,7 +62,7 @@ const dinero = (x: unknown): string => (x === null || x === undefined || x === '
     @if (pestana() === 'lotes') {
       <section id="panel-lotes" role="tabpanel" aria-labelledby="tab-lotes" class="card card-body mb-4">
         <h2 class="h5">Lotes</h2>
-        <form class="row g-2 align-items-end mb-3" (ngSubmit)="filtrarLotes()">
+        <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); filtrarLotes()">
           <div class="col-12 col-md-6 col-lg-3">
             <label class="form-label" for="lotes-tipo">Tipo de inventario</label>
             <select id="lotes-tipo" class="form-select" [value]="fTipo()" (change)="fTipo.set($any($event.target).value)">
@@ -458,20 +459,26 @@ export class Inventario implements OnInit {
     }, 50);
   }
 
+  private readonly peticionesKardex = new UltimaPeticion();
   private async cargarKardex(): Promise<void> {
     const id = this.productoKardex.value;
+    const vigente = this.peticionesKardex.nueva();
     if (!id) {
       this.kardex.set([]);
+      this.cargandoKardex.set(false);
       return;
     }
     this.cargandoKardex.set(true);
     try {
-      this.kardex.set(lista<Fila>((await firstValueFrom(this.api.kardex(id, { limit: 100 }))) as never));
+      const r = await firstValueFrom(this.api.kardex(id, { limit: 100 }));
+      if (!vigente()) return;
+      this.kardex.set(lista<Fila>(r as never));
     } catch (e) {
+      if (!vigente()) return;
       this.kardex.set([]);
       this.error.set(mensajeDe(e, 'No se pudo cargar el kárdex.'));
     } finally {
-      this.cargandoKardex.set(false);
+      if (vigente()) this.cargandoKardex.set(false);
     }
   }
   protected limpiarKardex(): void {

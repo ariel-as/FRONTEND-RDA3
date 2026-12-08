@@ -1,6 +1,23 @@
+import { lista } from '../../../core/models/api.models';
 import { formatearPrecio } from '../../../core/models/presentacion';
 
 type Fila = Record<string, unknown>;
+
+/**
+ * Filas de la tabla de comisiones. La API responde agrupado por aliado
+ * (`{ desde, hasta, aliados: [{ cedula, nombre, pagados: [...], pendientes: [...] }] }`): se aplana en una fila por periodo.
+ * Si ya llega una lista plana, se usa tal cual.
+ */
+export function filasComisiones(r: unknown): Fila[] {
+  const aliados = (r as { aliados?: unknown } | null)?.aliados;
+  if (!Array.isArray(aliados)) return lista<Fila>(r as never);
+  return (aliados as Fila[]).flatMap((a) => {
+    const aliado = { cedula: a['cedula'], nombre: a['nombre'] };
+    const pagados = ((a['pagados'] as Fila[] | undefined) ?? []).map((p) => ({ ...aliado, ...p, estado: 'Pagado' }));
+    const pendientes = ((a['pendientes'] as Fila[] | undefined) ?? []).map((p) => ({ ...aliado, fechaDesde: p['desde'], fechaHasta: p['hasta'], monto: p['montoSugerido'], estado: 'Pendiente' }));
+    return [...pagados, ...pendientes];
+  });
+}
 
 export const nombreAliado = (c: Fila): string => String((c['aliado'] as Fila | undefined)?.['nombre'] || c['nombre'] || c['profesionalAliadoId'] || c['cedula'] || '');
 export function metodoTexto(c: Fila): string {

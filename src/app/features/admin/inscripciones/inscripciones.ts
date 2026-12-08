@@ -17,6 +17,7 @@ import { FacturaDialogoService } from '../../../shared/factura/factura-dialogo.s
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { InscripcionNueva } from './inscripcion-nueva';
 import { CEDULA, aceptaAcompanantes, cuerpoRenovar, opcionesPlanes, precioPlan, puedeCobrarInscripcion } from './inscripciones.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 
@@ -168,18 +169,22 @@ export class Inscripciones implements OnInit {
     this.sinFactura.set(await this.facturas.idsSinFactura());
   }
 
+  private readonly peticiones = new UltimaPeticion();
   protected async listar(): Promise<void> {
+    const vigente = this.peticiones.nueva();
     this.cargando.set(true);
     try {
       const r = (await firstValueFrom(this.api.listar({ page: this.pagina(), limit: this.limite, estado: this.estado(), canal: this.canal(), clienteId: this.clienteId().trim() }))) as Pagina<Fila> | Fila[] | null;
+      if (!vigente()) return;
       this.filas.set(lista<Fila>(r as never));
       const pg = !Array.isArray(r) ? r?.pagination : undefined;
       this.total.set(pg?.total ?? this.filas().length);
       if (pg?.page) this.pagina.set(pg.page);
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar las inscripciones.'));
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
   /** Campos de texto: filtra 400 ms después de la última tecla. */

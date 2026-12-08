@@ -18,6 +18,7 @@ import {
   EntradaTabla, MetaTabla, OpcionesPorTabla, PERMISO_TABLA, camposDesdeMeta, claveFila, columnasDe, cuerpoDesdeValores, filasDe, nombreTabla,
   normalizarOpciones, normalizarTablas, puedeEscribirTabla, referenciaDe, textoCelda,
 } from './tablas.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 
@@ -206,14 +207,17 @@ export class Tablas implements OnInit {
     this.opcionesFk.set(cache);
   }
 
+  private readonly peticiones = new UltimaPeticion();
   protected async listar(): Promise<void> {
     const tabla = this.tabla();
     if (!tabla) return;
+    const vigente = this.peticiones.nueva();
     this.cargando.set(true);
     try {
       const params: Record<string, string | number> = { page: this.pagina(), limit: this.limite };
       Object.entries(this.valoresFiltro()).forEach(([k, v]) => v && (params[k] = v));
       const res = (await firstValueFrom(this.admin.tablaFilas(tabla, params))) as Pagina<Fila> | Fila[] | null;
+      if (!vigente()) return;
       let filas = filasDe(res);
       const q = this.texto().trim().toLowerCase();
       // La búsqueda filtra la página cargada; los filtros y la paginación los resuelve la API.
@@ -224,9 +228,10 @@ export class Tablas implements OnInit {
       if (pg?.page) this.pagina.set(pg.page);
       this.error.set('');
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar los registros.'));
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
 

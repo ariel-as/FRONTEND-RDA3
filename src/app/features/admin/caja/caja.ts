@@ -19,6 +19,7 @@ import { fechaLocal } from '../../../shared/etiquetas';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { opcionesDe } from '../productos/proveedores-producto';
 import { TIPOS_MOVIMIENTO, diferenciaEstimada, diferenciaTexto, hoyGimnasio, inicioSemana, resumenCierreSemanal, turnoAbierto } from './caja.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 type Pestana = 'turno' | 'cuadres' | 'cierres';
@@ -211,14 +212,19 @@ export class Caja implements OnInit {
     }
   }
 
+  private readonly peticionesCuadres = new UltimaPeticion();
   protected async cargarCuadres(): Promise<void> {
+    const vigente = this.peticionesCuadres.nueva();
     this.cargandoCuadres.set(true);
     try {
-      this.cuadres.set(lista<Fila>((await firstValueFrom(this.api.turnos({ desde: this.desde(), hasta: this.hasta(), limit: 100 }))) as never));
+      const r = await firstValueFrom(this.api.turnos({ desde: this.desde(), hasta: this.hasta(), limit: 100 }));
+      if (!vigente()) return;
+      this.cuadres.set(lista<Fila>(r as never));
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar los cuadres.'));
     } finally {
-      this.cargandoCuadres.set(false);
+      if (vigente()) this.cargandoCuadres.set(false);
     }
   }
   protected limpiarCuadres(): void {

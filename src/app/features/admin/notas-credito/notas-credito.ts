@@ -14,6 +14,7 @@ import { fechaLocal } from '../../../shared/etiquetas';
 import { numeroFactura } from '../../../shared/factura/factura.logic';
 import { CampoDialogo, FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { DESTINOS, ESTADOS_NOTA, TIPOS_NOTA, cuerpoDevolucion, errorDevolucion, lineasDevolvibles, origenNota, puedeAnularse, terceroNota } from './notas-credito.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 const datos = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?? r ?? {}) as Fila;
@@ -101,17 +102,21 @@ export class NotasCredito implements OnInit {
     void this.listar();
   }
 
+  private readonly peticiones = new UltimaPeticion();
   protected async listar(): Promise<void> {
+    const vigente = this.peticiones.nueva();
     this.cargando.set(true);
     try {
       const r = (await firstValueFrom(this.api.listar({ page: this.pagina(), limit: this.limite, ...(this.tipo() ? { tipo: this.tipo() } : {}), ...(this.estado() ? { estado: this.estado() } : {}) }))) as Pagina<Fila> | Fila[] | null;
+      if (!vigente()) return;
       this.filas.set(lista<Fila>(r as never));
       const pg = !Array.isArray(r) ? r?.pagination : undefined;
       this.total.set(pg?.total ?? this.filas().length);
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar las notas de crédito.'));
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
   protected filtrar(): void {

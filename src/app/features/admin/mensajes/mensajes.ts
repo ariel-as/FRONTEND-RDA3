@@ -9,6 +9,7 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
 import { fechaLocal } from '../../../shared/etiquetas';
 import { ESTADOS_MENSAJE, enlaceContacto, puedeResponderse } from './mensajes.logic';
+import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
 
@@ -80,16 +81,20 @@ export class Mensajes implements OnInit {
     void this.listar();
   }
 
+  private readonly peticiones = new UltimaPeticion();
   protected async listar(): Promise<void> {
+    const vigente = this.peticiones.nueva();
     this.cargando.set(true);
     try {
       const r = (await firstValueFrom(this.api.listar({ page: this.pagina(), limit: this.limite, ...(this.estado() ? { estado: this.estado() } : {}) }))) as Pagina<Fila> | Fila[] | null;
+      if (!vigente()) return;
       this.filas.set(lista<Fila>(r as never));
       this.total.set((!Array.isArray(r) ? r?.pagination?.total : undefined) ?? this.filas().length);
     } catch (e) {
+      if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar los mensajes.'));
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
   protected filtrar(): void {
