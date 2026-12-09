@@ -1,5 +1,5 @@
 import { InsigniaEstado } from '../../../shared/components/insignia-estado/insignia-estado';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -18,7 +18,21 @@ import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos
 import { fechaLocal } from '../../../shared/etiquetas';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { opcionesDe } from '../productos/proveedores-producto';
-import { TIPOS_MOVIMIENTO, diferenciaEstimada, diferenciaTexto, hoyGimnasio, inicioSemana, resumenCierreSemanal, turnoAbierto } from './caja.logic';
+import {
+  NOTA_DEVOLUCIONES_TRANSF,
+  TIPOS_MOVIMIENTO,
+  conceptoMovimiento,
+  diferenciaEstimada,
+  diferenciaTexto,
+  hoyGimnasio,
+  inicioSemana,
+  metodoMovimiento,
+  montoMovimiento,
+  movimientoNegativo,
+  resumenCierreSemanal,
+  resumenTurno,
+  turnoAbierto,
+} from './caja.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
@@ -27,9 +41,33 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
 /** `/admin/caja` (admin-caja.controller.js): turno actual, gastos y devoluciones, cierre de turno, cuadres y cierre semanal. */
 @Component({
   selector: 'app-caja',
-  imports: [CurrencyPipe, PageHeader, Mensaje, BotonAccion, TablaDatos, EstadoVacio, InsigniaEstado],
+  imports: [CurrencyPipe, NgTemplateOutlet, PageHeader, Mensaje, BotonAccion, TablaDatos, EstadoVacio, InsigniaEstado],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-template #detalleTurno let-t let-titulo="titulo" let-vacio="vacio" let-nivel="nivel">
+      <dl class="row text-center g-2 mb-2" aria-live="polite">
+        @for (r of resumen(t); track r[0]) {
+          <div class="col-6 col-md">
+            <dt class="small text-body-secondary">{{ r[0] }}</dt>
+            <dd class="fs-5 fw-bold mb-0">{{ r[1] | currency: 'USD' }}</dd>
+          </div>
+        }
+      </dl>
+      <p class="small text-body-secondary mb-3"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ nota }}</p>
+      <p class="h6" role="heading" [attr.aria-level]="nivel">Movimientos</p>
+      <app-tabla-datos [columnas]="colMovimientos" [filas]="movimientos(t)" [titulo]="titulo" [buscable]="false" vacioTitulo="Aún no hay movimientos" [vacioMensaje]="vacio">
+        <ng-template #celda let-m let-col="columna">
+          @if (col.clave === 'monto') {
+            @if (negativo(m)) {
+              <span class="text-danger text-nowrap"><i class="bi bi-dash-circle" aria-hidden="true"></i> {{ monto(m) }}</span>
+            } @else {
+              <span class="text-nowrap">{{ monto(m) }}</span>
+            }
+          }
+        </ng-template>
+      </app-tabla-datos>
+    </ng-template>
+
     <app-page-header titulo="Caja" [migas]="[{ texto: 'Panel', ruta: '/admin' }, { texto: 'Caja' }]" />
     <app-mensaje tipo="error" [texto]="error()" />
     <app-mensaje [tipo]="alerta() ? 'advertencia' : 'exito'" [texto]="exito()" />
@@ -56,21 +94,12 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
           <p class="mb-0" role="status">Cargando el turno…</p>
         } @else if (turno(); as t) {
           <p class="mb-2">Turno <strong>{{ t['turno'] ?? t['turnoId'] }}</strong> del {{ fecha(t['fecha']) }} · Responsable: {{ t['empleado'] ?? t['empleadoId'] }} · Estado: <app-insignia-estado [vista]="{ texto: 'Abierto', variante: 'exito', icono: 'check-circle-fill' }" /></p>
-          <dl class="row text-center g-2 mb-3" aria-live="polite">
-            @for (r of resumen(t); track r[0]) {
-              <div class="col-6 col-md">
-                <dt class="small text-body-secondary">{{ r[0] }}</dt>
-                <dd class="fs-5 fw-bold mb-0">{{ r[1] | currency: 'USD' }}</dd>
-              </div>
-            }
-          </dl>
           <div class="d-flex flex-wrap gap-2 mb-3">
             <button type="button" class="btn btn-outline-secondary" (click)="movimiento('EGR')"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> Registrar gasto</button>
             <button type="button" class="btn btn-outline-secondary" (click)="movimiento('DEV')"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Registrar devolución</button>
             <button type="button" class="btn btn-outline-danger" (click)="cerrarTurno(t)"><i class="bi bi-lock" aria-hidden="true"></i> Cerrar turno</button>
           </div>
-          <h2 class="h6">Movimientos</h2>
-          <app-tabla-datos [columnas]="colMovimientos" [filas]="movimientos(t)" titulo="Movimientos del turno" [buscable]="false" vacioTitulo="Aún no hay movimientos" vacioMensaje="Las ventas, gastos y devoluciones del turno aparecerán aquí." />
+          <ng-container [ngTemplateOutlet]="detalleTurno" [ngTemplateOutletContext]="{ $implicit: t, titulo: 'Movimientos del turno', nivel: 2, vacio: 'Las ventas, gastos y devoluciones del turno aparecerán aquí.' }" />
         } @else if (errorTurno()) {
           <p class="mb-0" role="alert">{{ errorTurno() }}</p>
         } @else {
@@ -95,7 +124,22 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
             <button type="button" class="btn btn-outline-secondary" (click)="limpiarCuadres()">Limpiar</button>
           </div>
         </div>
-        <app-tabla-datos [columnas]="colCuadres" [filas]="cuadres()" titulo="Cuadres de turno" [cargando]="cargandoCuadres()" vacioTitulo="No hay cuadres" vacioMensaje="Prueba con otro rango de fechas." />
+        <app-tabla-datos [columnas]="colCuadres" [filas]="cuadres()" titulo="Cuadres de turno" [cargando]="cargandoCuadres()" vacioTitulo="No hay cuadres" vacioMensaje="Prueba con otro rango de fechas.">
+          <ng-template #celda let-c let-col="columna">
+            @if (col.clave === 'detalle') {
+              <button type="button" class="btn btn-sm btn-outline-secondary" [attr.aria-expanded]="cuadreDetalle() === c" aria-controls="detalle-cuadre" (click)="verCuadre(c)">
+                <i class="bi bi-eye" aria-hidden="true"></i> {{ cuadreDetalle() === c ? 'Ocultar' : 'Ver detalle' }}
+              </button>
+            }
+          </ng-template>
+        </app-tabla-datos>
+        @if (cuadreDetalle(); as d) {
+          <div class="border-top pt-3 mt-3" id="detalle-cuadre">
+            <h2 class="h5">Detalle del cuadre: turno {{ d['turno'] ?? d['turnoId'] }} del {{ fecha(d['fecha']) }}</h2>
+            <p class="mb-2">Responsable: {{ d['empleado'] ?? d['empleadoId'] }} · {{ turnoAbierto(d) ? 'Turno abierto' : diferencia(d) }}</p>
+            <ng-container [ngTemplateOutlet]="detalleTurno" [ngTemplateOutletContext]="{ $implicit: d, titulo: 'Movimientos del cuadre', nivel: 3, vacio: 'Este cuadre no tiene movimientos registrados.' }" />
+          </div>
+        }
       </section>
     }
 
@@ -142,9 +186,9 @@ export class Caja implements OnInit {
   protected readonly colMovimientos: ColumnaTabla<Fila>[] = [
     { clave: 'fecha', titulo: 'Hora', valor: (m) => fechaLocal(m['fecha']) },
     { clave: 'tipo', titulo: 'Tipo', valor: (m) => TIPOS_MOVIMIENTO[String(m['tipo'])] ?? String(m['tipo'] ?? '') },
-    { clave: 'metodoPago', titulo: 'Método', valor: (m) => (m['metodoPago'] === 'TR' ? 'Transferencia' : 'Efectivo') },
-    { clave: 'concepto', titulo: 'Concepto', valor: (m) => String(m['concepto'] ?? '') },
-    { clave: 'monto', titulo: 'Monto', clase: 'text-end', valor: (m) => formatearPrecio(m['monto']) },
+    { clave: 'metodoPago', titulo: 'Método', valor: (m) => metodoMovimiento(m) },
+    { clave: 'concepto', titulo: 'Concepto', valor: (m) => conceptoMovimiento(m) },
+    { clave: 'monto', titulo: 'Monto', clase: 'text-end', plantilla: true, valor: (m) => montoMovimiento(m) },
   ];
   protected readonly colCuadres: ColumnaTabla<Fila>[] = [
     { clave: 'fecha', titulo: 'Fecha', valor: (c) => fechaCorta(c['fecha']) },
@@ -154,6 +198,7 @@ export class Caja implements OnInit {
     { clave: 'efectivoContado', titulo: 'Contado', clase: 'text-end', valor: (c) => (turnoAbierto(c) ? '—' : formatearPrecio(c['efectivoContado'])) },
     { clave: 'diferencia', titulo: 'Diferencia', valor: (c) => (turnoAbierto(c) ? 'Turno abierto' : diferenciaTexto(c['diferencia']).texto) },
     { clave: 'cierreCajaId', titulo: 'Cierre semanal', valor: (c) => (c['cierreCajaId'] ? `N.º ${c['cierreCajaId']}` : 'Pendiente') },
+    { clave: 'detalle', titulo: 'Detalle', plantilla: true },
   ];
   protected readonly colCierres: ColumnaTabla<Fila>[] = [
     { clave: 'id', titulo: 'N.º', valor: (c) => String(c['id'] ?? '') },
@@ -186,14 +231,15 @@ export class Caja implements OnInit {
     this.pestana.set(p);
   }
 
-  protected resumen(t: Fila): [string, number][] {
-    return [
-      ['Saldo inicial', Number(t['saldoInicial'] ?? 0)],
-      ['Efectivo recibido', Number(t['totalIngresos'] ?? 0)],
-      ['Transferencias (aparte)', Number(t['totalTransf'] ?? 0)],
-      ['Egresos', Number(t['totalEgresos'] ?? 0)],
-      ['Saldo esperado en caja', Number(t['saldoFinal'] ?? 0)],
-    ];
+  protected readonly resumen = resumenTurno;
+  protected readonly nota = NOTA_DEVOLUCIONES_TRANSF;
+  protected readonly negativo = movimientoNegativo;
+  protected readonly monto = montoMovimiento;
+  protected readonly turnoAbierto = turnoAbierto;
+  protected readonly diferencia = (c: Fila): string => diferenciaTexto(c['diferencia']).texto;
+  protected readonly cuadreDetalle = signal<Fila | null>(null);
+  protected verCuadre(c: Fila): void {
+    this.cuadreDetalle.set(this.cuadreDetalle() === c ? null : c);
   }
   protected movimientos = (t: Fila): Fila[] => (Array.isArray(t['movimientos']) ? (t['movimientos'] as Fila[]) : []);
 
@@ -220,6 +266,7 @@ export class Caja implements OnInit {
       const r = await firstValueFrom(this.api.turnos({ desde: this.desde(), hasta: this.hasta(), limit: 100 }));
       if (!vigente()) return;
       this.cuadres.set(lista<Fila>(r as never));
+      this.cuadreDetalle.set(null);
     } catch (e) {
       if (!vigente()) return;
       this.error.set(mensajeDe(e, 'No se pudieron cargar los cuadres.'));

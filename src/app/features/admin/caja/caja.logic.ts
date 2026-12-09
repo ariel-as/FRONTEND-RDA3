@@ -35,3 +35,35 @@ export function resumenCierreSemanal(turnos: Fila[], desde: string, hasta: strin
     'Después del cierre no se podrá modificar nada de esa semana.',
   ];
 }
+
+const num = (v: unknown): number => centavos(v) / 100;
+
+/** Tarjetas del resumen de un turno o cuadre (las devoluciones por transferencia se restan aparte del efectivo). */
+export function resumenTurno(t: Fila): [string, number][] {
+  return [
+    ['Saldo inicial', num(t['saldoInicial'])],
+    ['Efectivo recibido', num(t['totalIngresos'])],
+    ['Transferencias recibidas', num(t['totalTransf'])],
+    ['Devoluciones por transferencia', num(t['devolucionesTransf'])],
+    ['Transferencias netas', (centavos(t['totalTransf']) - centavos(t['devolucionesTransf'])) / 100],
+    ['Egresos', num(t['totalEgresos'])],
+    ['Saldo esperado en caja', num(t['saldoFinal'])],
+  ];
+}
+
+export const NOTA_DEVOLUCIONES_TRANSF = 'Las devoluciones por transferencia no salen del efectivo; se devuelven por el banco.';
+
+/** Devoluciones y egresos restan: se muestran con signo negativo. */
+export const movimientoNegativo = (m: Fila): boolean => m['tipo'] === 'DEV' || m['tipo'] === 'EGR';
+
+export const metodoMovimiento = (m: Fila): string => (m['metodoPago'] === 'TR' ? 'Transferencia' : 'Efectivo');
+
+export function montoMovimiento(m: Fila): string {
+  const c = Math.abs(centavos(m['monto']));
+  return movimientoNegativo(m) && c > 0 ? `−${formatearPrecio(c / 100)}` : formatearPrecio(c / 100);
+}
+
+export function conceptoMovimiento(m: Fila): string {
+  const concepto = String(m['concepto'] ?? '').trim();
+  return concepto ? `${concepto} (${metodoMovimiento(m)})` : metodoMovimiento(m);
+}
