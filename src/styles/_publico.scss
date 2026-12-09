@@ -140,30 +140,12 @@ app-inicio {
   }
 
   // ---- Planes ----
-  .pf-rejilla > .col {
-    max-width: 21rem;
-  }
-
   app-tarjeta-plan {
-    .card-body {
-      padding: 1.25rem;
-    }
-
-    .card-img-top {
-      height: 9.5rem;
-      object-fit: cover;
-    }
-
     .pf-precio-grande {
       color: var(--pf-acento-texto);
       font-family: var(--pf-fuente-display);
       font-weight: 800;
-      font-size: 2rem;
-    }
-
-    .card ul {
-      font-size: 0.95rem;
-      line-height: 1.5;
+      font-size: 2.75rem;
     }
 
     .pf-por-mes {
@@ -184,6 +166,7 @@ app-inicio {
 
     .card h3 {
       text-transform: uppercase;
+      font-size: 1.5rem;
     }
   }
 

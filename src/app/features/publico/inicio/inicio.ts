@@ -126,7 +126,7 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       } @else if (!planes().datos.length) {
         <app-estado-vacio titulo="No hay planes disponibles por ahora." mensaje="Consulta los precios vigentes en recepción." icono="card-list" />
       } @else {
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4 justify-content-center pf-rejilla">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 pf-rejilla">
           @for (p of planes().datos; track p.id) {
             <div class="col"><app-tarjeta-plan [plan]="p" [recomendado]="p.id === recomendado()" (elegir)="elegirPlan($event)" /></div>
           }
