@@ -38,29 +38,57 @@ export function resumenCierreSemanal(turnos: Fila[], desde: string, hasta: strin
 
 const num = (v: unknown): number => centavos(v) / 100;
 
-/** Tarjetas del resumen de un turno o cuadre (las devoluciones por transferencia se restan aparte del efectivo). */
-export function resumenTurno(t: Fila): [string, number][] {
+export interface DatoResumen {
+  etiqueta: string;
+  valor: number;
+  nota?: string;
+  destacado?: boolean;
+}
+
+/** Fila «Efectivo (cajón)»: lo que debe haber físicamente en la caja. */
+export function resumenEfectivo(t: Fila): DatoResumen[] {
   return [
-    ['Saldo inicial', num(t['saldoInicial'])],
-    ['Efectivo recibido', num(t['totalIngresos'])],
-    ['Transferencias recibidas', num(t['totalTransf'])],
-    ['Devoluciones por transferencia', num(t['devolucionesTransf'])],
-    ['Transferencias netas', (centavos(t['totalTransf']) - centavos(t['devolucionesTransf'])) / 100],
-    ['Egresos', num(t['totalEgresos'])],
-    ['Saldo esperado en caja', num(t['saldoFinal'])],
+    { etiqueta: 'Saldo inicial', valor: num(t['saldoInicial']) },
+    { etiqueta: 'Efectivo recibido', valor: num(t['totalIngresos']) },
+    { etiqueta: 'Egresos', valor: num(t['totalEgresos']), nota: 'gastos y devoluciones en efectivo' },
+    { etiqueta: 'Saldo esperado en caja', valor: num(t['saldoFinal']), destacado: true },
   ];
 }
 
-export const NOTA_DEVOLUCIONES_TRANSF = 'Las devoluciones por transferencia no salen del efectivo; se devuelven por el banco.';
+/** Fila «Transferencias (banco)»: no afectan el efectivo del cajón. */
+export function resumenTransferencias(t: Fila): DatoResumen[] {
+  return [
+    { etiqueta: 'Recibidas', valor: num(t['totalTransf']) },
+    { etiqueta: 'Devueltas', valor: num(t['devolucionesTransf']) },
+    { etiqueta: 'Netas', valor: (centavos(t['totalTransf']) - centavos(t['devolucionesTransf'])) / 100 },
+  ];
+}
+
+export const NOTA_TRANSFERENCIAS = 'No afectan el efectivo del cajón.';
 
 /** Devoluciones y egresos restan: se muestran con signo negativo. */
 export const movimientoNegativo = (m: Fila): boolean => m['tipo'] === 'DEV' || m['tipo'] === 'EGR';
+
+/** Devolución hecha por el banco (no sale del cajón). */
+export const devolucionPorBanco = (m: Fila): boolean => m['tipo'] === 'DEV' && m['metodoPago'] === 'TR';
+
+const instante = (m: Fila): number => {
+  const t = m['fecha'] ? new Date(String(m['fecha'])).getTime() : NaN;
+  return Number.isNaN(t) ? -Infinity : t;
+};
+
+/** Movimientos del más reciente al más antiguo (empate: el de mayor id primero). */
+export function movimientosOrdenados(t: Fila): Fila[] {
+  const lista = Array.isArray(t['movimientos']) ? (t['movimientos'] as Fila[]) : [];
+  return [...lista].sort((a, b) => instante(b) - instante(a) || Number(b['id'] ?? 0) - Number(a['id'] ?? 0));
+}
 
 export const metodoMovimiento = (m: Fila): string => (m['metodoPago'] === 'TR' ? 'Transferencia' : 'Efectivo');
 
 export function montoMovimiento(m: Fila): string {
   const c = Math.abs(centavos(m['monto']));
-  return movimientoNegativo(m) && c > 0 ? `−${formatearPrecio(c / 100)}` : formatearPrecio(c / 100);
+  if (c === 0) return formatearPrecio(0);
+  return `${movimientoNegativo(m) ? '−' : '+'}${formatearPrecio(c / 100)}`;
 }
 
 export function conceptoMovimiento(m: Fila): string {

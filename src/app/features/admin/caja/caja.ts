@@ -19,9 +19,10 @@ import { fechaLocal } from '../../../shared/etiquetas';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { opcionesDe } from '../productos/proveedores-producto';
 import {
-  NOTA_DEVOLUCIONES_TRANSF,
+  NOTA_TRANSFERENCIAS,
   TIPOS_MOVIMIENTO,
   conceptoMovimiento,
+  devolucionPorBanco,
   diferenciaEstimada,
   diferenciaTexto,
   hoyGimnasio,
@@ -29,8 +30,10 @@ import {
   metodoMovimiento,
   montoMovimiento,
   movimientoNegativo,
+  movimientosOrdenados,
   resumenCierreSemanal,
-  resumenTurno,
+  resumenEfectivo,
+  resumenTransferencias,
   turnoAbierto,
 } from './caja.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
@@ -45,23 +48,42 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #detalleTurno let-t let-titulo="titulo" let-vacio="vacio" let-nivel="nivel">
-      <dl class="row text-center g-2 mb-2" aria-live="polite">
-        @for (r of resumen(t); track r[0]) {
-          <div class="col-6 col-md">
-            <dt class="small text-body-secondary">{{ r[0] }}</dt>
-            <dd class="fs-5 fw-bold mb-0">{{ r[1] | currency: 'USD' }}</dd>
-          </div>
-        }
-      </dl>
-      <p class="small text-body-secondary mb-3"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ nota }}</p>
+      <div aria-live="polite">
+        <p class="fw-semibold mb-1" role="heading" [attr.aria-level]="nivel"><i class="bi bi-cash-stack" aria-hidden="true"></i> Efectivo (cajón)</p>
+        <dl class="row text-center g-2 mb-3">
+          @for (r of efectivo(t); track r.etiqueta) {
+            <div class="col-6 col-md-3">
+              <div class="h-100 rounded p-2" [class.border]="r.destacado" [class.border-2]="r.destacado" [class.border-primary]="r.destacado">
+                <dt class="small text-body-secondary">{{ r.etiqueta }}@if (r.nota) {<span class="d-block fw-normal" style="font-size: .75rem">{{ r.nota }}</span>}</dt>
+                <dd class="fw-bold mb-0" [class.fs-5]="!r.destacado" [class.fs-4]="r.destacado">{{ r.valor | currency: 'USD' }}</dd>
+              </div>
+            </div>
+          }
+        </dl>
+        <p class="fw-semibold mb-1" role="heading" [attr.aria-level]="nivel"><i class="bi bi-bank" aria-hidden="true"></i> Transferencias (banco)</p>
+        <dl class="row text-center g-2 mb-1">
+          @for (r of transferencias(t); track r.etiqueta) {
+            <div class="col-4 col-md-3">
+              <dt class="small text-body-secondary">{{ r.etiqueta }}</dt>
+              <dd class="fs-5 fw-bold mb-0">{{ r.valor | currency: 'USD' }}</dd>
+            </div>
+          }
+        </dl>
+        <p class="small text-body-secondary mb-3"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ nota }}</p>
+      </div>
       <p class="h6" role="heading" [attr.aria-level]="nivel">Movimientos</p>
       <app-tabla-datos [columnas]="colMovimientos" [filas]="movimientos(t)" [titulo]="titulo" [buscable]="false" vacioTitulo="Aún no hay movimientos" [vacioMensaje]="vacio">
         <ng-template #celda let-m let-col="columna">
           @if (col.clave === 'monto') {
             @if (negativo(m)) {
-              <span class="text-danger text-nowrap"><i class="bi bi-dash-circle" aria-hidden="true"></i> {{ monto(m) }}</span>
+              <span class="text-danger text-nowrap"><i class="bi bi-arrow-up-right" aria-hidden="true"></i> {{ monto(m) }}</span>
             } @else {
-              <span class="text-nowrap">{{ monto(m) }}</span>
+              <span class="text-success text-nowrap"><i class="bi bi-arrow-down-left" aria-hidden="true"></i> {{ monto(m) }}</span>
+            }
+          } @else if (col.clave === 'metodoPago') {
+            <span class="text-nowrap">{{ metodo(m) }}</span>
+            @if (porBanco(m)) {
+              <app-insignia-estado class="ms-1" [vista]="{ texto: 'Por banco', variante: 'info', icono: 'bank' }" />
             }
           }
         </ng-template>
@@ -95,8 +117,8 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
         } @else if (turno(); as t) {
           <p class="mb-2">Turno <strong>{{ t['turno'] ?? t['turnoId'] }}</strong> del {{ fecha(t['fecha']) }} · Responsable: {{ t['empleado'] ?? t['empleadoId'] }} · Estado: <app-insignia-estado [vista]="{ texto: 'Abierto', variante: 'exito', icono: 'check-circle-fill' }" /></p>
           <div class="d-flex flex-wrap gap-2 mb-3">
-            <button type="button" class="btn btn-outline-secondary" (click)="movimiento('EGR')"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> Registrar gasto</button>
-            <button type="button" class="btn btn-outline-secondary" (click)="movimiento('DEV')"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Registrar devolución</button>
+            <button type="button" class="btn btn-primary" (click)="movimiento('EGR')"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> Registrar gasto</button>
+            <button type="button" class="btn btn-primary" (click)="movimiento('DEV')"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Registrar devolución</button>
             <button type="button" class="btn btn-outline-danger" (click)="cerrarTurno(t)"><i class="bi bi-lock" aria-hidden="true"></i> Cerrar turno</button>
           </div>
           <ng-container [ngTemplateOutlet]="detalleTurno" [ngTemplateOutletContext]="{ $implicit: t, titulo: 'Movimientos del turno', nivel: 2, vacio: 'Las ventas, gastos y devoluciones del turno aparecerán aquí.' }" />
@@ -186,7 +208,7 @@ export class Caja implements OnInit {
   protected readonly colMovimientos: ColumnaTabla<Fila>[] = [
     { clave: 'fecha', titulo: 'Hora', valor: (m) => fechaLocal(m['fecha']) },
     { clave: 'tipo', titulo: 'Tipo', valor: (m) => TIPOS_MOVIMIENTO[String(m['tipo'])] ?? String(m['tipo'] ?? '') },
-    { clave: 'metodoPago', titulo: 'Método', valor: (m) => metodoMovimiento(m) },
+    { clave: 'metodoPago', titulo: 'Método', plantilla: true, valor: (m) => metodoMovimiento(m) },
     { clave: 'concepto', titulo: 'Concepto', valor: (m) => conceptoMovimiento(m) },
     { clave: 'monto', titulo: 'Monto', clase: 'text-end', plantilla: true, valor: (m) => montoMovimiento(m) },
   ];
@@ -231,9 +253,12 @@ export class Caja implements OnInit {
     this.pestana.set(p);
   }
 
-  protected readonly resumen = resumenTurno;
-  protected readonly nota = NOTA_DEVOLUCIONES_TRANSF;
+  protected readonly efectivo = resumenEfectivo;
+  protected readonly transferencias = resumenTransferencias;
+  protected readonly nota = NOTA_TRANSFERENCIAS;
   protected readonly negativo = movimientoNegativo;
+  protected readonly metodo = metodoMovimiento;
+  protected readonly porBanco = devolucionPorBanco;
   protected readonly monto = montoMovimiento;
   protected readonly turnoAbierto = turnoAbierto;
   protected readonly diferencia = (c: Fila): string => diferenciaTexto(c['diferencia']).texto;
@@ -241,7 +266,7 @@ export class Caja implements OnInit {
   protected verCuadre(c: Fila): void {
     this.cuadreDetalle.set(this.cuadreDetalle() === c ? null : c);
   }
-  protected movimientos = (t: Fila): Fila[] => (Array.isArray(t['movimientos']) ? (t['movimientos'] as Fila[]) : []);
+  protected readonly movimientos = movimientosOrdenados;
 
   /** Turno abierto de hoy (si no hay, se ofrece abrirlo). */
   protected async pintarTurno(): Promise<void> {

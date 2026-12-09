@@ -7,7 +7,18 @@ import { PermisosService } from '../../../core/services/permisos.service';
 import { DialogoService } from '../../../shared/components/dialogo-confirmacion/dialogo.service';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { Caja } from './caja';
-import { conceptoMovimiento, diferenciaEstimada, diferenciaTexto, montoMovimiento, movimientoNegativo, resumenCierreSemanal, resumenTurno } from './caja.logic';
+import {
+  conceptoMovimiento,
+  devolucionPorBanco,
+  diferenciaEstimada,
+  diferenciaTexto,
+  montoMovimiento,
+  movimientoNegativo,
+  movimientosOrdenados,
+  resumenCierreSemanal,
+  resumenEfectivo,
+  resumenTransferencias,
+} from './caja.logic';
 
 const turno = { id: 5, turno: 'Mañana', fecha: '2026-12-06', saldoInicial: 20, totalIngresos: 30, totalTransf: 0, totalEgresos: 0, saldoFinal: 50, movimientos: [] };
 
@@ -28,19 +39,37 @@ describe('lógica de caja', () => {
 });
 
 describe('devoluciones por transferencia', () => {
-  it('el resumen muestra recibidas, devoluciones y netas', () => {
-    const r = Object.fromEntries(resumenTurno({ totalTransf: 50.1, devolucionesTransf: 20.2 }));
-    expect(r['Transferencias recibidas']).toBe(50.1);
-    expect(r['Devoluciones por transferencia']).toBe(20.2);
-    expect(r['Transferencias netas']).toBeCloseTo(29.9, 10);
-    expect(r['Transferencias (aparte)']).toBeUndefined();
-    expect(Object.fromEntries(resumenTurno({}))['Transferencias netas']).toBe(0);
+  it('el resumen separa efectivo del cajón y transferencias', () => {
+    const tr = Object.fromEntries(resumenTransferencias({ totalTransf: 50.1, devolucionesTransf: 20.2 }).map((r) => [r.etiqueta, r.valor]));
+    expect(tr).toEqual({ Recibidas: 50.1, Devueltas: 20.2, Netas: expect.closeTo(29.9, 10) });
+    expect(resumenTransferencias({}).find((r) => r.etiqueta === 'Netas')?.valor).toBe(0);
+    const ef = resumenEfectivo({ saldoInicial: 20, totalIngresos: 30, totalEgresos: 5, saldoFinal: 45 });
+    expect(ef.map((r) => r.etiqueta)).toEqual(['Saldo inicial', 'Efectivo recibido', 'Egresos', 'Saldo esperado en caja']);
+    expect(ef[2].nota).toBe('gastos y devoluciones en efectivo');
+    expect(ef.filter((r) => r.destacado).map((r) => r.etiqueta)).toEqual(['Saldo esperado en caja']);
+  });
+
+  it('ordena los movimientos del más reciente al más antiguo', () => {
+    const t = {
+      movimientos: [
+        { id: 1, fecha: '2026-12-06T08:00:00' },
+        { id: 3, fecha: '2026-12-06T12:30:00' },
+        { id: 2, fecha: '2026-12-06T10:00:00' },
+        { id: 4, fecha: '2026-12-06T12:30:00' },
+      ],
+    };
+    expect(movimientosOrdenados(t).map((m) => m['id'])).toEqual([4, 3, 2, 1]);
+    expect(t.movimientos.map((m) => m.id)).toEqual([1, 3, 2, 4]);
+    expect(movimientosOrdenados({})).toEqual([]);
   });
 
   it('devoluciones y egresos van en negativo; el concepto indica el método', () => {
     expect(montoMovimiento({ tipo: 'DEV', monto: 5 })).toBe('−$5.00');
     expect(montoMovimiento({ tipo: 'EGR', monto: 2.5 })).toBe('−$2.50');
-    expect(montoMovimiento({ tipo: 'ING', monto: 10 })).toBe('$10.00');
+    expect(montoMovimiento({ tipo: 'ING', monto: 10 })).toBe('+$10.00');
+    expect(montoMovimiento({ tipo: 'ING', monto: 0 })).toBe('$0.00');
+    expect(devolucionPorBanco({ tipo: 'DEV', metodoPago: 'TR' })).toBe(true);
+    expect(devolucionPorBanco({ tipo: 'DEV', metodoPago: 'EF' })).toBe(false);
     expect(movimientoNegativo({ tipo: 'ING' })).toBe(false);
     expect(conceptoMovimiento({ concepto: 'Pago anulado', metodoPago: 'TR' })).toBe('Pago anulado (Transferencia)');
     expect(conceptoMovimiento({ concepto: 'Agua', metodoPago: 'EF' })).toBe('Agua (Efectivo)');
@@ -110,22 +139,44 @@ describe('pantalla de caja', () => {
     expect(api.movimiento).toHaveBeenCalledWith({ tipo: 'DEV', concepto: 'Pago anulado', monto: 5, pagoId: 12 });
   });
 
-  it('pinta las tarjetas, la nota y la devolución en negativo con ícono', async () => {
+  it('pinta efectivo y transferencias, signos, íconos, orden e insignia «Por banco»', async () => {
     api.turnoAbierto.mockReturnValue(
-      of({ ...turno, totalTransf: 40, devolucionesTransf: 15, movimientos: [{ fecha: '2026-12-06T10:00:00', tipo: 'DEV', metodoPago: 'TR', concepto: 'Pago 12 anulado', monto: 15 }] }),
+      of({
+        ...turno,
+        totalTransf: 40,
+        devolucionesTransf: 15,
+        movimientos: [
+          { id: 1, fecha: '2026-12-06T09:00:00', tipo: 'ING', metodoPago: 'EF', concepto: 'Membresía', monto: 30 },
+          { id: 2, fecha: '2026-12-06T10:00:00', tipo: 'DEV', metodoPago: 'TR', concepto: 'Pago 12 anulado', monto: 15 },
+        ],
+      }),
     );
     await (componente as unknown as { pintarTurno(): Promise<void> }).pintarTurno();
     fixture.detectChanges();
-    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('Transferencias recibidas');
-    expect(texto).toContain('Devoluciones por transferencia');
-    expect(texto).toContain('Transferencias netas');
+    const el = fixture.nativeElement as HTMLElement;
+    const texto = el.textContent ?? '';
+    expect(texto).toContain('Efectivo (cajón)');
+    expect(texto).toContain('Transferencias (banco)');
+    expect(texto).toContain('gastos y devoluciones en efectivo');
+    expect(texto).toContain('Devueltas');
     expect(texto).toContain('$25.00');
-    expect(texto).toContain('Las devoluciones por transferencia no salen del efectivo; se devuelven por el banco.');
-    expect(texto).toContain('Pago 12 anulado (Transferencia)');
-    const peligro = (fixture.nativeElement as HTMLElement).querySelector('td .text-danger');
+    expect(texto).toContain('No afectan el efectivo del cajón.');
+    expect(texto).not.toContain('se devuelven por el banco');
+    const filas = Array.from(el.querySelectorAll('tbody tr'));
+    expect(filas[0].textContent).toContain('Pago 12 anulado');
+    expect(filas[1].textContent).toContain('Membresía');
+    const peligro = filas[0].querySelector('td .text-danger');
     expect(peligro?.textContent).toContain('−$15.00');
-    expect(peligro?.querySelector('i.bi')).not.toBeNull();
+    expect(peligro?.querySelector('i.bi-arrow-up-right')).not.toBeNull();
+    expect(filas[0].textContent).toContain('Por banco');
+    const ingreso = filas[1].querySelector('td .text-success');
+    expect(ingreso?.textContent).toContain('+$30.00');
+    expect(ingreso?.querySelector('i.bi-arrow-down-left')).not.toBeNull();
+    expect(filas[1].textContent).not.toContain('Por banco');
+    const botones = Array.from(el.querySelectorAll('button'));
+    expect(botones.find((b) => b.textContent?.includes('Registrar gasto'))?.classList).toContain('btn-primary');
+    expect(botones.find((b) => b.textContent?.includes('Registrar devolución'))?.classList).toContain('btn-primary');
+    expect(botones.find((b) => b.textContent?.includes('Cerrar turno'))?.classList).toContain('btn-outline-danger');
   });
 
   it('el detalle de un cuadre muestra las devoluciones por transferencia', async () => {
@@ -139,9 +190,9 @@ describe('pantalla de caja', () => {
     boton?.click();
     fixture.detectChanges();
     const detalle = el.querySelector('#detalle-cuadre');
-    expect(detalle?.textContent).toContain('Devoluciones por transferencia');
+    expect(detalle?.textContent).toContain('Devueltas');
     expect(detalle?.textContent).toContain('$20.00');
-    expect(detalle?.textContent).toContain('Las devoluciones por transferencia no salen del efectivo');
+    expect(detalle?.textContent).toContain('No afectan el efectivo del cajón.');
     expect(detalle?.textContent).toContain('Limpieza (Efectivo)');
     expect(detalle?.querySelector('td .text-danger')?.textContent).toContain('−$3.00');
   });
