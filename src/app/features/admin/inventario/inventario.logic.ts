@@ -119,3 +119,40 @@ export function cuerpoAjuste(v: Record<string, unknown>, producto: Registro | un
     ...(conLote && v['costoUnit'] !== undefined && v['costoUnit'] !== '' ? { costoUnit: Number(v['costoUnit']) } : {}),
   };
 }
+
+export interface MovimientoVista {
+  texto: string;
+  icono: string;
+  /** Color semántico del texto de la insignia. */
+  tono: 'exito' | 'error' | 'info' | 'advertencia';
+}
+
+/** Insignia del movimiento: Compra, Venta, Devolución cliente, Devolución proveedor o Ajuste (nunca solo color: ícono + texto). */
+export function movimientoVista(codigo: unknown): MovimientoVista {
+  switch (String(codigo ?? '')) {
+    case 'COM':
+      return { texto: 'Compra', icono: 'bag-plus', tono: 'info' };
+    case 'VEN':
+      return { texto: 'Venta', icono: 'cart-check', tono: 'exito' };
+    case 'ANV':
+      return { texto: 'Anulación de venta', icono: 'x-circle', tono: 'advertencia' };
+    case 'DCL':
+      return { texto: 'Devolución cliente', icono: 'arrow-return-left', tono: 'advertencia' };
+    case 'DPR':
+      return { texto: 'Devolución proveedor', icono: 'arrow-return-right', tono: 'advertencia' };
+    case 'AJP':
+    case 'AJN':
+    case 'CAD':
+      return { texto: 'Ajuste', icono: 'sliders', tono: 'info' };
+    default:
+      return { texto: nombreMovimiento(codigo), icono: 'dot', tono: 'info' };
+  }
+}
+
+/** Cantidad con signo: «+5» para entradas, «−3» para salidas (sentido I/E del kárdex). */
+export function cantidadConSigno(k: Registro): { texto: string; sentido: 'entrada' | 'salida' | 'neutro' } {
+  const n = Math.abs(Number(k['cantidad']) || 0);
+  if (k['sentido'] === 'I') return { texto: `+${n}`, sentido: 'entrada' };
+  if (k['sentido'] === 'E') return { texto: `\u2212${n}`, sentido: 'salida' };
+  return { texto: String(k['cantidad'] ?? ''), sentido: 'neutro' };
+}

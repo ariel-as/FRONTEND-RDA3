@@ -1,9 +1,10 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
-import { ClientesApi, VentasApi } from '../../../core/api/fase2.api';
+import { ClientesApi, FacturasApi, VentasApi } from '../../../core/api/fase2.api';
 import { ApiError, Pagina, lista, mensajeDe } from '../../../core/models/api.models';
 import { Registro } from '../../../core/models/dominio.models';
 import { formatearPrecio } from '../../../core/models/presentacion';
@@ -20,6 +21,7 @@ import { DetalleDialogoService } from '../../../shared/detalle-dialogo/detalle-d
 import { fechaLocal } from '../../../shared/etiquetas';
 import { opcionesDeClientes } from '../../../shared/opciones-clientes';
 import { FacturaDialogoService } from '../../../shared/factura/factura-dialogo.service';
+import { esConsumidorFinal, excedeTopeConsumidorFinal, TOPE_CONSUMIDOR_FINAL } from '../../../shared/factura/factura.logic';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { hoyGimnasio } from '../caja/caja.logic';
 import { CONSUMIDOR_FINAL, Cotizacion, LineaVenta, cantidadEnLineas, errorAlAgregar, itemsVenta, leerCotizacion, leerErroresStock, precioDe, puedeCobrar, stockDe, textoStock } from './ventas.logic';
@@ -105,6 +107,12 @@ type Fila = Record<string, unknown>;
           </table>
         </div>
 
+        @if (superaTope()) {
+          <div class="alert alert-warning d-flex gap-2 align-items-start" role="alert">
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            <span>Una venta a CONSUMIDOR FINAL no puede superar {{ tope | currency: 'USD' }} (SRI). Elige un cliente identificado en «Cliente» para poder cobrar.</span>
+          </div>
+        }
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div aria-live="polite" [attr.aria-busy]="cotizando()">
             @if (!lineas().length) {
@@ -119,7 +127,7 @@ type Fila = Record<string, unknown>;
               <p class="small text-danger mb-0" role="alert">{{ errorCotizacion() }}</p>
             }
           </div>
-          <app-boton-accion icono="cash-coin" [deshabilitado]="!cobrable()" motivo="Agrega al menos un producto y espera el total para cobrar." (pulsado)="cobrar()">Cobrar</app-boton-accion>
+          <app-boton-accion icono="cash-coin" [deshabilitado]="!cobrable()" [motivo]="motivoCobro()" (pulsado)="cobrar()">Cobrar</app-boton-accion>
         </div>
       </section>
     }
@@ -185,6 +193,9 @@ export class Ventas implements OnInit, OnDestroy {
   private readonly facturas = inject(FacturaDialogoService);
   private readonly detalle = inject(DetalleDialogoService);
   private readonly mensajes = inject(MensajesService);
+  private readonly facturasApi = inject(FacturasApi);
+  private readonly router = inject(Router);
+  protected readonly tope = TOPE_CONSUMIDOR_FINAL;
 
   protected readonly limite = 20;
   protected readonly puedeCrear = computed(() => this.permisos.puede('ventas:crear'));
@@ -217,6 +228,8 @@ export class Ventas implements OnInit, OnDestroy {
   protected readonly hasta = signal(hoyGimnasio());
   protected readonly canal = signal('');
   protected readonly sinFactura = signal<Set<string>>(new Set());
+  /** Ventas con factura vigente: a consumidor final o a un cliente identificado. */
+  protected readonly ventasConFactura = signal<{ consumidorFinal: Set<string>; identificado: Set<string> }>({ consumidorFinal: new Set(), identificado: new Set() });
 
   protected readonly opcionesProductos = computed<OpcionCombo[]>(() =>
     this.productos().map((p) => ({ valor: String(p['id']), texto: String(p['nombre']), detalle: `${formatearPrecio(precioDe(p))} · ${stockDe(p) > 0 ? `Stock ${stockDe(p)}` : 'Agotado'}` })),
@@ -228,7 +241,9 @@ export class Ventas implements OnInit, OnDestroy {
     const p = this.productoActual();
     return Boolean(p) && stockDe(p) > 0 && cantidadEnLineas(this.lineas(), p?.['id']) < stockDe(p);
   });
-  protected readonly cobrable = computed(() => puedeCobrar(this.clienteElegido(), this.lineas(), this.cotizacion(), this.cotizando()));
+  protected readonly superaTope = computed(() => excedeTopeConsumidorFinal(this.clienteElegido(), this.cotizacion()?.total));
+  protected readonly cobrable = computed(() => puedeCobrar(this.clienteElegido(), this.lineas(), this.cotizacion(), this.cotizando()) && !this.superaTope());
+  protected readonly motivoCobro = computed(() => (this.superaTope() ? `Elige un cliente identificado: consumidor final no puede superar $${TOPE_CONSUMIDOR_FINAL}.` : 'Agrega al menos un producto y espera el total para cobrar.'));
 
   protected readonly columnas: ColumnaTabla<Fila>[] = [
     { clave: 'id', titulo: 'N.º', valor: (v) => String(v['id'] ?? '') },
@@ -400,6 +415,20 @@ export class Ventas implements OnInit, OnDestroy {
 
   private async actualizarSinFactura(): Promise<void> {
     this.sinFactura.set(await this.facturas.idsSinFactura());
+    await this.cargarFacturadas();
+  }
+
+  /** Qué ventas ya tienen factura y a quién (consumidor final no admite anulación ni nota de crédito). */
+  private async cargarFacturadas(): Promise<void> {
+    try {
+      const fs = lista<Fila>((await firstValueFrom(this.facturasApi.listar({ estado: 'E', limit: 100 }))) as never);
+      const consumidorFinal = new Set<string>();
+      const identificado = new Set<string>();
+      fs.filter((f) => f['ventaId']).forEach((f) => (esConsumidorFinal(f) ? consumidorFinal : identificado).add(String(f['ventaId'])));
+      this.ventasConFactura.set({ consumidorFinal, identificado });
+    } catch (e) {
+      this.mensajes.advertencia(`No se pudo saber a quién se facturó cada venta: ${mensajeDe(e, 'intenta de nuevo')}.`);
+    }
   }
 
   protected async listar(): Promise<void> {
@@ -444,7 +473,10 @@ export class Ventas implements OnInit, OnDestroy {
       ...(!anulada && this.sinFactura().has(`venta:${id}`)
         ? [{ texto: 'Generar factura', permiso: 'facturas:generar', etiqueta: `Generar factura de la venta ${id}`, ejecutar: () => this.facturas.ofrecer({ ventaId: id }) } as AccionFila]
         : []),
-      ...(!anulada
+      ...(!anulada && this.ventasConFactura().identificado.has(id)
+        ? [{ texto: 'Devolver', permiso: 'facturas:generar', etiqueta: `Devolver productos de la venta ${id}`, ejecutar: () => void this.router.navigate(['/admin/notas-credito'], { queryParams: { venta: id } }) } as AccionFila]
+        : []),
+      ...(!anulada && !this.ventasConFactura().consumidorFinal.has(id)
         ? [
             {
               texto: 'Anular venta',

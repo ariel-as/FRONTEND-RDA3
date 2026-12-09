@@ -17,7 +17,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
   imports: [ReactiveFormsModule, NgTemplateOutlet, CampoFormulario, ComboboxBusqueda, ResumenErroresFormulario, BotonAccion, Pagos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    dialog { border: 1px solid var(--color-borde); border-radius: .5rem; background: var(--color-superficie); color: var(--color-texto); max-width: min(40rem, calc(100vw - 2rem)); width: 100%; padding: 1.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    dialog { background: var(--color-superficie); color: var(--color-texto); max-width: min(40rem, calc(100vw - 2rem)); width: 100%; max-height: calc(100dvh - 2rem); }
     dialog::backdrop { background: rgb(0 0 0 / 0.6); }
     dialog.fd-ancho { max-width: min(52rem, calc(100vw - 2rem)); }
     /* Formularios largos: 2 columnas en escritorio y 1 en móvil; grupos y textos largos a todo el ancho. */
@@ -26,18 +26,19 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
       .fd-dos > fieldset, .fd-dos > app-campo-formulario:has(textarea) { grid-column: 1 / -1; }
       .fd-dos > .form-check { align-self: center; }
     }
-    .fd-seccion { border: 1px solid var(--color-borde-suave); border-radius: .75rem; padding: .25rem 1rem .25rem; margin-bottom: 1rem; background: color-mix(in srgb, var(--color-superficie-2) 35%, var(--color-superficie)); }
-    .fd-seccion > legend { float: none; width: auto; padding: 0 .4rem; margin: 0 0 .5rem -.4rem; border: 0 !important; display: inline-flex; align-items: center; gap: .4rem; }
-    .fd-acciones { position: sticky; bottom: -1.5rem; z-index: 2; margin: 1rem -1.5rem -1.5rem; padding: .85rem 1.5rem; background: var(--color-superficie); border-top: 1px solid var(--color-borde-suave); }
   `,
   template: `
     @if (servicio.solicitud(); as s) {
-      <dialog #dialogo [class.fd-ancho]="s.campos.length > 5" role="dialog" aria-modal="true" aria-labelledby="fd-titulo" [attr.aria-describedby]="s.mensaje ? 'fd-mensaje' : null" (cancel)="$event.preventDefault(); servicio.cancelar()">
-        <h2 id="fd-titulo" class="h5">{{ s.titulo }}</h2>
-        @if (s.mensaje) {
-          <p id="fd-mensaje">{{ s.mensaje }}</p>
-        }
-        <form [formGroup]="s.form" (ngSubmit)="servicio.enviar()" novalidate [attr.aria-busy]="servicio.ocupado() ? 'true' : null">
+      <dialog #dialogo class="fd" [class.fd-ancho]="s.campos.length > 5" role="dialog" aria-modal="true" aria-labelledby="fd-titulo" [attr.aria-describedby]="s.mensaje ? 'fd-mensaje' : null" (cancel)="$event.preventDefault(); servicio.cancelar()">
+        <header class="fd-encabezado">
+          <span class="fd-icono" [class.fd-icono-peligro]="s.peligro" aria-hidden="true"><i class="bi" [class]="s.peligro ? 'bi-exclamation-triangle' : 'bi-pencil-square'"></i></span>
+          <h2 id="fd-titulo">{{ s.titulo }}</h2>
+        </header>
+        <form class="fd-formulario" [formGroup]="s.form" (ngSubmit)="servicio.enviar()" novalidate [attr.aria-busy]="servicio.ocupado() ? 'true' : null">
+          <div class="fd-cuerpo">
+          @if (s.mensaje) {
+            <p id="fd-mensaje">{{ s.mensaje }}</p>
+          }
           <app-resumen-errores-formulario [form]="s.form" [intentos]="servicio.intentos()" [etiquetas]="etiquetas(s.campos)" [ids]="ids(s.campos)" />
           <ng-template #campo let-c>
             @switch (c.tipo ?? 'text') {
@@ -173,7 +174,8 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
               <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {{ texto }}
             </div>
           }
-          <div class="fd-acciones d-flex flex-wrap justify-content-end gap-2">
+          </div>
+          <div class="fd-pie">
             <button type="button" class="btn btn-outline-secondary" [disabled]="servicio.ocupado()" (click)="servicio.cancelar()">Cancelar</button>
 
             <app-boton-accion type="submit" [tipo]="s.peligro ? 'peligro' : 'primario'" [icono]="s.peligro ? '' : 'check-lg'" [cargando]="servicio.ocupado()" textoCargando="Procesando…">{{ s.textoConfirmar || 'Guardar' }}</app-boton-accion>

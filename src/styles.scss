@@ -12,6 +12,7 @@
 
 @use 'styles/base';
 @use 'styles/publico';
+@use 'styles/formularios';
 
 :root {
   @include t.medidas;

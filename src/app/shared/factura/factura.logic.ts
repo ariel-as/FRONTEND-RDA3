@@ -70,3 +70,22 @@ export function idsDePendientes(pendientes: Reg[]): Set<string> {
   }
   return ids;
 }
+
+export const CEDULA_CONSUMIDOR_FINAL = '9999999999';
+/** Tope del SRI para facturar a consumidor final (USD). */
+export const TOPE_CONSUMIDOR_FINAL = 50;
+
+/** ¿La factura está a nombre de CONSUMIDOR FINAL? Mira el cliente en sus distintas formas de llegar. */
+export function esConsumidorFinal(f: Reg | null | undefined): boolean {
+  if (!f) return false;
+  if (f['esConsumidorFinal'] === true) return true;
+  const c = f['cliente'];
+  const anidado = typeof c === 'object' && c ? (c as Reg) : null;
+  const ids = [f['clienteId'], f['cedula'], f['identificacion'], f['clienteCedula'], f['ruc'], anidado?.['id'], anidado?.['cedula'], anidado?.['identificacion'], typeof c === 'string' ? c : null];
+  if (ids.some((x) => String(x ?? '').trim() === CEDULA_CONSUMIDOR_FINAL)) return true;
+  const nombre = String(anidado?.['nombre'] ?? f['clienteNombre'] ?? f['nombreCliente'] ?? (typeof c === 'string' ? c : ''));
+  return nombre.trim().toUpperCase() === 'CONSUMIDOR FINAL';
+}
+
+/** Una venta a consumidor final por encima del tope exige un cliente identificado. */
+export const excedeTopeConsumidorFinal = (cliente: string, total: number | null | undefined): boolean => cliente === CEDULA_CONSUMIDOR_FINAL && Number(total ?? 0) > TOPE_CONSUMIDOR_FINAL;

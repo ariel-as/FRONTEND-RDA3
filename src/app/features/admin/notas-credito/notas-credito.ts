@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { FacturasApi, NotasCreditoApi, VentasApi } from '../../../core/api/fase2.api';
 import { Pagina, lista, mensajeDe } from '../../../core/models/api.models';
@@ -11,7 +12,7 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
 import { DetalleDialogoService } from '../../../shared/detalle-dialogo/detalle-dialogo.service';
 import { fechaLocal } from '../../../shared/etiquetas';
-import { numeroFactura } from '../../../shared/factura/factura.logic';
+import { esConsumidorFinal, numeroFactura } from '../../../shared/factura/factura.logic';
 import { CampoDialogo, FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { DESTINOS, ESTADOS_NOTA, TIPOS_NOTA, cuerpoDevolucion, errorDevolucion, lineasDevolvibles, origenNota, puedeAnularse, terceroNota } from './notas-credito.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
@@ -72,6 +73,7 @@ export class NotasCredito implements OnInit {
   private readonly permisos = inject(PermisosService);
   private readonly formularios = inject(FormularioDialogoService);
   private readonly detalle = inject(DetalleDialogoService);
+  private readonly ruta = inject(ActivatedRoute);
 
   protected readonly limite = 20;
   protected readonly tipos = Object.entries(TIPOS_NOTA);
@@ -100,6 +102,9 @@ export class NotasCredito implements OnInit {
 
   ngOnInit(): void {
     void this.listar();
+    // Desde Ventas > Devolver: abre directamente la devolución de esa venta.
+    const venta = this.ruta.snapshot.queryParamMap.get('venta');
+    if (venta && this.puedeCrear()) void this.devolverVenta(venta);
   }
 
   private readonly peticiones = new UltimaPeticion();
@@ -166,21 +171,21 @@ export class NotasCredito implements OnInit {
     this.error.set('');
     let opciones: { valor: string; texto: string }[];
     try {
-      const fs = lista<Fila>((await firstValueFrom(this.facturas.listar({ estado: 'E', limit: 100 }))) as never).filter((f) => f['ventaId']);
+      const fs = lista<Fila>((await firstValueFrom(this.facturas.listar({ estado: 'E', limit: 100 }))) as never).filter((f) => f['ventaId'] && !esConsumidorFinal(f));
       opciones = fs.map((f) => ({ valor: String(f['ventaId']), texto: `Factura ${numeroFactura(f)} · venta ${f['ventaId']} · ${formatearPrecio(f['total'])}` }));
     } catch (e) {
       this.error.set(mensajeDe(e, 'No se pudieron cargar las facturas.'));
       return;
     }
     if (!opciones.length) {
-      this.error.set('No hay facturas de venta registradas para devolver.');
+      this.error.set('No hay facturas a clientes identificados para devolver. Las facturas a consumidor final no admiten nota de crédito (SRI).');
       return;
     }
     const eleccion = await this.formularios.abrir({
       titulo: 'Nueva nota de crédito',
       mensaje: 'Elige la factura de la venta a devolver.',
       textoConfirmar: 'Continuar',
-      campos: [{ nombre: 'venta', etiqueta: 'Factura', tipo: 'select', requerido: true, buscable: true, opciones }],
+      campos: [{ nombre: 'venta', etiqueta: 'Factura', tipo: 'select', requerido: true, buscable: true, opciones, ayuda: 'Las facturas a consumidor final no admiten nota de crédito (SRI).' }],
     });
     if (!eleccion) return;
     await this.devolverVenta(String(eleccion.valores['venta']));

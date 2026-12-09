@@ -1,0 +1,219 @@
+// Formularios y superficies (rediseño): tarjetas con encabezado e ícono, superficie elevada con borde y sombra
+// visibles también en modo claro, espaciado por tokens, foco amarillo claro y pie de diálogo fijo.
+// Caja es la referencia y no usa estas reglas (no tiene fieldset ni diálogo propio).
+
+// Superficie elevada: borde y sombra que se ven sobre el fondo gris claro (no solo una línea tenue).
+.card,
+dialog {
+  border: 1px solid var(--pf-borde-superficie);
+  box-shadow: var(--pf-sombra-superficie);
+}
+
+[data-bs-theme] .card {
+  --bs-card-border-color: var(--pf-borde-superficie);
+  box-shadow: var(--pf-sombra-superficie);
+}
+
+// Ritmo vertical de los campos: todos usan el mismo token.
+app-campo-formulario > .mb-3,
+.form-check.pf-interruptor.mb-3 {
+  margin-bottom: var(--pf-espacio-campo) !important;
+}
+
+.form-label,
+.form-check-label {
+  font-weight: 600;
+}
+
+// Campos de 44 px con borde visible (3:1) y foco amarillo claro; el contorno oscuro asegura el contraste del foco.
+.form-control,
+.form-select {
+  min-height: var(--pf-control-alto);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+
+  &:focus,
+  &:focus-visible {
+    border-color: var(--pf-amarillo-claro);
+    box-shadow: 0 0 0 0.25rem var(--pf-foco-claro);
+    outline: 2px solid var(--color-foco);
+    outline-offset: 0;
+  }
+
+  &.is-invalid,
+  &[aria-invalid='true'] {
+    border-color: var(--color-error);
+    border-width: 2px;
+  }
+}
+
+// Ayudas y errores siempre bajo el campo.
+.form-text {
+  display: block;
+  margin-top: 0.3rem;
+}
+
+// Secciones: tarjeta con encabezado (ícono + título) en una banda propia.
+form fieldset:not(.row):has(> legend.fs-6),
+.fd-seccion {
+  border: 1px solid var(--pf-borde-superficie);
+  border-radius: 12px;
+  padding: 0 1rem 0.25rem;
+  margin: 0 0 var(--pf-espacio-seccion);
+  background: var(--color-superficie);
+  box-shadow: var(--pf-sombra-suave);
+  overflow: hidden;
+  min-width: 0;
+
+  > legend.fs-6 {
+    float: left;
+    width: calc(100% + 2rem);
+    margin: 0 -1rem var(--pf-espacio-campo);
+    padding: 0.7rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--color-superficie-2);
+    border: 0;
+    border-bottom: 1px solid var(--pf-borde-superficie);
+    color: var(--color-texto);
+    font-size: 0.9rem !important;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+
+    > .bi {
+      font-size: 1.1rem;
+      color: var(--color-texto-suave);
+    }
+  }
+
+  > legend.fs-6 + * {
+    clear: left;
+  }
+}
+
+// Diálogos: encabezado, cuerpo con scroll y pie fijo.
+dialog.fd {
+  display: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.fd-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  background: var(--color-superficie-2);
+  border-bottom: 1px solid var(--pf-borde-superficie);
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .fd-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--color-accion-primaria);
+    color: var(--color-texto-sobre-accion);
+    font-size: 1.1rem;
+
+    &.fd-icono-peligro {
+      background: var(--color-error);
+      color: var(--color-fondo);
+    }
+  }
+}
+
+.fd-formulario {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.fd-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 0.5rem;
+}
+
+.fd-pie {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.85rem 1.5rem;
+  background: var(--color-superficie);
+  border-top: 1px solid var(--pf-borde-superficie);
+
+  .btn {
+    min-width: 7.5rem;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .fd-pie .btn {
+    flex: 1 1 100%;
+  }
+}
+
+// Kárdex: insignias de movimiento (color + ícono + texto) y observación en segunda línea, sin cortar.
+.pf-kardex-insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid currentcolor;
+  background: transparent;
+  font-weight: 600;
+  font-size: 0.8rem;
+  white-space: normal;
+  text-align: start;
+
+  &.pf-tono-exito { color: var(--color-exito); }
+  &.pf-tono-error { color: var(--color-error); }
+  &.pf-tono-info { color: var(--color-info); }
+  &.pf-tono-advertencia { color: var(--color-advertencia); }
+}
+
+.pf-kardex-obs {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  max-width: 34ch;
+}
+
+.pf-kardex-mov {
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  .pf-kardex-obs {
+    max-width: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .form-control,
+  .form-select {
+    border-width: 2px;
+  }
+}

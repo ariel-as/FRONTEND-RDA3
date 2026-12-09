@@ -1,5 +1,5 @@
 import { resolverEstado } from '../../../shared/estados';
-import { coincideEstado, cuerpoAjuste, cuerpoEntrada, errorAjuste, esFefo, estadoParaServidor, nombreMovimiento, puedeDarseDeBaja, tipoInventarioTexto } from './inventario.logic';
+import { cantidadConSigno, movimientoVista, coincideEstado, cuerpoAjuste, cuerpoEntrada, errorAjuste, esFefo, estadoParaServidor, nombreMovimiento, puedeDarseDeBaja, tipoInventarioTexto } from './inventario.logic';
 
 describe('inventario.logic', () => {
   it('la insignia de lote distingue los dos casos de C', () => {
@@ -58,5 +58,20 @@ describe('inventario.logic', () => {
     expect(esFefo({ ...lote, producto: { controlaCaducidad: 'N' } })).toBe(false);
     expect(esFefo(lote)).toBe(true);
     expect(tipoInventarioTexto({ productoId: '1' })).toContain('FIFO');
+  });
+});
+
+describe('kárdex legible', () => {
+  it('agrupa los movimientos en insignias con ícono', () => {
+    expect(movimientoVista('COM').texto).toBe('Compra');
+    expect(movimientoVista('DCL').texto).toBe('Devolución cliente');
+    expect(movimientoVista('DPR').texto).toBe('Devolución proveedor');
+    expect(['AJP', 'AJN', 'CAD'].map((c) => movimientoVista(c).texto)).toEqual(['Ajuste', 'Ajuste', 'Ajuste']);
+    expect(movimientoVista('VEN').icono).toBeTruthy();
+  });
+  it('la cantidad lleva signo según el sentido', () => {
+    expect(cantidadConSigno({ cantidad: 5, sentido: 'I' })).toEqual({ texto: '+5', sentido: 'entrada' });
+    expect(cantidadConSigno({ cantidad: -3, sentido: 'E' })).toEqual({ texto: '\u22123', sentido: 'salida' });
+    expect(cantidadConSigno({ cantidad: 2 }).sentido).toBe('neutro');
   });
 });

@@ -39,6 +39,10 @@ $azul-300: #8ec5ff;
   --color-advertencia: #{$ambar-800};
   --color-info: #{$azul-700};
   --color-foco: #{$carbon-900};
+  --pf-borde-superficie: #949494;
+  --pf-sombra-superficie: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 18px rgb(0 0 0 / 0.12);
+  --pf-sombra-suave: 0 1px 3px rgb(0 0 0 / 0.1);
+  --pf-foco-claro: rgb(255 224 51 / 0.55);
 }
 
 @mixin tema-oscuro {
@@ -58,6 +62,10 @@ $azul-300: #8ec5ff;
   --color-advertencia: #{$ambar-300};
   --color-info: #{$azul-300};
   --color-foco: #{$amarillo-500};
+  --pf-borde-superficie: #4d4d4d;
+  --pf-sombra-superficie: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 22px rgb(0 0 0 / 0.45);
+  --pf-sombra-suave: 0 1px 3px rgb(0 0 0 / 0.4);
+  --pf-foco-claro: rgb(255 224 51 / 0.35);
 }
 
 // ---- Medidas de formulario (iguales en los dos temas) ----
@@ -67,6 +75,8 @@ $azul-300: #8ec5ff;
   --pf-etiqueta-margen: 0.35rem;
   --pf-etiqueta-espacio: calc(var(--pf-etiqueta-alto) + var(--pf-etiqueta-margen));
   --pf-control-alto: 44px;
+  --pf-espacio-campo: 1rem;
+  --pf-espacio-seccion: 1.25rem;
 }
 
 // ---- Sitio público: tipografía y acento (iguales en los dos temas) ----

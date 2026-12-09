@@ -19,7 +19,7 @@ import { FormularioDialogoService } from '../../../shared/formulario-dialogo/for
 import { hoyGimnasio } from '../caja/caja.logic';
 import {
   OPCIONES_ESTADO_LOTE, TIPOS_KARDEX, coincideEstado, cuerpoAjuste, cuerpoEntrada, errorAjuste, esFefo, estadoParaServidor,
-  nombreMovimiento, proximaCaducidad, puedeDarseDeBaja, situacionCaducidad, tipoInventarioTexto,
+  cantidadConSigno, movimientoVista, proximaCaducidad, puedeDarseDeBaja, situacionCaducidad, tipoInventarioTexto,
 } from './inventario.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
@@ -156,7 +156,30 @@ const dinero = (x: unknown): string => (x === null || x === undefined || x === '
             <button type="button" class="btn btn-outline-secondary" (click)="limpiarKardex()">Limpiar</button>
           </div>
         </div>
-        <app-tabla-datos [columnas]="columnasKardex()" [filas]="kardexVista()" titulo="Kárdex del producto" [cargando]="cargandoKardex()" [buscable]="false" [vacioTitulo]="productoKardex.value ? 'Sin movimientos' : 'Elige un producto'" [vacioMensaje]="productoKardex.value ? 'Este producto no tiene movimientos con ese filtro.' : 'Aquí verás el kárdex del producto elegido.'" />
+        <app-tabla-datos [columnas]="columnasKardex()" [filas]="kardexVista()" titulo="Kárdex del producto" [cargando]="cargandoKardex()" [buscable]="false" [vacioTitulo]="productoKardex.value ? 'Sin movimientos' : 'Elige un producto'" [vacioMensaje]="productoKardex.value ? 'Este producto no tiene movimientos con ese filtro.' : 'Aquí verás el kárdex del producto elegido.'">
+          <ng-template #celda let-k let-c="columna">
+            @switch (c.clave) {
+              @case ('tipo') {
+                @let m = movimiento(k);
+                <div class="text-start pf-kardex-mov" [attr.title]="detalleKardex(k)">
+                  <span class="badge pf-kardex-insignia" [class]="'pf-tono-' + m.tono"><i class="bi" [class]="'bi-' + m.icono" aria-hidden="true"></i> {{ m.texto }}</span>
+                  @if (k['observacion']) {
+                    <small class="d-block text-body-secondary mt-1 pf-kardex-obs">{{ k['observacion'] }}</small>
+                  }
+                </div>
+              }
+              @case ('cantidad') {
+                @let q = cantidad(k);
+                <span class="fw-semibold text-nowrap" [class.text-success]="q.sentido === 'entrada'" [class.text-danger]="q.sentido === 'salida'">
+                  @if (q.sentido !== 'neutro') {
+                    <i class="bi" [class]="q.sentido === 'entrada' ? 'bi-arrow-up-short' : 'bi-arrow-down-short'" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{ q.sentido === 'entrada' ? 'Entrada' : 'Salida' }}</span>
+                  }{{ q.texto }}
+                </span>
+              }
+            }
+          </ng-template>
+        </app-tabla-datos>
       </section>
     }
 
@@ -215,6 +238,8 @@ export class Inventario implements OnInit {
   ];
   protected readonly opcionesEstado = OPCIONES_ESTADO_LOTE;
   protected readonly tiposKardex = Object.entries(TIPOS_KARDEX);
+  protected readonly movimiento = (k: Fila) => movimientoVista(k['tipo']);
+  protected readonly cantidad = (k: Fila) => cantidadConSigno(k);
   protected readonly gruposAlerta: { clave: GrupoAlerta; titulo: string }[] = [
     { clave: 'porCaducar', titulo: 'Lotes por caducar' },
     { clave: 'caducados', titulo: 'Caducados con unidades' },
@@ -284,21 +309,26 @@ export class Inventario implements OnInit {
     { clave: 'acciones', titulo: 'Acciones', plantilla: true },
   ]);
 
+  /** Siete columnas como máximo para entrar en 1280 px sin scroll; el resto del detalle va en el tooltip del movimiento. */
   protected readonly columnasKardex = computed<ColumnaTabla<Fila>[]>(() => [
     { clave: 'fecha', titulo: 'Fecha', valor: (k) => fechaLocal(k['fecha']) },
-    { clave: 'tipo', titulo: 'Movimiento', valor: (k) => nombreMovimiento(k['tipo']) },
+    { clave: 'tipo', titulo: 'Movimiento', plantilla: true },
     { clave: 'lote', titulo: 'Lote', valor: (k) => nombreDe(k['loteProductoId']) },
-    { clave: 'cantidad', titulo: 'Cantidad', clase: 'text-end', valor: (k) => this.cantidadKardex(k) },
+    { clave: 'cantidad', titulo: 'Cantidad', clase: 'text-end', plantilla: true },
+    { clave: 'saldoCantidad', titulo: 'Saldo', clase: 'text-end', valor: (k) => nombreDe(k['saldoCantidad']) },
     ...(this.verCostos()
       ? [
-          { clave: 'costoUnit', titulo: 'Costo unitario', clase: 'text-end', valor: (k: Fila) => dinero(k['costoUnit']) },
-          { clave: 'saldoCantidad', titulo: 'Saldo cantidad', clase: 'text-end', valor: (k: Fila) => nombreDe(k['saldoCantidad']) },
-          { clave: 'costoPromedio', titulo: 'Costo promedio', clase: 'text-end', valor: (k: Fila) => dinero(k['costoPromedio']) },
-          { clave: 'saldoValor', titulo: 'Saldo en valor', clase: 'text-end', valor: (k: Fila) => dinero(k['saldoValor']) },
+          { clave: 'costoPromedio', titulo: 'Costo prom.', clase: 'text-end', valor: (k: Fila) => dinero(k['costoPromedio']) },
+          { clave: 'saldoValor', titulo: 'Saldo valor', clase: 'text-end', valor: (k: Fila) => dinero(k['saldoValor']) },
         ]
-      : [{ clave: 'saldoCantidad', titulo: 'Saldo cantidad', clase: 'text-end', valor: (k: Fila) => nombreDe(k['saldoCantidad']) }]),
-    { clave: 'observacion', titulo: 'Observación', valor: (k) => nombreDe(k['observacion']) },
+      : []),
   ]);
+
+  /** Detalle completo del movimiento (tooltip): nombre, lote, costo unitario y observación. */
+  protected detalleKardex(k: Fila): string {
+    const partes = [movimientoVista(k['tipo']).texto, k['loteProductoId'] ? `Lote ${nombreDe(k['loteProductoId'])}` : '', this.verCostos() && k['costoUnit'] !== undefined && k['costoUnit'] !== null ? `Costo unitario ${dinero(k['costoUnit'])}` : '', nombreDe(k['observacion'])];
+    return partes.filter(Boolean).join(' · ');
+  }
 
   protected readonly columnasProductos: ColumnaTabla<Fila>[] = [
     { clave: 'nombre', titulo: 'Producto', valor: (p) => nombreDe(p['nombre']) },
@@ -356,13 +386,6 @@ export class Inventario implements OnInit {
     if (p['stockVendible'] !== undefined && p['stockVendible'] !== null && Number(p['stockVendible']) !== stock) return `Stock ${stock} (vendible ${Number(p['stockVendible'])}) · hay caducados pendientes de baja`;
     if (stock <= 0) return 'Sin stock';
     return minimo > 0 && stock <= minimo ? `${stock} · Stock mínimo` : String(stock);
-  }
-
-  private cantidadKardex(k: Fila): string {
-    const n = Math.abs(Number(k['cantidad']) || 0);
-    if (k['sentido'] === 'I') return `+${n} Entrada`;
-    if (k['sentido'] === 'E') return `−${n} Salida`;
-    return nombreDe(k['cantidad']);
   }
 
   // ---- Lotes ----

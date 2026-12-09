@@ -85,7 +85,17 @@ describe('pantalla de ventas', () => {
     c.cotizando.set(false);
     c.cliente.setValue('');
     expect(c.cobrable()).toBe(false);
+    c.cliente.setValue('1712345678');
+    expect(c.cobrable()).toBe(true);
+  });
+
+  it('consumidor final por encima de $50 no se puede cobrar hasta elegir un cliente identificado', () => {
+    c.lineas.set([linea]);
+    c.cotizacion.set({ ...cot, total: 50.01 });
+    c.cotizando.set(false);
     c.cliente.setValue(CONSUMIDOR_FINAL);
+    expect(c.cobrable()).toBe(false);
+    c.cotizacion.set({ ...cot, total: 50 });
     expect(c.cobrable()).toBe(true);
   });
 
