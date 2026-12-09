@@ -38,7 +38,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       </dl>
       <ng-content select="[aviso]" />
       <div class="pf-resumen-accion"><ng-content /></div>
-      <p class="pf-resumen-pago"><span class="pf-paso pf-paso-chico" aria-hidden="true">3</span> Forma de pago al cobrar</p>
+      <p class="pf-resumen-pago"><span class="pf-form-paso pf-form-paso-chico" aria-hidden="true">3</span> Forma de pago al cobrar</p>
     </section>
   `,
 })

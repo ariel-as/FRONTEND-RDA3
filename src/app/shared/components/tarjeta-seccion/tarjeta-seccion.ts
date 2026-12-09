@@ -7,11 +7,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-tarjeta-seccion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'pf-tarjeta d-block' },
+  host: { class: 'pf-form-tarjeta d-block' },
   template: `
     <header class="pf-tarjeta-enc">
       @if (paso()) {
-        <span class="pf-paso" aria-hidden="true">{{ paso() }}</span>
+        <span class="pf-form-paso" aria-hidden="true">{{ paso() }}</span>
       } @else if (icono()) {
         <i class="bi pf-tarjeta-icono" [class]="'bi-' + icono()" aria-hidden="true"></i>
       }

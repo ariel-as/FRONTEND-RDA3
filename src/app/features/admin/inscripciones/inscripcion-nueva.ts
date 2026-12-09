@@ -32,7 +32,7 @@ const NOMBRES_TABLA: Record<string, string> = { membresia_promocion: 'las promoc
       <h2 id="titulo-nueva-inscripcion" class="h5 mb-3">Nueva inscripción en el local</h2>
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate [attr.aria-busy]="guardando() ? 'true' : null">
         <app-resumen-errores-formulario [form]="form" [intentos]="intentos()" [etiquetas]="{ clienteId: 'Titular', membresiaId: 'Plan' }" [ids]="{ clienteId: 'ni-clienteId-entrada', membresiaId: 'ni-membresiaId' }" />
-        <div class="pf-pasos">
+        <div class="pf-form-pasos">
           <div>
             <app-tarjeta-seccion [paso]="1" titulo="Cliente" ayuda="¿Quién se inscribe?">
               <app-combobox-busqueda etiqueta="Titular *" icono="person" [opciones]="opcionesClientes()" formControlName="clienteId" ayuda="Si no está registrado, créalo antes en Clientes." [obligatorio]="true" (busqueda)="buscarCliente($event)" />

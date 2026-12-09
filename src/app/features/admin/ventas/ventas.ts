@@ -44,7 +44,7 @@ type Fila = Record<string, unknown>;
     @if (puedeCrear()) {
       <section class="mb-4" aria-labelledby="titulo-nueva-venta">
         <h2 id="titulo-nueva-venta" class="h5 mb-3">Nueva venta</h2>
-        <div class="pf-pasos">
+        <div class="pf-form-pasos">
           <div>
             <app-tarjeta-seccion [paso]="1" titulo="Cliente" ayuda="¿A quién se le vende?">
               <app-combobox-busqueda etiqueta="Cliente" icono="person" [opciones]="opcionesClientes()" [formControl]="cliente" ayuda="Elige al cliente o deja CONSUMIDOR FINAL." [obligatorio]="true" (elegido)="alCambiarCliente()" (busqueda)="buscarCliente($event)" />

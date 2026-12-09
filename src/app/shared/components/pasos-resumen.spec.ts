@@ -13,14 +13,14 @@ function crear<T>(tipo: new () => T, entradas: Record<string, unknown>): HTMLEle
 describe('Tarjeta de sección', () => {
   it('con número de paso muestra el círculo y lo anuncia a los lectores', () => {
     const el = crear(TarjetaSeccion, { titulo: 'Cliente', paso: 1, ayuda: 'Ayuda corta' });
-    expect(el.querySelector('.pf-paso')?.textContent?.trim()).toBe('1');
+    expect(el.querySelector('.pf-form-paso')?.textContent?.trim()).toBe('1');
     expect(el.querySelector('h3')?.textContent).toContain('Paso 1');
     expect(el.querySelector('.pf-tarjeta-ayuda')?.textContent).toBe('Ayuda corta');
   });
 
   it('sin paso usa el ícono', () => {
     const el = crear(TarjetaSeccion, { titulo: 'Datos', icono: 'box-seam' });
-    expect(el.querySelector('.pf-paso')).toBeNull();
+    expect(el.querySelector('.pf-form-paso')).toBeNull();
     expect(el.querySelector('.bi-box-seam')).not.toBeNull();
   });
 });
