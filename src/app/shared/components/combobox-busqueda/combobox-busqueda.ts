@@ -27,7 +27,7 @@ let contador = 0;
   `,
   template: `
     <div class="position-relative">
-      <label class="form-label" [attr.for]="id + '-entrada'" [id]="id + '-etiqueta'">{{ etiqueta() }}</label>
+      <label class="form-label" [attr.for]="idCampo()" [id]="id + '-etiqueta'">{{ etiqueta() }}</label>
       <div class="input-group">
         <input
           #entrada
@@ -36,7 +36,7 @@ let contador = 0;
           role="combobox"
           autocomplete="off"
           aria-autocomplete="list"
-          [id]="id + '-entrada'"
+          [id]="idCampo()"
           [attr.aria-expanded]="abierto()"
           [attr.aria-controls]="id + '-lista'"
           [attr.aria-activedescendant]="activo() >= 0 ? id + '-op-' + activo() : null"
@@ -64,7 +64,7 @@ let contador = 0;
               }
             </li>
           } @empty {
-            <li class="vacio" role="presentation">{{ opciones().length ? 'Sin coincidencias.' : 'No hay opciones disponibles.' }}</li>
+            <li class="vacio" role="presentation">{{ opciones().length ? 'Sin coincidencias.' : textoVacio() || 'No hay opciones disponibles.' }}</li>
           }
         </ul>
       }
@@ -83,9 +83,16 @@ export class ComboboxBusqueda implements ControlValueAccessor {
   readonly placeholder = input('Escribe para buscar o abre la lista');
   readonly ayuda = input('');
   readonly obligatorio = input(false);
+  /** Id propio del campo de texto (por defecto uno generado). */
+  readonly idEntrada = input('');
+  /** Texto de la lista cuando todavía no hay opciones. */
+  readonly textoVacio = input('');
+  protected readonly idCampo = computed(() => this.idEntrada() || `${this.id}-entrada`);
   readonly elegido = output<OpcionCombo | null>();
   /** Texto que escribe la persona (para pedir resultados al servidor cuando la lista es larga). */
   readonly busqueda = output<string>();
+  /** Enter con la lista abierta y sin opción resaltada: entrega el texto escrito. */
+  readonly enterLibre = output<string>();
 
   protected readonly valor = signal('');
   protected readonly texto = signal('');
@@ -170,6 +177,10 @@ export class ComboboxBusqueda implements ControlValueAccessor {
       e.preventDefault();
       const o = this.visibles()[this.activo()];
       if (o) this.elegir(o);
+      else {
+        this.cerrar();
+        this.enterLibre.emit(this.texto());
+      }
     } else if (e.key === 'Escape' && this.abierto()) {
       e.preventDefault();
       e.stopPropagation();

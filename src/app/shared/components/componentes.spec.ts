@@ -264,6 +264,30 @@ describe('componentes compartidos', () => {
       f.detectChanges();
       expect(entrada.getAttribute('aria-expanded')).toBe('false');
     });
+
+    @Component({
+      imports: [ComboboxBusqueda],
+      template: `<app-combobox-busqueda etiqueta="Cédula" idEntrada="cedula-x" textoVacio="Escribe al menos 3 letras." [opciones]="opciones" (enterLibre)="libre = $event" />`,
+    })
+    class AnfitrionLibre {
+      opciones: OpcionCombo[] = [];
+      libre = '';
+    }
+
+    it('usa el id dado, avisa sin opciones y Enter sin opción entrega el texto escrito', () => {
+      const f = TestBed.createComponent(AnfitrionLibre);
+      f.detectChanges();
+      const entrada = html(f).querySelector('#cedula-x') as HTMLInputElement;
+      expect(html(f).querySelector('label')?.getAttribute('for')).toBe('cedula-x');
+      entrada.value = '1712345678';
+      entrada.dispatchEvent(new Event('input'));
+      f.detectChanges();
+      expect(html(f).textContent).toContain('Escribe al menos 3 letras.');
+      entrada.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      f.detectChanges();
+      expect(f.componentInstance.libre).toBe('1712345678');
+      expect(entrada.getAttribute('aria-expanded')).toBe('false');
+    });
   });
 
   describe('campo-formulario y resumen-errores-formulario', () => {

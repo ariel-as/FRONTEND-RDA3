@@ -7,7 +7,7 @@ test('17) pase diario en efectivo para un cliente sin plan y su ingreso', async 
   const c = await crearCliente(page);
 
   await abrir(page, '/admin/entradas');
-  await page.getByRole('button', { name: 'Cobrar pase diario' }).click();
+  await page.getByRole('button', { name: 'Pase diario (cliente nuevo)' }).click();
   const d = dialogoNombrado(page, 'Cobrar pase diario');
   await expect(d).toBeVisible();
   await d.locator('#fd-clienteId').fill(c.cedula);
