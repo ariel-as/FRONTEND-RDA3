@@ -13,13 +13,77 @@ export interface LineaOrden {
   costoUnit: number;
   cantidad: number;
   cantidadMinima: number;
+  /** Solo en productos que se compran por empaque (factor > 1); `cantidad` sigue en unidades. */
+  empaque?: Empaque;
+  empaques?: number;
+  sueltas?: number;
+}
+
+/** Presentación de compra que viene del catálogo del proveedor. */
+export interface Empaque {
+  unidades: number;
+  nombre: string;
+  permiteSueltas: boolean;
+}
+
+/** Empaque de un registro del catálogo o de una línea de orden; `undefined` si se compra por unidad. */
+export function empaqueDe(c: Registro): Empaque | undefined {
+  const unidades = num(c['unidadesEmpaque']);
+  if (unidades <= 1) return undefined;
+  return { unidades, nombre: String(c['nombreEmpaque'] ?? '').trim(), permiteSueltas: c['permiteSueltas'] === 'S' };
+}
+
+function singular(nombre: string): string {
+  const n = nombre.toLowerCase() || 'empaque';
+  if (n.endsWith('ones')) return `${n.slice(0, -4)}ón`;
+  return n.endsWith('s') ? n.slice(0, -1) : n;
+}
+
+function plural(nombre: string): string {
+  const n = singular(nombre);
+  if (n.endsWith('ón')) return `${n.slice(0, -2)}ones`;
+  return /[aeiouáéíóú]$/.test(n) || !/[dljnrz]$/.test(n) ? `${n}s` : `${n}es`;
+}
+
+/** «Paquetes», «Cajas»… para la etiqueta del campo. */
+export function etiquetaEmpaques(e: Empaque): string {
+  const p = plural(e.nombre);
+  return p.charAt(0).toUpperCase() + p.slice(1);
+}
+
+const contar = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
+
+/** «2 paquetes + 4 sueltas = 52 unidades» (línea de una orden nueva). */
+export function resumenEmpaques(l: LineaOrden): string {
+  if (!l.empaque) return '';
+  const partes = [contar(l.empaques ?? 0, singular(l.empaque.nombre), plural(l.empaque.nombre))];
+  if (l.sueltas) partes.push(contar(l.sueltas, 'suelta', 'sueltas'));
+  return `${partes.join(' + ')} = ${contar(l.cantidad, 'unidad', 'unidades')}`;
+}
+
+/** «(2 paquetes de 24 + 4 sueltas)» junto a una cantidad en unidades; vacío si se compra por unidad. */
+export function equivalenteEmpaques(cantidad: number, e: Empaque | undefined): string {
+  if (!e || !(cantidad > 0)) return '';
+  const llenos = Math.floor(cantidad / e.unidades);
+  const resto = cantidad % e.unidades;
+  const partes: string[] = [];
+  if (llenos) partes.push(`${contar(llenos, singular(e.nombre), plural(e.nombre))} de ${e.unidades}`);
+  if (resto) partes.push(contar(resto, 'suelta', 'sueltas'));
+  return `(${partes.join(' + ')})`;
+}
+
+/** La cantidad de la línea (en unidades) a partir de los empaques y las sueltas. */
+export function conEmpaques(l: LineaOrden, cambio: { empaques?: number; sueltas?: number }): LineaOrden {
+  const empaques = cambio.empaques ?? l.empaques ?? 0;
+  const sueltas = cambio.sueltas ?? l.sueltas ?? 0;
+  return { ...l, empaques, sueltas, cantidad: empaques * (l.empaque?.unidades ?? 1) + sueltas };
 }
 
 export const minimoLinea = (c: { cantidadMinima?: unknown } | Registro): number => Math.max(1, num((c as { cantidadMinima?: unknown }).cantidadMinima));
 
 /** Línea nueva desde un registro del catálogo; la cantidad inicial es el mínimo del proveedor. */
 export function lineaDesdeCatalogo(c: Registro): LineaOrden {
-  return {
+  const linea: LineaOrden = {
     productoId: String(c['productoId']),
     nombre: String(c['nombre'] ?? c['productoId']),
     codigo: String(c['codigo'] ?? c['productoId']),
@@ -27,6 +91,10 @@ export function lineaDesdeCatalogo(c: Registro): LineaOrden {
     cantidad: minimoLinea(c),
     cantidadMinima: num(c['cantidadMinima']),
   };
+  const empaque = empaqueDe(c);
+  if (!empaque) return linea;
+  // La cantidad inicial son los empaques completos que cubren el mínimo.
+  return conEmpaques({ ...linea, empaque }, { empaques: Math.ceil(minimoLinea(c) / empaque.unidades), sueltas: 0 });
 }
 
 export const totalOrden = (lineas: LineaOrden[]): number => lineas.reduce((t, l) => t + l.costoUnit * l.cantidad, 0);
@@ -37,11 +105,21 @@ export function erroresOrden(lineas: LineaOrden[]): { general?: string; lineas: 
   if (!lineas.length) return { general: 'Agrega al menos un producto a la orden.', lineas: porLinea };
   for (const l of lineas) {
     const min = Math.max(1, l.cantidadMinima);
-    if (!Number.isInteger(l.cantidad) || l.cantidad < min) {
+    const error = l.empaque ? errorEmpaques(l, l.empaque) : '';
+    if (error) porLinea[l.productoId] = error;
+    else if (!Number.isInteger(l.cantidad) || l.cantidad < min) {
       porLinea[l.productoId] = l.cantidadMinima ? `La cantidad mínima de ${l.nombre} es ${l.cantidadMinima}.` : 'Escribe una cantidad entera mayor que cero.';
     }
   }
   return { lineas: porLinea };
+}
+
+function errorEmpaques(l: LineaOrden, e: Empaque): string {
+  const empaques = l.empaques ?? 0;
+  const sueltas = l.sueltas ?? 0;
+  if (!Number.isInteger(empaques) || empaques < 0) return `Escribe una cantidad entera de ${plural(e.nombre)}.`;
+  if (e.permiteSueltas && (!Number.isInteger(sueltas) || sueltas < 0 || sueltas >= e.unidades)) return `Las unidades sueltas van de 0 a ${e.unidades - 1}.`;
+  return '';
 }
 
 /** Cuerpo de `POST /admin/compras`: solo producto y cantidad (el servidor usa el costo del catálogo). */
@@ -60,6 +138,7 @@ export interface LineaRecepcion {
   pendiente: number;
   cantidad: number;
   costoUnit: number;
+  empaque?: Empaque;
   numFabricante: string;
   fechaCaducidad: string;
   caduca: boolean;
@@ -74,7 +153,9 @@ export function lineasDeRecepcion(orden: Registro, caduca: (productoId: string) 
     const recibido = num(l['recibido']);
     const pendiente = Math.max(0, num(l['pendiente'] ?? pedido - recibido));
     const prod = l['producto'];
+    const empaque = empaqueDe(l);
     return {
+      ...(empaque ? { empaque } : {}),
       productoId: String(l['productoId']),
       producto: String(typeof prod === 'object' && prod ? ((prod as Registro)['nombre'] ?? l['productoId']) : (prod ?? l['nombre'] ?? l['productoId'])),
       pedido,
@@ -121,13 +202,48 @@ export function cuerpoRecepcion(lineas: LineaRecepcion[], observacion: string): 
   };
 }
 
+/** El detalle de la orden con el equivalente en empaques junto a la cantidad de cada línea. */
+export function ordenConEmpaques(orden: Registro): Registro {
+  const items = orden['items'] as Registro[] | undefined;
+  if (!items) return orden;
+  return {
+    ...orden,
+    items: items.map((item) => {
+      const { unidadesEmpaque, nombreEmpaque, permiteSueltas, ...resto } = item;
+      const texto = equivalenteEmpaques(num(item['cantidad']), empaqueDe({ unidadesEmpaque, nombreEmpaque, permiteSueltas }));
+      return texto ? { ...resto, cantidad: `${item['cantidad']} ${texto}` } : resto;
+    }),
+  };
+}
+
+const redondear = (n: number): number => Number(n.toFixed(4));
+const hastaDosDecimales = (n: number): boolean => Math.abs(n * 100 - Math.round(n * 100)) < 1e-7;
+
+export const ERROR_COSTO_EMPAQUE = 'El costo por unidad quedaría con más de 2 decimales; ajusta el costo del empaque.';
+
+export const costoPorEmpaque = (costoUnit: number, unidades: number): number => redondear(costoUnit * unidades);
+
+/** Costo por unidad desde el costo del empaque; `null` si daría más de 2 decimales. */
+export function costoPorUnidad(costoEmpaque: number, unidades: number): number | null {
+  const q = costoEmpaque / unidades;
+  return hastaDosDecimales(q) ? Math.round(q * 100) / 100 : null;
+}
+
 /** Cuerpo del catálogo del proveedor (`PUT /admin/proveedores/:id/productos/:productoId`). */
-export function cuerpoCatalogo(v: Record<string, unknown>, estado?: string): Cuerpo {
+export function cuerpoCatalogo(v: Record<string, unknown>, estado?: string, unidadesGuardadas = 1): Cuerpo {
   const cod = String(v['codigoProveedor'] ?? '').trim();
   return {
     costoUnit: Number(v['costoUnit']),
     ...(cod ? { codigoProveedor: cod } : {}),
     ...(v['cantidadMinima'] ? { cantidadMinima: Number(v['cantidadMinima']) } : {}),
     ...(estado ? { estado } : {}),
+    ...cuerpoEmpaque(v, unidadesGuardadas),
   };
+}
+
+/** Con factor 1 no se envía nada, salvo que antes tuviera empaque y haya que quitarlo. */
+function cuerpoEmpaque(v: Record<string, unknown>, unidadesGuardadas: number): Cuerpo {
+  const unidades = num(v['unidadesEmpaque']) || 1;
+  if (unidades <= 1) return unidadesGuardadas > 1 ? { unidadesEmpaque: 1, nombreEmpaque: null, permiteSueltas: 'N' } : {};
+  return { unidadesEmpaque: unidades, nombreEmpaque: String(v['nombreEmpaque'] ?? '').trim() || null, permiteSueltas: v['permiteSueltas'] ? 'S' : 'N' };
 }

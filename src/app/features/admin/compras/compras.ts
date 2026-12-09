@@ -29,8 +29,8 @@ import { CuentasPorPagar } from './cuentas-por-pagar';
 import { PagoProveedorDialogo } from './pago-proveedor-dialogo';
 import { VENCIDA, estaVencida, puedePagar, seccionPagos, tienePagos, vistaPago } from './pagos-proveedor.logic';
 import {
-  LineaOrden, LineaRecepcion, PATRON_IDENTIFICACION, cuerpoOrden, cuerpoRecepcion, errorLineaRecepcion, errorRecepcion, erroresOrden,
-  lineaDesdeCatalogo, lineasDeRecepcion, minimoLinea, totalOrden,
+  LineaOrden, LineaRecepcion, PATRON_IDENTIFICACION, conEmpaques, cuerpoOrden, cuerpoRecepcion, equivalenteEmpaques, errorLineaRecepcion, errorRecepcion, erroresOrden,
+  etiquetaEmpaques, lineaDesdeCatalogo, lineasDeRecepcion, minimoLinea, ordenConEmpaques, resumenEmpaques, totalOrden,
 } from './compras.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
@@ -112,7 +112,21 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
                         <th scope="row">{{ l.nombre }}<div class="small text-body-secondary fw-normal">{{ l.codigo }}</div></th>
                         <td class="text-end">{{ l.costoUnit | currency: 'USD' }}</td>
                         <td>
-                          <input class="form-control form-control-sm" style="max-width: 7rem" type="number" step="1" inputmode="numeric" [min]="minimo(l)" [value]="l.cantidad" [id]="'orden-cantidad-' + i" [attr.aria-label]="'Cantidad de ' + l.nombre" [attr.aria-invalid]="erroresLinea()[l.productoId] ? 'true' : null" (input)="cambiarCantidad(i, $any($event.target).value)" />
+                          @if (l.empaque; as e) {
+                            <div class="d-flex flex-wrap gap-2">
+                              <label class="small">{{ etiquetaEmpaques(e) }}
+                                <input class="form-control form-control-sm" style="max-width: 7rem" type="number" step="1" inputmode="numeric" min="0" [value]="l.empaques" [id]="'orden-cantidad-' + i" [attr.aria-label]="etiquetaEmpaques(e) + ' de ' + l.nombre" [attr.aria-invalid]="erroresLinea()[l.productoId] ? 'true' : null" (input)="cambiarEmpaques(i, { empaques: numero($any($event.target).value) })" />
+                              </label>
+                              @if (e.permiteSueltas) {
+                                <label class="small">Unidades sueltas
+                                  <input class="form-control form-control-sm" style="max-width: 7rem" type="number" step="1" inputmode="numeric" min="0" [max]="e.unidades - 1" [value]="l.sueltas" [id]="'orden-sueltas-' + i" [attr.aria-label]="'Unidades sueltas de ' + l.nombre" [attr.aria-invalid]="erroresLinea()[l.productoId] ? 'true' : null" (input)="cambiarEmpaques(i, { sueltas: numero($any($event.target).value) })" />
+                                </label>
+                              }
+                            </div>
+                            <div class="small text-body-secondary">{{ resumenEmpaques(l) }} · {{ l.costoUnit * l.cantidad | currency: 'USD' }}</div>
+                          } @else {
+                            <input class="form-control form-control-sm" style="max-width: 7rem" type="number" step="1" inputmode="numeric" [min]="minimo(l)" [value]="l.cantidad" [id]="'orden-cantidad-' + i" [attr.aria-label]="'Cantidad de ' + l.nombre" [attr.aria-invalid]="erroresLinea()[l.productoId] ? 'true' : null" (input)="cambiarCantidad(i, $any($event.target).value)" />
+                          }
                           @if (erroresLinea()[l.productoId]) {
                             <div class="small text-danger" role="alert"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ erroresLinea()[l.productoId] }}</div>
                           }
@@ -164,9 +178,9 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
                   @for (l of recepcion(); track l.productoId; let i = $index) {
                     <tr>
                       <th scope="row">{{ l.producto }}</th>
-                      <td class="text-end">{{ l.pedido }}</td>
+                      <td class="text-end">{{ l.pedido }}@if (l.empaque) { <div class="small text-body-secondary">{{ equivalente(l.pedido, l.empaque) }}</div> }</td>
                       <td class="text-end">{{ l.recibido }}</td>
-                      <td class="text-end">{{ l.pendiente }}</td>
+                      <td class="text-end">{{ l.pendiente }}@if (l.empaque) { <div class="small text-body-secondary">{{ equivalente(l.pendiente, l.empaque) }}</div> }</td>
                       <td>
                         <input class="form-control form-control-sm" style="min-width: 5.5rem" type="number" min="0" [max]="l.pendiente" step="1" inputmode="numeric" [value]="l.cantidad" [id]="'rec-cantidad-' + i" [attr.aria-label]="'Cantidad a recibir de ' + l.producto" [attr.aria-invalid]="l.error ? 'true' : null" [disabled]="l.pendiente === 0" (input)="cambiarRecepcion(i, { cantidad: numero($any($event.target).value) })" />
                         @if (l.error) {
@@ -372,6 +386,9 @@ export class Compras implements OnInit {
   ];
 
   protected minimo = minimoLinea;
+  protected readonly etiquetaEmpaques = etiquetaEmpaques;
+  protected readonly resumenEmpaques = resumenEmpaques;
+  protected readonly equivalente = equivalenteEmpaques;
   protected numero = (v: string): number => (v === '' ? 0 : Number(v));
 
   ngOnInit(): void {
@@ -475,7 +492,7 @@ export class Compras implements OnInit {
 
   /** Detalle de la orden con la sección «Pagos» (resumen y lista) cuando ya tiene recepción. */
   private async detalleConPagos(id: string, o: Fila): Promise<Fila> {
-    const orden = desenvolver(await firstValueFrom(this.api.detalle(id)));
+    const orden = ordenConEmpaques(desenvolver(await firstValueFrom(this.api.detalle(id))));
     if (o['estadoPago'] === null || o['estadoPago'] === undefined || !this.puedeVerPagos()) return orden;
     try {
       return { ...orden, pagos: seccionPagos(desenvolver(await firstValueFrom(this.api.pagos(id)))) };
@@ -542,6 +559,11 @@ export class Compras implements OnInit {
   }
   protected cambiarCantidad(i: number, valor: string): void {
     this.lineasOrden.update((ls) => ls.map((l, j) => (j === i ? { ...l, cantidad: Number(valor) || 0 } : l)));
+    this.erroresLinea.set({});
+  }
+
+  protected cambiarEmpaques(i: number, cambio: { empaques?: number; sueltas?: number }): void {
+    this.lineasOrden.update((ls) => ls.map((l, j) => (j === i ? conEmpaques(l, cambio) : l)));
     this.erroresLinea.set({});
   }
 

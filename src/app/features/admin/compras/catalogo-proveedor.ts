@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { AbstractControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
@@ -10,9 +11,9 @@ import { AccionFila, AccionesFila } from '../../../shared/acciones-fila/acciones
 import { InsigniaEstado } from '../../../shared/components/insignia-estado/insignia-estado';
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
-import { CampoDialogo } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
+import { CampoDialogo, Valores } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
-import { cuerpoCatalogo } from './compras.logic';
+import { ERROR_COSTO_EMPAQUE, costoPorEmpaque, costoPorUnidad, cuerpoCatalogo } from './compras.logic';
 
 type Fila = Record<string, unknown>;
 
@@ -32,6 +33,56 @@ const camposCatalogo = (it: Fila = {}): CampoDialogo[] => [
   },
   { nombre: 'cantidadMinima', etiqueta: 'Cantidad mínima por pedido (opcional)', tipo: 'number', paso: '1', min: 1, inputmode: 'numeric', valor: (it['cantidadMinima'] as number | undefined) ?? '' },
 ];
+
+const porEmpaque = (v: Valores): boolean => Number(v['unidadesEmpaque']) > 1;
+
+/** Campos de compra por empaque (solo al editar); nombre, sueltas y costo del empaque aparecen con factor > 1. */
+export function camposEmpaque(it: Fila = {}): CampoDialogo[] {
+  const unidades = Number(it['unidadesEmpaque']) || 1;
+  return [
+    { nombre: 'unidadesEmpaque', etiqueta: 'Unidades por empaque', tipo: 'number', paso: '1', min: 1, max: 1000, patron: '^\\d*$', mensajePatron: 'Escribe un número entero.', inputmode: 'numeric', valor: unidades, ayuda: 'Déjalo en 1 si se compra por unidad. Ej.: 24 para un paquete de agua.' },
+    { nombre: 'nombreEmpaque', etiqueta: 'Nombre del empaque', maxlength: 20, placeholder: 'Paquete, Caja', valor: String(it['nombreEmpaque'] ?? ''), visibleSi: porEmpaque },
+    { nombre: 'permiteSueltas', etiqueta: 'Acepta unidades sueltas', tipo: 'checkbox', valor: it['permiteSueltas'] === 'S', visibleSi: porEmpaque },
+    { nombre: 'costoEmpaque', etiqueta: 'Costo por empaque', tipo: 'number', paso: '0.01', min: 0, inputmode: 'decimal', valor: unidades > 1 ? costoPorEmpaque(Number(it['costoUnit']) || 0, unidades) : '', visibleSi: porEmpaque },
+  ];
+}
+
+/** Mantiene a la par el costo por unidad y el costo por empaque; el que se escribe manda. */
+export function enlazarCostos(): (v: Valores, form: FormGroup) => void {
+  let anterior: { unit: unknown; unidades: unknown; empaque: unknown } | null = null;
+  const validar = (c: AbstractControl): ValidationErrors | null => {
+    const unidades = Number(c.parent?.get('unidadesEmpaque')?.value);
+    if (!(unidades > 1) || c.value === '' || c.value === null) return null;
+    return costoPorUnidad(Number(c.value), unidades) === null ? { patron: ERROR_COSTO_EMPAQUE } : null;
+  };
+  return (_v, form) => {
+    const { costoUnit, unidadesEmpaque, costoEmpaque } = form.controls;
+    const unidades = Number(unidadesEmpaque.value);
+    const actual = { unit: costoUnit.value, unidades: unidadesEmpaque.value, empaque: costoEmpaque.value };
+    const previo = anterior;
+    anterior = actual;
+    if (!previo) {
+      costoEmpaque.addValidators(validar);
+      costoEmpaque.updateValueAndValidity();
+      return;
+    }
+    if (!(unidades > 1)) return;
+    if (actual.unidades !== previo.unidades || actual.unit !== previo.unit) {
+      if (actual.unit === '' || actual.unit === null) return;
+      const empaque = costoPorEmpaque(Number(actual.unit), unidades);
+      anterior = { ...actual, empaque };
+      costoEmpaque.setValue(empaque);
+    } else if (actual.empaque !== previo.empaque && actual.empaque !== '' && actual.empaque !== null) {
+      const unit = costoPorUnidad(Number(actual.empaque), unidades);
+      if (unit === null) {
+        costoEmpaque.markAsTouched();
+        return;
+      }
+      anterior = { ...actual, unit };
+      costoUnit.setValue(unit);
+    }
+  };
+}
 
 /** Catálogo del proveedor (subpantalla de Compras, enlace profundo `?catalogo=ID`): productos que vende con su costo pactado. */
 @Component({
@@ -130,10 +181,13 @@ export class CatalogoProveedor implements OnInit {
           this.formularios.formulario({
             titulo: `Editar ${nombre} en el catálogo`,
             campos: [
-              ...camposCatalogo(x),
+              ...camposCatalogo(x).slice(0, 1),
+              ...camposEmpaque(x),
+              ...camposCatalogo(x).slice(1),
               { nombre: 'estado', etiqueta: 'Estado', tipo: 'select', valor: String(x['estado'] ?? 'A'), opciones: [{ valor: 'A', texto: 'Activo' }, { valor: 'I', texto: 'Inactivo' }] },
             ],
-            alConfirmar: (v) => firstValueFrom(this.api.guardarCatalogo(this.proveedor().id, id, cuerpoCatalogo(v, String(v['estado'])))),
+            alConfirmar: (v) => firstValueFrom(this.api.guardarCatalogo(this.proveedor().id, id, cuerpoCatalogo(v, String(v['estado']), Number(x['unidadesEmpaque']) || 1))),
+            alCambiar: enlazarCostos(),
             exito: 'Catálogo actualizado.',
           }),
       },
