@@ -17,6 +17,8 @@ import { cuerpoNuevaInscripcion, limiteAcompanantes, opcionesPlanes, precioPlan,
 
 type Fila = Record<string, unknown>;
 
+const NOMBRES_TABLA: Record<string, string> = { membresia_promocion: 'las promociones del plan', promocion: 'las promociones', empleado: 'quién autoriza' };
+
 /** Nueva inscripción en el local (`data-nueva-inscripcion` de admin-inscripciones.controller.js), con cobro incluido. */
 @Component({
   selector: 'app-inscripcion-nueva',
@@ -103,6 +105,9 @@ type Fila = Record<string, unknown>;
           <p class="small text-body-secondary">Elige el titular y el plan para ver el total y registrar el pago.</p>
         }
 
+        @if (aviso(); as a) {
+          <div class="alert alert-warning" role="status"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> {{ a }}</div>
+        }
         @if (errorGeneral(); as e) {
           <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {{ e }}</div>
         }
@@ -143,6 +148,7 @@ export class InscripcionNueva implements OnInit {
   protected readonly guardando = signal(false);
   protected readonly intentos = signal(0);
   protected readonly errorGeneral = signal('');
+  protected readonly aviso = signal('');
 
   protected readonly planesOpciones = computed(() => opcionesPlanes(this.planes()));
   protected readonly limite = computed(() => limiteAcompanantes(this.planes(), this.planId()));
@@ -178,7 +184,7 @@ export class InscripcionNueva implements OnInit {
     try {
       return lista<Fila>((await firstValueFrom(this.admin.tablaFilas(tabla, { limit: 100, ...params }))) as never);
     } catch (e) {
-      console.warn(`No se pudo leer ${tabla}:`, mensajeDe(e));
+      this.aviso.set(`No se pudo leer ${NOMBRES_TABLA[tabla] ?? tabla}: ${mensajeDe(e, 'intenta de nuevo')}.`);
       return [];
     }
   }
@@ -190,8 +196,9 @@ export class InscripcionNueva implements OnInit {
     this.form.patchValue({ promocionId: '', empAutorizaId: '' });
     this.promocionId.set('');
     const plan = this.planId();
+    this.aviso.set('');
     const relaciones = plan ? await this.filas('membresia_promocion', { membresiaId: plan }) : [];
-    const promos = relaciones.length ? await this.filas('promocion', { estado: 'A' }) : [];
+    const promos = relaciones.length ? await this.filas('promocion', {}) : [];
     this.promociones.set(promocionesVigentes(relaciones, promos, hoyGimnasio()));
   }
 

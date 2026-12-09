@@ -21,11 +21,14 @@ export function limiteAcompanantes(planes: Fila[], planId: unknown): number {
   return Math.max(0, Number(p?.['personas'] || 1) - 1);
 }
 
-/** Promociones activas que aplican al plan y están vigentes hoy. */
+/** Promociones que aplican al plan y están vigentes hoy (la tabla promocion no tiene estado: solo fechaIni/fechaFin). */
 export function promocionesVigentes(relaciones: Fila[], promociones: Fila[], hoy: string): Fila[] {
   const ids = new Set(relaciones.map((r) => String(r['promocionId'])));
   if (!ids.size) return [];
-  return promociones.filter((p) => ids.has(String(p['id'])) && (!p['fechaInicio'] || String(p['fechaInicio']).slice(0, 10) <= hoy) && (!p['fechaFin'] || String(p['fechaFin']).slice(0, 10) >= hoy));
+  return promociones.filter((p) => {
+    const ini = p['fechaIni'] ?? p['fechaInicio'];
+    return ids.has(String(p['id'])) && (!ini || String(ini).slice(0, 10) <= hoy) && (!p['fechaFin'] || String(p['fechaFin']).slice(0, 10) >= hoy);
+  });
 }
 
 /** Cuerpo de `POST /admin/inscripciones`. */

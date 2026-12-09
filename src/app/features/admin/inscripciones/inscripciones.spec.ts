@@ -24,8 +24,8 @@ describe('lógica de inscripciones', () => {
   it('solo ofrece promociones vigentes de ese plan', () => {
     const rel = [{ promocionId: 1 }, { promocionId: 2 }];
     const promos = [
-      { id: 1, fechaInicio: '2026-01-01', fechaFin: '2026-12-31' },
-      { id: 2, fechaInicio: '2026-01-01', fechaFin: '2026-06-30' },
+      { id: 1, fechaIni: '2026-01-01', fechaFin: '2026-12-31' },
+      { id: 2, fechaIni: '2026-01-01', fechaFin: '2026-06-30' },
       { id: 3 },
     ];
     expect(promocionesVigentes(rel, promos, '2026-12-06').map((p) => p['id'])).toEqual([1]);
