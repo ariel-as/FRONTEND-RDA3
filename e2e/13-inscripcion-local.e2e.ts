@@ -4,7 +4,8 @@ test('13) inscripción local pagada en efectivo: Activa en el listado y detalle 
   await entrarAlPanel(page, '/admin');
   await asegurarTurno(page);
   const c = await crearCliente(page);
-  const id = await inscribir(page, c.cedula, 'EF');
+  // El listado oculta los pases diarios por defecto: se usa un plan más largo.
+  const id = await inscribir(page, c.cedula, 'EF', /pase diario/i);
 
   const tabla = await filtrarInscripciones(page, c.cedula);
   const fila = filaPorId(tabla, id);

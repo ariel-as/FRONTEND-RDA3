@@ -4,7 +4,8 @@ test('14) inscripción cobrada por transferencia y anulada por el ADM', async ({
   await entrarAlPanel(page, '/admin');
   await asegurarTurno(page);
   const c = await crearCliente(page);
-  const id = await inscribir(page, c.cedula, 'TR');
+  // El listado oculta los pases diarios por defecto: se usa un plan más largo.
+  const id = await inscribir(page, c.cedula, 'TR', /pase diario/i);
 
   const tabla = await filtrarInscripciones(page, c.cedula);
   const fila = filaPorId(tabla, id);

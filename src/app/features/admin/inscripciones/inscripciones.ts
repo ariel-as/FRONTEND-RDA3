@@ -98,9 +98,11 @@ const nombreIntegrante = (x: Fila): string => {
           <label class="form-label" for="filtro-inscripcion-cliente">Cédula del cliente</label>
           <input id="filtro-inscripcion-cliente" class="form-control" type="search" inputmode="numeric" maxlength="10" autocomplete="off" [value]="clienteId()" (input)="clienteId.set($any($event.target).value); filtrarEnUnRato()" />
         </div>
-        <div class="col-12 col-md-auto d-flex flex-wrap gap-2 pf-accion-campo">
+        <div class="col-12 col-md-auto pf-accion-campo">
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
-          <div class="form-check form-switch pf-interruptor align-self-center mb-0">
+        </div>
+        <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+          <div class="form-check form-switch pf-interruptor mb-0">
             <input id="filtro-inscripcion-diarios" class="form-check-input" type="checkbox" role="switch" [checked]="ocultarDiarios()" (change)="ocultarDiarios.set($any($event.target).checked)" />
             <label class="form-check-label" for="filtro-inscripcion-diarios">Ocultar pases diarios</label>
           </div>
