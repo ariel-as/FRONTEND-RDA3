@@ -19,25 +19,15 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
-    .barra-lateral { width: 17rem; background: #141414; color: #d4d4d4; border-right: 1px solid #262626; transition: width .2s ease; scrollbar-width: thin; scrollbar-color: #404040 #141414; }
-    .barra-lateral::-webkit-scrollbar { width: 8px; }
-    .barra-lateral::-webkit-scrollbar-track { background: #141414; }
-    .barra-lateral::-webkit-scrollbar-thumb { background: #404040; border-radius: 4px; }
-    .barra-lateral .btn-close { filter: invert(1) grayscale(1) brightness(1.5); }
-    .barra-lateral nav ul { border-bottom: 1px solid #262626; padding-bottom: .25rem; }
-    .grupo-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: .5rem .75rem; border: 0; border-radius: .375rem; background: transparent; letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; font-weight: 600; color: #8a8a8a; }
-    .grupo-btn:hover { background: #262626; color: #d4d4d4; }
-    .grupo-btn .flecha { color: #a3a3a3; transition: transform .2s ease; }
+    .barra-lateral { width: 17rem; background: var(--color-superficie); border-right: 1px solid var(--color-borde-suave); transition: width .2s ease; }
+    .grupo-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: .5rem .75rem; border: 0; border-radius: .375rem; background: transparent; letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; font-weight: 600; color: var(--color-texto-suave); }
+    .grupo-btn:hover { background: var(--color-superficie-2); color: var(--color-texto); }
+    .grupo-btn .flecha { transition: transform .2s ease; }
     .grupo-btn[aria-expanded='true'] .flecha { transform: rotate(90deg); }
-    .btn-colapsar { text-transform: none; letter-spacing: 0; font-size: .875rem; color: #d4d4d4; }
-    .btn-colapsar .bi { color: #a3a3a3; }
-    .enlace { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .5rem .75rem; border-radius: .375rem; color: #d4d4d4; text-decoration: none; }
-    .enlace .bi { font-size: 1.1rem; color: #a3a3a3; }
-    .enlace:hover { background: #262626; color: #fff; }
-    .enlace.active, .enlace.active:hover { background: #ffd000; color: #1a1a1a; font-weight: 600; }
-    .enlace.active .bi { color: #1a1a1a; }
-    .barra-lateral a:focus-visible, .barra-lateral button:focus-visible { outline: 2px solid #ffd000; outline-offset: 2px; box-shadow: none; }
-    .enlace.active:focus-visible { outline-color: #fff; }
+    .enlace { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .5rem .75rem; border-radius: .375rem; color: var(--color-texto); text-decoration: none; }
+    .enlace .bi { font-size: 1.1rem; }
+    .enlace:hover { background: var(--color-superficie-2); }
+    .enlace.active { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
     .contenido { transition: margin-left .2s ease; }
     @media (min-width: 1024px) {
       .contenido { margin-left: 17rem; }
@@ -62,7 +52,7 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
       <div class="p-3">
         <div class="d-flex align-items-center justify-content-between mb-3">
           <a routerLink="/admin" class="d-inline-flex" aria-label="Planeta Fitness, panel: ir al dashboard">
-            <img src="img/logo/logo-blanco.svg" class="logo-panel" alt="Planeta Fitness" height="56" />
+            <img src="img/logo/logo-planeta.png" class="logo-panel" alt="Planeta Fitness" width="62" height="56" />
           </a>
           <button type="button" class="btn-close d-lg-none" aria-label="Cerrar el menú" (click)="menuAbierto.set(false)"></button>
         </div>
@@ -90,7 +80,7 @@ const NOMBRES_ROL: Record<string, string> = { ADM: 'Administrador', REC: 'Recepc
           <a class="enlace mt-3" routerLink="/" [attr.title]="colapsado() ? 'Ir al sitio' : null" [attr.aria-label]="colapsado() ? 'Ir al sitio' : null">
             <i class="bi bi-house-door" aria-hidden="true"></i> <span class="texto-menu">Ir al sitio</span>
           </a>
-          <button type="button" class="grupo-btn btn-colapsar d-none d-lg-flex mt-3" [attr.aria-pressed]="colapsado()" [attr.aria-label]="colapsado() ? 'Expandir el menú' : 'Colapsar el menú a solo íconos'" [attr.title]="colapsado() ? 'Expandir el menú' : 'Colapsar el menú'" (click)="alternarColapso()">
+          <button type="button" class="grupo-btn d-none d-lg-flex mt-3" [attr.aria-pressed]="colapsado()" [attr.aria-label]="colapsado() ? 'Expandir el menú' : 'Colapsar el menú a solo íconos'" [attr.title]="colapsado() ? 'Expandir el menú' : 'Colapsar el menú'" (click)="alternarColapso()">
             <i class="bi" [class]="colapsado() ? 'bi-chevron-double-right' : 'bi-chevron-double-left'" aria-hidden="true"></i>
             <span class="texto-menu">Colapsar</span>
           </button>
