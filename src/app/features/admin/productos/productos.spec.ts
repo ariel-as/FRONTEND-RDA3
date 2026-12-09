@@ -159,3 +159,80 @@ describe('desactivar producto', () => {
     expect(admin['desactivarProducto']).toHaveBeenCalledWith('PF1');
   });
 });
+
+describe('editar producto lleva al formulario', () => {
+  let fixture: ComponentFixture<Productos>;
+  let scroll: jest.Mock;
+
+  beforeEach(async () => {
+    scroll = jest.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const admin = {
+      productos: jest.fn(() => of({ data: [{ id: 'PF1', nombre: 'Agua', estado: 'A', stock: 5 }], pagination: { page: 1, total: 1, totalPages: 1 } })),
+      producto: jest.fn(() => of({ data: { id: 'PF1', nombre: 'Agua', estado: 'A', precio: 1, categoriaId: 'BEB' } })),
+      categorias: jest.fn(() => of([])),
+      tablaOpciones: jest.fn(() => of([])),
+    };
+    await TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AdminApi, useValue: admin },
+        { provide: PermisosService, useValue: { puede: () => true, esAdm: () => true } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}), data: {} } } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(Productos);
+    fixture.autoDetectChanges();
+    await estable();
+  });
+
+  /** Espera a que terminen las cargas asíncronas y el renderizado. */
+  async function estable(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+    }
+  }
+
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  const el = () => fixture.nativeElement as HTMLElement;
+
+  it('al pulsar Editar desplaza al formulario, enfoca el primer campo y muestra el aviso; al cancelar vuelve a la tabla y a la fila', async () => {
+    // «Editar» está en el menú «⋯» de la fila.
+    const mas = el().querySelector<HTMLButtonElement>('app-acciones-fila button.mas') as HTMLButtonElement;
+    mas.click();
+    await estable();
+    const boton = [...el().querySelectorAll<HTMLButtonElement>('app-acciones-fila button')].find((b) => b.textContent?.includes('Editar')) as HTMLButtonElement;
+    boton.focus();
+    boton.click();
+    await estable();
+
+    const zona = el().querySelector('#zona-formulario-producto') as HTMLElement;
+    expect(zona).not.toBeNull();
+    expect(scroll.mock.contexts).toContain(zona);
+    expect(scroll).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(zona.contains(document.activeElement)).toBe(true);
+    expect(['INPUT', 'SELECT', 'TEXTAREA']).toContain(document.activeElement?.tagName);
+    expect(zona.textContent).toContain('Editando: Agua (PF1)');
+
+    scroll.mockClear();
+    const cancelar = [...zona.querySelectorAll('button')].find((b) => b.textContent?.includes('Cancelar edición')) as HTMLButtonElement;
+    cancelar.click();
+    await estable();
+
+    expect(scroll.mock.contexts).toContain(el().querySelector('#titulo-listado'));
+    expect(el().textContent).not.toContain('Editando:');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Más acciones (Editar: producto Agua (PF1))');
+  });
+
+  it('Nuevo producto también desplaza al formulario', async () => {
+    const nuevo = [...el().querySelectorAll('button')].find((b) => b.textContent?.includes('Nuevo producto')) as HTMLButtonElement;
+    nuevo.click();
+    await estable();
+    expect(scroll.mock.contexts).toContain(el().querySelector('#zona-formulario-producto'));
+    expect(el().querySelector('#zona-formulario-producto')?.contains(document.activeElement)).toBe(true);
+  });
+});

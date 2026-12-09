@@ -1,5 +1,5 @@
 import { DatePipe, CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
@@ -50,7 +50,15 @@ export function filtrarPorCaducidad(filas: Fila[], filtro: string): Fila[] {
     <app-mensaje tipo="exito" [texto]="exito()" />
 
     @if (modo(); as m) {
-      <app-producto-formulario [modo]="m" [producto]="editando()" [categorias]="categorias()" [unidades]="unidades()" [errorCategorias]="errorCategorias()" [proveedorId]="proveedorNuevo" (guardado)="alGuardar($event)" (cancelado)="cerrarFormulario()" />
+      <div id="zona-formulario-producto" #zonaFormulario>
+        @if (editando(); as e) {
+          <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" role="status">
+            <span>Editando: <strong>{{ e['nombre'] }}</strong> ({{ e['id'] }})</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelarEdicion()">Cancelar edición</button>
+          </div>
+        }
+        <app-producto-formulario [modo]="m" [producto]="editando()" [categorias]="categorias()" [unidades]="unidades()" [errorCategorias]="errorCategorias()" [proveedorId]="proveedorNuevo" (guardado)="alGuardar($event)" (cancelado)="cerrarFormulario()" />
+      </div>
     }
 
     <section class="card card-body mb-4" aria-labelledby="titulo-listado">
@@ -157,6 +165,10 @@ export class Productos implements OnInit {
   private readonly permisos = inject(PermisosService);
   private readonly mensajes = inject(MensajesService);
   private readonly proveedores = viewChild(ProveedoresProducto);
+  private readonly injector = inject(Injector);
+  private readonly zonaFormulario = viewChild<ElementRef<HTMLElement>>('zonaFormulario');
+  /** Botón «Editar» de la fila que abrió la edición, para devolverle el foco. */
+  private origenEdicion: HTMLElement | null = null;
 
   protected readonly limite = 20;
   /** `?nuevoDeProveedor=ID`: el formulario nace en modo proveedor. */
@@ -263,27 +275,81 @@ export class Productos implements OnInit {
   protected nuevo(): void {
     this.exito.set('');
     this.editando.set(null);
+    this.origenEdicion = null;
     this.modo.set('crear');
+    this.irAlFormulario();
   }
   protected cerrarFormulario(): void {
     this.editando.set(null);
+    this.origenEdicion = null;
     this.modo.set(this.proveedorNuevo ? 'proveedor' : null);
+    this.irALaTabla();
+  }
+  /** «Cancelar edición»: vuelve al modo crear y devuelve el foco a la fila editada. */
+  protected cancelarEdicion(): void {
+    const fila = this.editando();
+    const origen = this.origenEdicion;
+    this.editando.set(null);
+    this.origenEdicion = null;
+    this.modo.set('crear');
+    this.irALaTabla(() => this.botonEditarDe(fila, origen)?.focus({ preventScroll: true }));
   }
   protected alGuardar(mensaje: string): void {
     this.exito.set(mensaje);
     if (this.modo() === 'editar') this.cerrarFormulario();
+    else this.irALaTabla();
     void this.listar();
+  }
+
+  private comportamiento(): ScrollBehavior {
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  }
+
+  /** Tras renderizar el formulario: lo desplaza a la vista y enfoca su primer campo. */
+  private irAlFormulario(): void {
+    afterNextRender(
+      () => {
+        const zona = this.zonaFormulario()?.nativeElement;
+        if (!zona) return;
+        zona.scrollIntoView?.({ behavior: this.comportamiento(), block: 'start' });
+        zona.querySelector<HTMLElement>('form input:not([disabled]), form select:not([disabled]), form textarea:not([disabled])')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private irALaTabla(despues?: () => void): void {
+    afterNextRender(
+      () => {
+        document.getElementById('titulo-listado')?.scrollIntoView?.({ behavior: this.comportamiento(), block: 'start' });
+        despues?.();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private botonEditarDe(fila: Registro | null, origen: HTMLElement | null): HTMLElement | null {
+    if (origen?.isConnected) return origen;
+    if (!fila) return null;
+    const etiqueta = `Editar: producto ${String(fila['nombre'] ?? fila['id'])} (${String(fila['id'])})`;
+    // «Editar» puede estar dentro del menú «⋯» (ya cerrado): entonces el foco vuelve a ese botón de la fila.
+    const candidatos = [...document.querySelectorAll<HTMLElement>('app-acciones-fila button')].filter((b) => [etiqueta, `Más acciones (${etiqueta})`].includes(b.getAttribute('aria-label') ?? ''));
+    return candidatos.find((b) => (b as { checkVisibility?: () => boolean }).checkVisibility?.()) ?? candidatos[0] ?? null;
   }
 
   /** Editar precarga los valores reales de `GET /admin/productos/:id`, no los del listado. */
   protected async editar(p: Fila): Promise<void> {
     const id = String(p['id']);
+    const activo = document.activeElement;
+    const origen = activo instanceof HTMLElement && activo !== document.body ? activo : null;
     try {
       const res = (await firstValueFrom(this.admin.producto(id))) as { data?: Registro } | Registro | null;
       const real = ((res as { data?: Registro })?.data ?? res ?? {}) as Registro;
       this.exito.set('');
       this.editando.set({ ...real, imagenUrl: real['imagenUrl'] ?? p['imagenUrl'] ?? '' });
       this.modo.set('editar');
+      this.origenEdicion = origen;
+      this.irAlFormulario();
     } catch (e) {
       this.mensajes.error(mensajeDe(e, 'No se pudo cargar el producto.'));
     }
