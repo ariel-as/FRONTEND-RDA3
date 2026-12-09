@@ -14,6 +14,7 @@ export const nivelCliente = (c: Fila): string => (esProtegido(c) ? 'No aplica' :
 /** Mismos campos de camposCliente(): la cédula solo al crear. */
 export function camposCliente(c: Fila = {}): CampoDialogo[] {
   const s = (k: string): string => String(c[k] ?? '');
+  const extra = { seccion: 'Datos adicionales (opcional)', iconoSeccion: 'card-list' };
   return [
     ...(c['id'] || c['cedula'] ? [] : [{ nombre: 'cedula', etiqueta: 'Cédula', requerido: true, maxlength: 10, inputmode: 'numeric', patron: '^\\d{10}$', mensajePatron: 'La cédula tiene 10 dígitos.', ayuda: '10 dígitos, cédula ecuatoriana válida.' } as CampoDialogo]),
     { nombre: 'nombre', etiqueta: 'Nombres', requerido: true, maxlength: 60, valor: s('nombre') },
@@ -22,13 +23,23 @@ export function camposCliente(c: Fila = {}): CampoDialogo[] {
     { nombre: 'correo', etiqueta: 'Correo', tipo: 'email', maxlength: 120, valor: s('correo') },
     { nombre: 'nivelId', etiqueta: 'Nivel', tipo: 'select', opciones: NIVELES_CLIENTE, valor: s('nivelId') },
     { nombre: 'esEstudiante', etiqueta: '¿Es estudiante?', tipo: 'select', opciones: [{ valor: 'N', texto: 'No' }, { valor: 'S', texto: 'Sí' }], valor: s('esEstudiante') || 'N' },
+    { ...extra, nombre: 'ruc', etiqueta: 'RUC', maxlength: 13, inputmode: 'numeric', patron: '^\\d{13}$', mensajePatron: 'El RUC tiene 13 dígitos.', ayuda: 'Solo si necesita factura con RUC', placeholder: 'Ej.: 1712345678001', valor: s('ruc') },
+    { ...extra, nombre: 'direccion', etiqueta: 'Dirección', maxlength: 200, valor: s('direccion') },
+    { ...extra, nombre: 'sector', etiqueta: 'Sector', maxlength: 100, placeholder: 'Ej.: La Carolina', valor: s('sector') },
+    { ...extra, nombre: 'fechaNacimiento', etiqueta: 'Fecha de nacimiento', tipo: 'date', maxFecha: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' }), valor: s('fechaNacimiento').slice(0, 10) },
   ];
 }
 
 /** validarCedula: dígito verificador. */
 export const errorCedula = (v: Record<string, unknown>): string | null => ('cedula' in v && !cedulaEcuatorianaValida(String(v['cedula'] ?? '').trim()) ? 'La cédula no es válida.' : null);
 
-/** Quita vacíos y recorta textos (cuerpo() de la referencia). */
-export function cuerpoCliente(v: Record<string, unknown>): Record<string, string> {
-  return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '' && x !== undefined && x !== null).map(([k, x]) => [k, String(x).trim()]));
+const OPCIONALES_NULOS = new Set(['ruc', 'direccion', 'sector', 'fechaNacimiento']);
+
+/** Quita vacíos y recorta textos (cuerpo() de la referencia); los datos adicionales vacíos van como null. */
+export function cuerpoCliente(v: Record<string, unknown>): Record<string, string | null> {
+  return Object.fromEntries(
+    Object.entries(v)
+      .map(([k, x]): [string, string | null] => [k, String(x ?? '').trim() || null])
+      .filter(([k, x]) => x !== null || OPCIONALES_NULOS.has(k)),
+  );
 }

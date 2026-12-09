@@ -33,6 +33,10 @@ export interface CampoDialogo {
   valor?: string | number | boolean | string[] | null;
   paso?: string;
   inputmode?: string;
+  /** Ejemplo propio; sin él se usa el de `ejemplos.ts`. */
+  placeholder?: string;
+  /** Última fecha permitida (`AAAA-MM-DD`) en campos `date`. */
+  maxFecha?: string;
   soloLectura?: boolean;
   /** Select con buscador (combobox) para listas largas de referencias. */
   buscable?: boolean;
@@ -135,6 +139,8 @@ export function construirGrupo(campos: CampoDialogo[]): FormGroup {
       if (c.min !== undefined) validadores.push(Validators.min(c.min));
       if (c.max !== undefined) validadores.push(Validators.max(c.max));
     }
+    const maxFecha = c.maxFecha;
+    if (maxFecha) validadores.push((x) => (String(x.value ?? '') > maxFecha ? { patron: 'La fecha no puede ser futura.' } : null));
     if (c.maxlength) validadores.push(Validators.maxLength(c.maxlength));
     if (c.patron) validadores.push(validadorPatron(c.patron, c.mensajePatron));
     const inicial = c.valor ?? (tipo === 'checkbox' ? false : tipo === 'checkboxes' ? [] : tipo === 'interruptor' ? (c.valorNo ?? 'N') : '');
