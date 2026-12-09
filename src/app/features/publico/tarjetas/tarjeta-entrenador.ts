@@ -14,7 +14,7 @@ import { Registro } from '../../../core/models/dominio.models';
         <div class="iniciales d-flex align-items-center justify-content-center" role="img" [attr.aria-label]="nombre() + ', sin foto'"><span aria-hidden="true">{{ iniciales() }}</span></div>
       }
       <div class="card-body">
-        <h3 class="h5">{{ nombre() }}</h3>
+        <h3 class="h5 fw-bold text-uppercase">{{ nombre() }}</h3>
         <p class="mb-2"><span class="badge text-bg-secondary">{{ entrenador()['especialidad'] || 'Entrenador' }}</span></p>
         <p class="small mb-0">{{ entrenador()['descripcion'] }}</p>
       </div>

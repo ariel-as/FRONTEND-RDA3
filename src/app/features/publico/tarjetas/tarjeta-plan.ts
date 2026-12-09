@@ -17,20 +17,20 @@ import { IMAGEN_GENERICA, etiquetaIva, formatearPrecio } from '../../../core/mod
         @if (plan()['descripcion']) {
           <p class="small mb-0">{{ plan()['descripcion'] }}</p>
         }
-        <p class="mb-0"><span class="pf-precio-grande">{{ precio() }}</span> <span class="small text-body-secondary">/ mes</span></p>
+        <p class="mb-0 d-flex align-items-baseline gap-1"><span class="pf-precio-grande">{{ precio() }}</span> <span class="pf-por-mes">/ mes</span></p>
         <p class="small text-body-secondary mb-0">{{ iva() }}</p>
         @if (personas() > 1) {
           <p class="small mb-0"><strong>Plan para {{ personas() }} personas:</strong> lo contratas tú como titular; tus acompañantes se registran en recepción con su cédula.</p>
         }
         @if (beneficios().length) {
-          <h4 class="h6 text-uppercase mb-0">Incluye</h4>
+          <h4 class="pf-incluye text-uppercase mb-0 mt-1">Incluye</h4>
           <ul class="list-unstyled small flex-grow-1 mb-0">
             @for (b of beneficios(); track b) {
-              <li class="d-flex gap-2 py-1"><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i><span>{{ b }}</span></li>
+              <li class="d-flex gap-2 py-1"><i class="bi bi-check-circle-fill pf-check" aria-hidden="true"></i><span>{{ b }}</span></li>
             }
           </ul>
         }
-        <button type="button" class="btn w-100 mt-auto" [class.btn-primary]="recomendado()" [class.pf-btn-contorno]="!recomendado()" [attr.aria-label]="'Elegir plan: ' + nombre() + ', ' + precio() + ' al mes' + (recomendado() ? ', el más elegido' : '')" (click)="elegir.emit(plan())">Elegir plan</button>
+        <button type="button" class="btn btn-primary w-100 mt-auto" [attr.aria-label]="'Elegir plan: ' + nombre() + ', ' + precio() + ' al mes' + (recomendado() ? ', el más elegido' : '')" (click)="elegir.emit(plan())">Elegir plan</button>
       </div>
     </article>
   `,

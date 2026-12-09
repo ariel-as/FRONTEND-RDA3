@@ -7,20 +7,25 @@ import { Registro } from '../../../core/models/dominio.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="card h-100" [attr.data-clase]="clase().id">
-      <img [src]="clase()['imagen']" class="card-img-top img-fluid" [alt]="'Clase de ' + clase()['nombre'] + ' en Planeta Fitness'" loading="lazy" width="800" height="450" />
-      <div class="card-body">
-        <h3 class="h4">{{ clase()['nombre'] }}</h3>
+      <img [src]="clase()['imagen']" class="card-img-top pf-clase-imagen" [alt]="'Clase de ' + clase()['nombre'] + ' en Planeta Fitness'" loading="lazy" width="800" height="450" />
+      <div class="card-body gap-3">
+        <h3 class="pf-clase-nombre mb-0">{{ clase()['nombre'] }}</h3>
         @if (clase()['descripcion']) {
-          <p class="small">{{ clase()['descripcion'] }}</p>
+          <p class="mb-0 text-body-secondary">{{ clase()['descripcion'] }}</p>
         }
-        <ul class="list-unstyled small">
-          @for (h of horarios(); track $index) {
-            <li><i class="bi bi-clock" aria-hidden="true"></i> <strong>{{ h['dia'] }}</strong> {{ h['horaInicio'] }}{{ h['horaFin'] ? ' – ' + h['horaFin'] : '' }}</li>
-          }
-        </ul>
-        <dl class="small mb-0 row">
-          <dt class="col-4">Lugar</dt><dd class="col-8">{{ clase()['lugar'] || 'Gimnasio' }}</dd>
-          <dt class="col-4">Entrenador</dt><dd class="col-8 mb-0">{{ nombreEntrenador() }}</dd>
+        @if (horarios().length) {
+          <ul class="pf-clase-horarios" [attr.aria-label]="'Horarios de ' + clase()['nombre']">
+            @for (h of horarios(); track $index) {
+              <li class="pf-clase-horario">
+                <span class="pf-clase-dia"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{{ h['dia'] }}</span>
+                <span class="pf-clase-hora">{{ h['horaInicio'] }}{{ h['horaFin'] ? ' – ' + h['horaFin'] : '' }}</span>
+              </li>
+            }
+          </ul>
+        }
+        <dl class="pf-clase-meta">
+          <div><dt>Lugar</dt><dd>{{ clase()['lugar'] || 'Gimnasio' }}</dd></div>
+          <div><dt>Entrenador</dt><dd>{{ nombreEntrenador() }}</dd></div>
         </dl>
       </div>
     </article>

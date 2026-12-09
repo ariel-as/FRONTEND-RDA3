@@ -1,0 +1,360 @@
+// Sitio público (inicio, carrito y checkout): tipografía de impacto, botones de marca y tarjetas
+// que se iluminan al pasar el puntero o el foco. No afecta al panel ni al portal del cliente.
+// El amarillo va como relleno con texto oscuro; como texto solo en tema oscuro o sobre el hero
+// (en tema claro se usa --color-enlace, ámbar oscuro, para cumplir 4.5:1).
+
+$publico: 'app-inicio, app-checkout, app-panel-carrito';
+
+#{$publico} {
+  --pf-acento-texto: var(--color-enlace);
+
+  // ---- Botones ----
+  .btn-primary {
+    --bs-btn-hover-bg: var(--pf-amarillo-oscuro);
+    --bs-btn-hover-border-color: var(--pf-amarillo-oscuro);
+    --bs-btn-active-bg: var(--pf-amarillo-oscuro);
+    --bs-btn-active-border-color: var(--pf-amarillo-oscuro);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .pf-btn-contorno {
+    --bs-btn-border-color: var(--color-texto);
+    font-weight: 700;
+  }
+}
+
+app-inicio {
+  // ---- Tipografía ----
+  .pf-encabezado {
+    h2,
+    .h2 {
+      font-family: var(--pf-fuente-display);
+      font-weight: var(--pf-peso-display);
+      letter-spacing: var(--pf-espaciado-titulo);
+      text-transform: uppercase;
+      line-height: 1.05;
+    }
+
+    > p:last-child {
+      font-size: 1.075rem;
+      line-height: 1.7;
+    }
+  }
+
+  .pf-antetitulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--pf-acento-texto);
+    font-weight: 800;
+
+    &::before {
+      content: '';
+      width: 1.5rem;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--pf-amarillo);
+    }
+  }
+
+  .pf-titulo-sub {
+    font-family: var(--pf-fuente-display);
+    font-weight: var(--pf-peso-display);
+    letter-spacing: var(--pf-espaciado-titulo);
+    text-transform: uppercase;
+  }
+
+  .pf-seccion p {
+    line-height: 1.65;
+  }
+
+  // ---- Tarjetas: superficie y borde sutil; acento solo con puntero o foco ----
+  app-tarjeta-plan .card:not(.pf-plan-recomendado),
+  app-tarjeta-producto .card,
+  app-tarjeta-clase .card,
+  app-tarjeta-servicio .card,
+  app-tarjeta-entrenador .card,
+  .pf-tarjeta {
+    background: var(--color-superficie);
+    border: 1px solid var(--color-borde-suave);
+    transition: border-color var(--pf-transicion), box-shadow var(--pf-transicion), transform var(--pf-transicion);
+
+    &:hover,
+    &:focus-within {
+      border-color: var(--pf-amarillo);
+      box-shadow: var(--pf-sombra-alta);
+      transform: translateY(-4px);
+    }
+  }
+
+  // ---- Planes ----
+  app-tarjeta-plan {
+    .pf-precio-grande {
+      color: var(--pf-acento-texto);
+      font-family: var(--pf-fuente-display);
+      font-weight: var(--pf-peso-display);
+      font-size: 2.75rem;
+    }
+
+    .pf-por-mes {
+      font-size: 0.9rem;
+      color: var(--color-texto-suave);
+    }
+
+    .pf-incluye {
+      color: var(--pf-acento-texto);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 0.85rem;
+    }
+
+    .pf-check {
+      color: var(--pf-acento-texto);
+    }
+
+    h3 {
+      font-family: var(--pf-fuente-display);
+      font-weight: var(--pf-peso-display);
+      text-transform: uppercase;
+      letter-spacing: var(--pf-espaciado-titulo);
+    }
+  }
+
+  // ---- Cómo elegir tu plan: pasos numerados ----
+  .pf-paso {
+    position: relative;
+    height: 100%;
+    padding: 1.5rem;
+    border-radius: 12px;
+
+    h4 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin: 1rem 0 0.35rem;
+    }
+
+    p {
+      margin: 0;
+      color: var(--color-texto-suave);
+      font-size: 0.95rem;
+    }
+  }
+
+  .pf-paso-cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pf-paso-numero {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--pf-amarillo);
+    color: var(--color-texto-sobre-accion);
+    font-family: var(--pf-fuente-display);
+    font-weight: var(--pf-peso-display);
+    font-size: 1.2rem;
+  }
+
+  .pf-paso-icono {
+    font-size: 1.6rem;
+    color: var(--pf-acento-texto);
+  }
+
+  .pf-cierre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 12px;
+    border: 1px dashed var(--color-borde);
+
+    p {
+      margin: 0;
+      font-weight: 600;
+    }
+  }
+
+  // ---- Clases ----
+  app-tarjeta-clase {
+    .pf-clase-imagen {
+      aspect-ratio: auto;
+      height: 13rem;
+      object-fit: cover;
+    }
+
+    .pf-clase-nombre {
+      font-family: var(--pf-fuente-display);
+      font-weight: var(--pf-peso-display);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-size: 1.4rem;
+    }
+
+    .pf-clase-horarios {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .pf-clase-horario {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      min-height: 44px;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--pf-amarillo) 35%, transparent);
+      background: color-mix(in srgb, var(--pf-amarillo) 8%, transparent);
+    }
+
+    .pf-clase-dia {
+      font-weight: 700;
+    }
+
+    .pf-clase-hora {
+      font-weight: 800;
+      color: var(--pf-acento-texto);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pf-clase-meta {
+      display: grid;
+      gap: 0.35rem;
+      margin: auto 0 0;
+      padding-top: 1rem;
+      border-top: 1px solid var(--color-borde-suave);
+
+      div {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      dt {
+        color: var(--color-texto-suave);
+        font-weight: 600;
+        min-width: 6.5rem;
+      }
+
+      dd {
+        margin: 0;
+        color: var(--color-texto);
+        font-weight: 600;
+      }
+    }
+  }
+
+  // ---- Tienda ----
+  .pf-chip {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-size: 0.85rem;
+  }
+
+  .pf-chip[aria-pressed='true'] {
+    background: var(--pf-amarillo);
+    border-color: var(--pf-amarillo);
+    color: var(--color-texto-sobre-accion);
+  }
+
+  .pf-cat-titulo h3 {
+    font-family: var(--pf-fuente-display);
+    font-weight: var(--pf-peso-display);
+  }
+
+  app-tarjeta-producto {
+    h3 {
+      font-weight: 800;
+    }
+
+    .pf-precio {
+      color: var(--pf-acento-texto);
+      font-family: var(--pf-fuente-display);
+      font-weight: var(--pf-peso-display);
+    }
+  }
+
+  // ---- Servicios y nutrición ----
+  .pf-servicio-icono {
+    display: inline-grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    background: var(--pf-amarillo);
+    color: var(--color-texto-sobre-accion);
+    font-size: 1.4rem;
+  }
+
+  .pf-tarjeta {
+    border-radius: 12px;
+
+    h3 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+  }
+
+  .pf-nota {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-borde-suave);
+    border-left: 5px solid var(--pf-amarillo);
+    background: var(--color-superficie);
+
+    .bi {
+      color: var(--pf-acento-texto);
+      font-size: 1.25rem;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-inicio {
+    app-tarjeta-plan .card:not(.pf-plan-recomendado),
+    app-tarjeta-producto .card,
+    app-tarjeta-clase .card,
+    app-tarjeta-servicio .card,
+    app-tarjeta-entrenador .card,
+    .pf-tarjeta {
+      transition: none;
+
+      &:hover,
+      &:focus-within {
+        transform: none;
+      }
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  app-inicio .pf-paso-numero,
+  app-inicio .pf-servicio-icono {
+    border: 2px solid CanvasText;
+  }
+}

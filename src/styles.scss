@@ -11,9 +11,11 @@
 );
 
 @use 'styles/base';
+@use 'styles/publico';
 
 :root {
   @include t.medidas;
+  @include t.publico;
 }
 
 :root,

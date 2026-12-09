@@ -86,9 +86,12 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
     .pf-cat-titulo h3 { margin: 0; font-size: 1.35rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
     @media (prefers-reduced-motion: reduce) { .pf-chip { transition: none; } }
     .pf-hero-contenido { position: relative; }
-    .pf-hero h1 { color: #fff; }
-    .pf-hero .resaltado { color: #fff; text-decoration: underline; text-decoration-color: var(--color-accion-primaria); text-decoration-thickness: .15em; text-underline-offset: .1em; }
-    .pf-hero .lead { color: #d4d4d4; }
+    .pf-hero h1 { color: #fff; font-family: var(--pf-fuente-display); font-weight: var(--pf-peso-display); letter-spacing: var(--pf-espaciado-titulo); line-height: 1.02; font-size: clamp(2.5rem, 8vw, 5rem); }
+    /* Última palabra en amarillo con subrayado grueso (el hero siempre es oscuro: 4.5:1 o más). */
+    .pf-hero .resaltado { color: var(--pf-amarillo); text-decoration: underline; text-decoration-color: var(--pf-amarillo); text-decoration-thickness: .12em; text-underline-offset: .14em; }
+    .pf-hero .lead { color: #e0e0e0; font-size: clamp(1.05rem, 2.2vw, 1.3rem); line-height: 1.65; }
+    .pf-hero .pf-antetitulo { color: var(--pf-amarillo); }
+    .pf-hero .btn-outline-light { --bs-btn-border-width: 2px; font-weight: 700; }
     .pf-hero .btn-outline-light:hover { color: #0a0a0a; }
     .pf-hero .cartel { display: inline-block; max-width: 100%; padding: .25rem .6rem; border-radius: .5rem; background: rgba(0, 0, 0, .55); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .95); }
   `,
@@ -99,7 +102,8 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
         <img src="img/gimnasio/hero-gimnasio.jpg" alt="" aria-hidden="true" class="pf-hero-foto" width="1920" height="1080" fetchpriority="high" />
       </picture>
       <div class="pf-hero-contenido container px-3 py-5">
-        <h1 id="titulo-hero" class="display-4 fw-bold text-uppercase">Entrena.<br />Supera.<br /><span class="resaltado">Evoluciona.</span></h1>
+        <p class="pf-antetitulo justify-content-center" aria-hidden="true">Gimnasio en Quito</p>
+        <h1 id="titulo-hero" class="text-uppercase">Entrena.<br />Supera.<br /><span class="resaltado">Evoluciona.</span></h1>
         <p class="lead mx-auto mt-3" style="max-width: 40rem">Un gimnasio de dos pisos con tres entrenadores y rutinas creadas según tu nivel. La constancia empieza hoy.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
           <a routerLink="/" fragment="planes" class="btn btn-primary btn-lg">Ver planes</a>
@@ -130,13 +134,29 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
         </div>
       }
       <p class="mt-3 text-body-secondary">Planes individuales y para 2 o 3 personas: consulta los precios vigentes en recepción.</p>
-      <h3 id="titulo-como-contratar" class="h4 text-uppercase mt-5">Cómo elegir tu plan</h3>
-      <ol class="row g-3 list-unstyled mt-1">
-        @for (paso of pasos; track paso[0]) {
-          <li class="col-12 col-md-6 col-lg-3"><div class="card h-100 card-body"><p class="fw-bold mb-1">{{ paso[0] }}</p><p class="small mb-0">{{ paso[1] }}</p></div></li>
-        }
-      </ol>
-      <p class="small text-body-secondary">Horarios de atención: lunes a viernes de 06:00 a 21:00, sábado de 09:00 a 12:00, domingo cerrado.</p>
+      <section class="mt-5 pt-2" aria-labelledby="titulo-como-contratar">
+        <p class="pf-antetitulo" aria-hidden="true">Paso a paso</p>
+        <h3 id="titulo-como-contratar" class="h2 pf-titulo-sub mb-4">Cómo elegir tu plan</h3>
+        <ol class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3 list-unstyled mb-0 pf-pasos">
+          @for (paso of pasos; track paso.titulo; let i = $index) {
+            <li class="col">
+              <div class="pf-paso pf-tarjeta">
+                <div class="pf-paso-cabeza">
+                  <span class="pf-paso-numero" aria-hidden="true">{{ i + 1 }}</span>
+                  <i class="bi pf-paso-icono" [class]="'bi-' + paso.icono" aria-hidden="true"></i>
+                </div>
+                <h4><span class="visually-hidden">Paso {{ i + 1 }}: </span>{{ paso.titulo }}</h4>
+                <p>{{ paso.texto }}</p>
+              </div>
+            </li>
+          }
+        </ol>
+        <div class="pf-cierre">
+          <p>¿Listo para empezar? Elige el plan que va con tu ritmo.</p>
+          <a routerLink="/" fragment="planes" class="btn btn-primary">Ver planes <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
+        </div>
+      </section>
+      <p class="small text-body-secondary mt-3">Horarios de atención: lunes a viernes de 06:00 a 21:00, sábado de 09:00 a 12:00, domingo cerrado.</p>
     </section>
 
     <section id="tienda" class="pf-seccion pf-alterna" aria-labelledby="titulo-tienda" [attr.aria-busy]="cargando()">
@@ -199,7 +219,8 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
           }
         </div>
       }
-      <h3 id="titulo-entrenadores" class="h4 text-uppercase mt-5">Entrenadores</h3>
+      <p class="pf-antetitulo mt-5" aria-hidden="true">Tu equipo</p>
+      <h3 id="titulo-entrenadores" class="h2 pf-titulo-sub">Entrenadores</h3>
       <p class="text-body-secondary">Consulta con un entrenador para recibir una rutina según tu nivel.</p>
       @if (!cargando() && !entrenadores().length) {
         <app-estado-vacio titulo="No hay entrenadores disponibles por ahora." icono="people" />
@@ -270,14 +291,25 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
         <h2 id="titulo-nutricion">Nutrición</h2>
         <p>Evaluación, análisis personalizado y asesoría nutricional mediante cita.</p>
       </header>
-      <p>En Planeta Fitness la nutricionista realiza evaluación, análisis personalizado y asesoría nutricional. La asesoría nutricional tiene un precio diferente y se obtiene mediante cita.</p>
-      <ul>
-        <li>Evaluación nutricional.</li>
-        <li>Análisis personalizado.</li>
-        <li>Asesoría nutricional mediante cita.</li>
+      <p class="text-center mx-auto" style="max-width: 46rem">En Planeta Fitness la nutricionista realiza evaluación, análisis personalizado y asesoría nutricional. La asesoría nutricional tiene un precio diferente y se obtiene mediante cita.</p>
+      <ul class="row row-cols-1 row-cols-md-3 g-4 list-unstyled mt-2">
+        @for (s of serviciosNutricion; track s.titulo) {
+          <li class="col">
+            <article class="pf-tarjeta h-100 p-4">
+              <span class="pf-servicio-icono mb-3" aria-hidden="true"><i class="bi" [class]="'bi-' + s.icono"></i></span>
+              <h3>{{ s.titulo }}</h3>
+              <p class="mb-0 text-body-secondary">{{ s.texto }}</p>
+            </article>
+          </li>
+        }
       </ul>
-      <p class="alert alert-secondary">El precio de la asesoría nutricional se consulta en el gimnasio. No se muestra un precio fijo.</p>
-      <a routerLink="/cliente/nutricion" class="btn btn-outline-secondary">Solicitar información</a>
+      <div class="pf-nota mt-2">
+        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <p>El precio de la asesoría nutricional se consulta en el gimnasio. No se muestra un precio fijo.</p>
+      </div>
+      <div class="text-center mt-4">
+        <a routerLink="/cliente/nutricion" class="btn btn-primary btn-lg">Solicitar información</a>
+      </div>
     </section>
 
     <section id="contacto" class="pf-seccion pf-alterna" aria-labelledby="titulo-contacto">
@@ -369,11 +401,17 @@ export class Inicio implements OnInit {
   });
   protected readonly planesConRutina = computed(() => this.planes().datos.filter((p) => p['incluyeRutina']).map((p) => String(p['nombre'])));
 
-  protected readonly pasos: [string, string][] = [
-    ['1. Elige tu plan', 'Pulsa “Elegir plan” y se agrega al carrito.'],
-    ['2. Agrega productos', 'Puedes sumar suplementos o ropa deportiva.'],
-    ['3. Inicia sesión', 'Se pide solo al finalizar la compra.'],
-    ['4. Retíralo en el gym', 'Confirmas el pedido y lo recoges aquí.'],
+  protected readonly pasos: { titulo: string; texto: string; icono: string }[] = [
+    { titulo: 'Elige tu plan', texto: 'Pulsa “Elegir plan” y se agrega al carrito.', icono: 'card-checklist' },
+    { titulo: 'Agrega productos', texto: 'Puedes sumar suplementos o ropa deportiva.', icono: 'bag-plus' },
+    { titulo: 'Inicia sesión', texto: 'Se pide solo al finalizar la compra.', icono: 'person-check' },
+    { titulo: 'Retíralo en el gym', texto: 'Confirmas el pedido y lo recoges aquí.', icono: 'shop' },
+  ];
+
+  protected readonly serviciosNutricion: { titulo: string; texto: string; icono: string }[] = [
+    { titulo: 'Evaluación nutricional', texto: 'Conoce tu punto de partida: medidas, hábitos y objetivos.', icono: 'clipboard2-pulse' },
+    { titulo: 'Análisis personalizado', texto: 'Un plan de alimentación pensado para tu entrenamiento.', icono: 'graph-up-arrow' },
+    { titulo: 'Asesoría mediante cita', texto: 'Seguimiento con la nutricionista en el gimnasio.', icono: 'calendar-check' },
   ];
 
   ngOnInit(): void {
