@@ -51,11 +51,11 @@ const SECCIONES: [string, string][] = [
     .pf-capsula .btn, .pf-capsula .nav-link { min-height: 44px; }
     .compacta .pf-capsula { padding-top: .25rem; padding-bottom: .25rem; box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
     .compacta .logo { height: 40px; }
-    .pf-capsula .nav-link { transition: none; border-radius: 999px; padding: .5rem .85rem; color: var(--color-texto); min-height: 44px; display: inline-flex; align-items: center; }
+    .pf-capsula .nav-link { transition: none; border-radius: 999px; padding: .5rem .85rem; color: var(--color-texto); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
     .pf-capsula .nav-link:hover { background: var(--color-superficie-2); }
     .pf-capsula .nav-link[aria-current] { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
     .pf-capsula .btn { border-radius: 999px; }
-    .offcanvas .nav-link { min-height: 44px; display: flex; align-items: center; color: var(--color-texto); border-radius: .5rem; }
+    .offcanvas .nav-link { min-height: 44px; display: flex; align-items: center; color: var(--color-texto); font-weight: 600; border-radius: .5rem; }
     .offcanvas .nav-link[aria-current] { background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-weight: 600; }
     .offcanvas { --bs-offcanvas-bg: var(--color-superficie); visibility: visible; z-index: 1060; }
     .offcanvas-backdrop { z-index: 1055; }

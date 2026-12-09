@@ -8,19 +8,52 @@ $publico: 'app-inicio, app-checkout, app-panel-carrito';
 #{$publico} {
   --pf-acento-texto: var(--color-enlace);
 
-  // ---- Botones ----
+  // ---- Botones (escala del sitio anterior: 700, 1rem, 44 px de alto mínimo, borde 2px) ----
+  .btn-primary,
+  .pf-btn-contorno,
+  .btn-outline-light {
+    --bs-btn-font-weight: 700;
+    --bs-btn-font-size: 1rem;
+    --bs-btn-padding-y: 0.65rem;
+    --bs-btn-padding-x: 1.25rem;
+    --bs-btn-border-radius: 0.6rem;
+    --bs-btn-border-width: 2px;
+    --bs-btn-line-height: 1.25;
+    min-height: 2.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    letter-spacing: normal;
+  }
+
   .btn-primary {
-    --bs-btn-hover-bg: var(--pf-amarillo-oscuro);
-    --bs-btn-hover-border-color: var(--pf-amarillo-oscuro);
-    --bs-btn-active-bg: var(--pf-amarillo-oscuro);
-    --bs-btn-active-border-color: var(--pf-amarillo-oscuro);
-    font-weight: 800;
-    letter-spacing: 0.02em;
+    --bs-btn-color: #0a0a0a;
+    --bs-btn-bg: var(--pf-amarillo);
+    --bs-btn-border-color: var(--pf-amarillo);
+    --bs-btn-hover-color: #0a0a0a;
+    --bs-btn-hover-bg: var(--pf-amarillo-claro);
+    --bs-btn-hover-border-color: var(--pf-amarillo-claro);
+    --bs-btn-active-color: #0a0a0a;
+    --bs-btn-active-bg: var(--pf-amarillo-claro);
+    --bs-btn-active-border-color: var(--pf-amarillo-claro);
   }
 
   .pf-btn-contorno {
     --bs-btn-border-color: var(--color-texto);
-    font-weight: 700;
+  }
+
+  // Secundario sobre fondo oscuro (hero): borde blanco; al pasar, fondo blanco con texto negro.
+  .btn-outline-light {
+    --bs-btn-color: #fff;
+    --bs-btn-border-color: #fff;
+    --bs-btn-hover-color: #0a0a0a;
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: #fff;
+    --bs-btn-active-color: #0a0a0a;
+    --bs-btn-active-bg: #fff;
+    --bs-btn-active-border-color: #fff;
   }
 }
 
@@ -30,15 +63,17 @@ app-inicio {
     h2,
     .h2 {
       font-family: var(--pf-fuente-display);
-      font-weight: var(--pf-peso-display);
+      font-weight: 800;
+      font-size: 1.875rem;
       letter-spacing: var(--pf-espaciado-titulo);
       text-transform: uppercase;
-      line-height: 1.05;
+      line-height: 1.2;
     }
 
     > p:last-child {
-      font-size: 1.075rem;
-      line-height: 1.7;
+      font-size: 1.125rem;
+      font-weight: 400;
+      line-height: 1.6;
     }
   }
 
@@ -47,7 +82,9 @@ app-inicio {
     align-items: center;
     gap: 0.5rem;
     color: var(--pf-acento-texto);
-    font-weight: 800;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
 
     &::before {
       content: '';
@@ -60,13 +97,27 @@ app-inicio {
 
   .pf-titulo-sub {
     font-family: var(--pf-fuente-display);
-    font-weight: var(--pf-peso-display);
+    font-weight: 800;
+    font-size: 1.875rem;
+    line-height: 1.2;
     letter-spacing: var(--pf-espaciado-titulo);
     text-transform: uppercase;
   }
 
   .pf-seccion p {
-    line-height: 1.65;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+
+  // ---- Títulos de tarjeta: 700 a 1.25rem en todas las secciones ----
+  .card h3,
+  .pf-tarjeta h3,
+  .pf-paso h4 {
+    font-family: var(--pf-fuente-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: normal;
   }
 
   // ---- Tarjetas: superficie y borde sutil; acento solo con puntero o foco ----
@@ -89,12 +140,30 @@ app-inicio {
   }
 
   // ---- Planes ----
+  .pf-rejilla > .col {
+    max-width: 21rem;
+  }
+
   app-tarjeta-plan {
+    .card-body {
+      padding: 1.25rem;
+    }
+
+    .card-img-top {
+      height: 9.5rem;
+      object-fit: cover;
+    }
+
     .pf-precio-grande {
       color: var(--pf-acento-texto);
       font-family: var(--pf-fuente-display);
-      font-weight: var(--pf-peso-display);
-      font-size: 2.75rem;
+      font-weight: 800;
+      font-size: 2rem;
+    }
+
+    .card ul {
+      font-size: 0.95rem;
+      line-height: 1.5;
     }
 
     .pf-por-mes {
@@ -113,11 +182,8 @@ app-inicio {
       color: var(--pf-acento-texto);
     }
 
-    h3 {
-      font-family: var(--pf-fuente-display);
-      font-weight: var(--pf-peso-display);
+    .card h3 {
       text-transform: uppercase;
-      letter-spacing: var(--pf-espaciado-titulo);
     }
   }
 
@@ -125,21 +191,17 @@ app-inicio {
   .pf-paso {
     position: relative;
     height: 100%;
-    padding: 1.5rem;
+    padding: 1.25rem;
     border-radius: 12px;
 
     h4 {
-      font-size: 1.05rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
       margin: 1rem 0 0.35rem;
     }
 
     p {
       margin: 0;
       color: var(--color-texto-suave);
-      font-size: 0.95rem;
+      font-size: 1rem;
     }
   }
 
@@ -158,7 +220,7 @@ app-inicio {
     background: var(--pf-amarillo);
     color: var(--color-texto-sobre-accion);
     font-family: var(--pf-fuente-display);
-    font-weight: var(--pf-peso-display);
+    font-weight: 800;
     font-size: 1.2rem;
   }
 
@@ -188,16 +250,16 @@ app-inicio {
   app-tarjeta-clase {
     .pf-clase-imagen {
       aspect-ratio: auto;
-      height: 13rem;
+      height: 11rem;
       object-fit: cover;
     }
 
+    .card-body {
+      padding: 1.25rem;
+    }
+
     .pf-clase-nombre {
-      font-family: var(--pf-fuente-display);
-      font-weight: var(--pf-peso-display);
       text-transform: uppercase;
-      letter-spacing: 0.03em;
-      font-size: 1.4rem;
     }
 
     .pf-clase-horarios {
@@ -275,18 +337,19 @@ app-inicio {
 
   .pf-cat-titulo h3 {
     font-family: var(--pf-fuente-display);
-    font-weight: var(--pf-peso-display);
+    font-size: 1.25rem;
+    font-weight: 700;
   }
 
   app-tarjeta-producto {
-    h3 {
-      font-weight: 800;
+    .card-body {
+      padding: 1.25rem;
     }
 
     .pf-precio {
       color: var(--pf-acento-texto);
       font-family: var(--pf-fuente-display);
-      font-weight: var(--pf-peso-display);
+      font-weight: 800;
     }
   }
 
@@ -305,11 +368,12 @@ app-inicio {
   .pf-tarjeta {
     border-radius: 12px;
 
-    h3 {
-      font-size: 1.15rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
+    &:not(.pf-paso) {
+      padding: 1.25rem;
+    }
+
+    p {
+      font-size: 1rem;
     }
   }
 

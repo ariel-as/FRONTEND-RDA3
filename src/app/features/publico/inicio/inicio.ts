@@ -83,16 +83,15 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
     .pf-categoria + .pf-categoria { margin-top: 3.5rem; }
     .pf-cat-titulo { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem; margin-bottom: 1.25rem; border-radius: 12px; background: var(--color-fondo); border: 1px solid var(--color-borde-suave); border-left: 6px solid var(--color-accion-primaria); }
     .pf-cat-icono { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-accion-primaria); color: var(--color-texto-sobre-accion); font-size: 1.25rem; }
-    .pf-cat-titulo h3 { margin: 0; font-size: 1.35rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+    .pf-cat-titulo h3 { margin: 0; font-size: 1.25rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
     @media (prefers-reduced-motion: reduce) { .pf-chip { transition: none; } }
     .pf-hero-contenido { position: relative; }
-    .pf-hero h1 { color: #fff; font-family: var(--pf-fuente-display); font-weight: var(--pf-peso-display); letter-spacing: var(--pf-espaciado-titulo); line-height: 1.02; font-size: clamp(2.5rem, 8vw, 5rem); }
-    /* Última palabra en amarillo con subrayado grueso (el hero siempre es oscuro: 4.5:1 o más). */
-    .pf-hero .resaltado { color: var(--pf-amarillo); text-decoration: underline; text-decoration-color: var(--pf-amarillo); text-decoration-thickness: .12em; text-underline-offset: .14em; }
-    .pf-hero .lead { color: #e0e0e0; font-size: clamp(1.05rem, 2.2vw, 1.3rem); line-height: 1.65; }
+    .pf-hero h1 { color: #fff; font-family: var(--pf-fuente-display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.25; font-size: 3rem; text-transform: uppercase; }
+    @media (min-width: 640px) { .pf-hero h1 { font-size: 3.75rem; } }
+    /* Última palabra en amarillo con subrayado fino (el hero siempre es oscuro: 4.5:1 o más). */
+    .pf-hero .resaltado { color: var(--pf-amarillo); text-decoration: underline; text-decoration-color: var(--pf-amarillo); text-decoration-thickness: 6px; text-underline-offset: 8px; }
+    .pf-hero .lead { color: #e0e0e0; font-size: 1.125rem; font-weight: 400; line-height: 1.6; }
     .pf-hero .pf-antetitulo { color: var(--pf-amarillo); }
-    .pf-hero .btn-outline-light { --bs-btn-border-width: 2px; font-weight: 700; }
-    .pf-hero .btn-outline-light:hover { color: #0a0a0a; }
     .pf-hero .cartel { display: inline-block; max-width: 100%; padding: .25rem .6rem; border-radius: .5rem; background: rgba(0, 0, 0, .55); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .95); }
   `,
   template: `
@@ -106,8 +105,8 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
         <h1 id="titulo-hero" class="text-uppercase">Entrena.<br />Supera.<br /><span class="resaltado">Evoluciona.</span></h1>
         <p class="lead mx-auto mt-3" style="max-width: 40rem">Un gimnasio de dos pisos con tres entrenadores y rutinas creadas según tu nivel. La constancia empieza hoy.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-          <a routerLink="/" fragment="planes" class="btn btn-primary btn-lg">Ver planes</a>
-          <a routerLink="/" fragment="tienda" class="btn btn-outline-light btn-lg">Ver tienda</a>
+          <a routerLink="/" fragment="planes" class="btn btn-primary">Ver planes</a>
+          <a routerLink="/" fragment="tienda" class="btn btn-outline-light">Ver tienda</a>
         </div>
         @if (identidad.datos().direccion) {<p class="small mt-4 mb-0"><span class="cartel">{{ identidad.datos().direccion }}</span></p>}
         <p id="mensaje-dinamico" class="small fw-semibold mt-2 mb-0" role="status" aria-live="polite">@if (mensajeCatalogo()) {<span class="cartel">{{ mensajeCatalogo() }}</span>}</p>
@@ -127,7 +126,7 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       } @else if (!planes().datos.length) {
         <app-estado-vacio titulo="No hay planes disponibles por ahora." mensaje="Consulta los precios vigentes en recepción." icono="card-list" />
       } @else {
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 pf-rejilla">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4 justify-content-center pf-rejilla">
           @for (p of planes().datos; track p.id) {
             <div class="col"><app-tarjeta-plan [plan]="p" [recomendado]="p.id === recomendado()" (elegir)="elegirPlan($event)" /></div>
           }
@@ -269,7 +268,7 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
         } @else {
           <span class="small">Consulta en recepción qué planes incluyen rutina personalizada.</span>
         }
-        <a routerLink="/" fragment="planes" class="btn pf-btn-contorno btn-sm ms-md-2">Ver planes</a>
+        <a routerLink="/" fragment="planes" class="btn pf-btn-contorno ms-md-2">Ver planes</a>
       </div>
       @if (servicios().length) {
         <header class="pf-encabezado mt-5 pt-3">
@@ -295,7 +294,7 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
       <ul class="row row-cols-1 row-cols-md-3 g-4 list-unstyled mt-2">
         @for (s of serviciosNutricion; track s.titulo) {
           <li class="col">
-            <article class="pf-tarjeta h-100 p-4">
+            <article class="pf-tarjeta h-100">
               <span class="pf-servicio-icono mb-3" aria-hidden="true"><i class="bi" [class]="'bi-' + s.icono"></i></span>
               <h3>{{ s.titulo }}</h3>
               <p class="mb-0 text-body-secondary">{{ s.texto }}</p>
@@ -308,7 +307,7 @@ export function compararEntrenadores(a: Registro, b: Registro): number {
         <p>El precio de la asesoría nutricional se consulta en el gimnasio. No se muestra un precio fijo.</p>
       </div>
       <div class="text-center mt-4">
-        <a routerLink="/cliente/nutricion" class="btn btn-primary btn-lg">Solicitar información</a>
+        <a routerLink="/cliente/nutricion" class="btn btn-primary">Solicitar información</a>
       </div>
     </section>
 

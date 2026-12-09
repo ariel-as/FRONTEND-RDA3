@@ -10,14 +10,14 @@ import { textoStockBajo } from '../tienda/categorias';
   styles: `
     .pf-producto { overflow: hidden; }
     /* Imagen encuadrada sin recortar, sobre fondo claro y con altura fija (todas las tarjetas iguales). */
-    .marco { position: relative; height: 220px; overflow: hidden; background: var(--pf-fondo-imagen-producto); }
+    .marco { position: relative; height: 200px; overflow: hidden; background: var(--pf-fondo-imagen-producto); }
     .marco img { width: 100%; height: 100%; object-fit: contain; padding: .75rem; transition: transform .35s ease; }
     .pf-producto:hover .marco img { transform: scale(1.04); }
     .esquina { position: absolute; top: .6rem; left: .6rem; right: .6rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem; }
     .esquina .aviso { background: var(--color-superficie); }
     .pf-etiqueta-categoria { background: var(--pf-amarillo); color: var(--color-texto-sobre-accion); }
     .descripcion { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--color-texto-suave); }
-    .pf-precio { font-size: 1.85rem; line-height: 1; }
+    .pf-precio { font-size: 2rem; line-height: 1; }
     @media (prefers-reduced-motion: reduce) { .marco img { transition: none; } .pf-producto:hover .marco img { transform: none; } }
   `,
   template: `
