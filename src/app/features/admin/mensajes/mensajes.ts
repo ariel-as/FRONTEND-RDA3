@@ -8,7 +8,7 @@ import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
 import { fechaLocal } from '../../../shared/etiquetas';
-import { ESTADOS_MENSAJE, enlaceContacto, puedeResponderse } from './mensajes.logic';
+import { ESTADOS_MENSAJE, correoRespuesta, enlaceContacto, puedeResponderse } from './mensajes.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
@@ -107,9 +107,14 @@ export class Mensajes implements OnInit {
   }
 
   protected acciones(m: Fila): AccionFila[] {
-    if (!puedeResponderse(m)) return [];
     const nombre = String(m['nombre'] ?? '');
+    const correo = correoRespuesta(m);
+    const porCorreo: AccionFila[] = correo
+      ? [{ texto: 'Responder por correo', etiqueta: `Responder por correo a ${nombre}`, ejecutar: () => void window.location.assign(correo) }]
+      : [];
+    if (!puedeResponderse(m)) return porCorreo;
     return [
+      ...porCorreo,
       {
         texto: 'Marcar respondido',
         permiso: 'mensajes:gestionar',

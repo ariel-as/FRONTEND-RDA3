@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
 import { InventarioApi } from '../../../core/api/fase2.api';
@@ -20,10 +21,18 @@ export function opcionesDe(respuesta: unknown): OpcionCombo[] {
   });
 }
 
+/** Costo pactado de la fila (`costoUnit` en la API): vacío, 0 o inválido cuenta como $0. */
+export const costoPactado = (p: Registro): number => Number(p['costoUnit'] ?? p['costo'] ?? p['costoPactado']) || 0;
+
+/** Proveedores recién asignados cuyo costo pactado sigue en $0 (hay que fijarlo en el catálogo del proveedor). */
+export function recienSinCosto(antes: string[], filas: Registro[], codigo: (p: Registro) => string, nombre: (p: Registro) => string): { id: string; nombre: string }[] {
+  return filas.filter((p) => !antes.includes(codigo(p)) && costoPactado(p) <= 0).map((p) => ({ id: codigo(p), nombre: nombre(p) }));
+}
+
 /** Proveedores del producto: lista y asigna con casillas (`GET` y `PUT /admin/productos/:id/proveedores`). */
 @Component({
   selector: 'app-proveedores-producto',
-  imports: [ComboboxBusqueda, EstadoVacio],
+  imports: [ComboboxBusqueda, EstadoVacio, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card card-body" aria-labelledby="titulo-proveedores-producto">
@@ -38,6 +47,15 @@ export function opcionesDe(respuesta: unknown): OpcionCombo[] {
           </div>
         }
       </div>
+      @if (sinCosto().length) {
+        <div class="alert alert-warning" role="alert">
+          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+          Pon el costo pactado en el catálogo del proveedor (Compras → Proveedores):
+          @for (p of sinCosto(); track p.id; let ultimo = $last) {
+            <a class="alert-link" [routerLink]="['/admin/compras']" [queryParams]="{ catalogo: p.id }">{{ p.nombre }}</a>{{ ultimo ? '.' : ', ' }}
+          }
+        </div>
+      }
       <div aria-live="polite">
         @if (!elegido()) {
           <app-estado-vacio titulo="Elige un producto" mensaje="Aquí verás los proveedores que lo venden." icono="truck" />
@@ -81,6 +99,7 @@ export class ProveedoresProducto {
   protected readonly filas = signal<Registro[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal('');
+  protected readonly sinCosto = signal<{ id: string; nombre: string }[]>([]);
   protected readonly puedeGestionar = () => this.permisos.puede('inventario:gestionar');
 
   protected readonly codigo = (p: Registro): string => texto(p['proveedorId'] ?? p['id']);
@@ -89,12 +108,14 @@ export class ProveedoresProducto {
 
   protected elegir(o: OpcionCombo | null): void {
     this.elegido.set(o?.valor ?? '');
+    this.sinCosto.set([]);
     void this.cargar();
   }
 
   /** Se llama desde la fila del producto («Proveedores»). */
   seleccionar(id: string): void {
     this.elegido.set(id);
+    this.sinCosto.set([]);
     void this.cargar();
   }
 
@@ -134,6 +155,7 @@ export class ProveedoresProducto {
     if (m) {
       this.mensajes.exito(m);
       await this.cargar();
+      this.sinCosto.set(recienSinCosto(marcados, this.filas(), this.codigo, this.nombre));
     }
   }
 }

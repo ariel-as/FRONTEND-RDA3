@@ -35,7 +35,7 @@ import { firstValueFrom } from 'rxjs';
               @for (n of datos().items; track n.id) {
                 <li class="border-top py-2" [attr.data-leida]="n.leida ? 'S' : 'N'">
                   <p class="mb-1">
-                    <span class="fw-semibold">{{ n.leida ? 'Leída' : 'Nueva' }}:</span>
+                    <span class="fw-semibold">{{ n.leida ? 'Leída' : 'Nueva' }}:</span>{{ ' ' }}
                     @if (n.titulo) {
                       <strong>{{ n.titulo }}</strong>
                     }

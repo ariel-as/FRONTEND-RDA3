@@ -21,6 +21,7 @@ import {
   textoEstado,
   totalDesdeError,
   validar,
+  vueltoCentavos,
 } from './pagos.logic';
 
 let contador = 0;
@@ -81,6 +82,13 @@ let contador = 0;
                 <div class="small text-danger fw-semibold" [id]="id + '-error-ef'" role="alert"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ m }}</div>
               }
             </div>
+            <div class="col-12 col-sm-6">
+              <label class="form-label" [for]="id + '-recibido'">Recibido (opcional)</label>
+              <input class="form-control" type="number" step="0.01" min="0" inputmode="decimal" [id]="id + '-recibido'" [value]="recibido()" [attr.aria-describedby]="id + '-vuelto'" (input)="recibido.set($any($event.target).value)" />
+              <div class="form-text" [id]="id + '-vuelto'" aria-live="polite">
+                @if (vuelto() > 0) { Vuelto: <strong class="text-body">{{ vuelto() / 100 | currency: 'USD' }}</strong> } @else { Solo para calcular el vuelto; no se registra. }
+              </div>
+            </div>
           }
           @if (metodo() !== 'EF') {
             <div class="col-12 col-sm-6">
@@ -128,6 +136,9 @@ export class Pagos {
   protected readonly metodo = signal<MetodoPagos>('EF');
   protected readonly montoEf = signal('');
   protected readonly montoTr = signal('');
+  /** Efectivo entregado por el cliente: solo calcula el vuelto, no se envía al backend. */
+  protected readonly recibido = signal('');
+  protected readonly vuelto = computed(() => vueltoCentavos(this.recibido(), this.montoEf()));
   protected readonly referencia = signal('');
   protected readonly notas = signal<NotaConSaldo[]>([]);
   protected readonly notaId = signal('');

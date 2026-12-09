@@ -88,3 +88,10 @@ export function totalDesdeError(mensaje: string | undefined): number | null {
   const m = /total:\s*(\d+(?:\.\d+)?)/i.exec(mensaje ?? '');
   return m ? Number(m[1]) : null;
 }
+
+/** Vuelto en centavos: lo recibido menos el efectivo a cobrar (0 si no lo supera o falta algún dato). Solo se muestra, no se envía. */
+export function vueltoCentavos(recibido: string, montoEf: string): number {
+  const r = centavos(Number(recibido));
+  const e = centavos(Number(montoEf));
+  return recibido.trim() && e > 0 && r > e ? r - e : 0;
+}

@@ -1,4 +1,4 @@
-import { EstadoPagos, armarPagos, cubreNota, diferencia, montoNotaSugerido, textoEstado, totalDesdeError, validar } from './pagos.logic';
+import { EstadoPagos, armarPagos, cubreNota, diferencia, montoNotaSugerido, textoEstado, totalDesdeError, validar, vueltoCentavos } from './pagos.logic';
 
 const base: EstadoPagos = { total: 10, metodo: 'EF', montoEf: '10.00', montoTr: '', referencia: '', nota: null, montoNc: '' };
 
@@ -50,5 +50,15 @@ describe('pagos.logic', () => {
   it('toma el total que indica el servidor', () => {
     expect(totalDesdeError('El pago debe ser exactamente el total: 12.50. Recibido 10.00')).toBe(12.5);
     expect(totalDesdeError('Otro error')).toBeNull();
+  });
+});
+
+describe('vuelto del efectivo', () => {
+  it('es lo recibido menos lo que se cobra, solo si lo supera', () => {
+    expect(vueltoCentavos('20', '13.50')).toBe(650);
+    expect(vueltoCentavos('13.50', '13.50')).toBe(0);
+    expect(vueltoCentavos('10', '13.50')).toBe(0);
+    expect(vueltoCentavos('', '13.50')).toBe(0);
+    expect(vueltoCentavos('20', '')).toBe(0);
   });
 });

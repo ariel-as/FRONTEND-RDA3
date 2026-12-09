@@ -7,6 +7,7 @@ import { AccionFila, AccionesFila } from '../../../shared/acciones-fila/acciones
 import { DialogoService } from '../../../shared/components/dialogo-confirmacion/dialogo.service';
 import { ModoProducto, aplicarModo, crearFormProducto, cuerpoCatalogo, cuerpoProducto, estadoStock, faltaFechaCaducidad } from './producto-form';
 import { Productos, filtrarPorCaducidad, ordenarProductos } from './productos';
+import { costoPactado, recienSinCosto } from './proveedores-producto';
 
 describe('formulario de producto', () => {
   const llenar = (modo: ModoProducto) => {
@@ -234,5 +235,15 @@ describe('editar producto lleva al formulario', () => {
     await estable();
     expect(scroll.mock.contexts).toContain(el().querySelector('#zona-formulario-producto'));
     expect(el().querySelector('#zona-formulario-producto')?.contains(document.activeElement)).toBe(true);
+  });
+});
+
+describe('proveedores recién asignados', () => {
+  const codigo = (p: Record<string, unknown>) => String(p['proveedorId']);
+  const nombre = (p: Record<string, unknown>) => String(p['nombre']);
+  it('avisa solo de los nuevos con costo pactado en $0', () => {
+    const filas = [{ proveedorId: 'A', nombre: 'Viejo', costoUnit: 0 }, { proveedorId: 'B', nombre: 'Nuevo sin costo', costoUnit: 0 }, { proveedorId: 'C', nombre: 'Nuevo con costo', costoUnit: 1.5 }, { proveedorId: 'D', nombre: 'Sin dato' }];
+    expect(recienSinCosto(['A'], filas, codigo, nombre)).toEqual([{ id: 'B', nombre: 'Nuevo sin costo' }, { id: 'D', nombre: 'Sin dato' }]);
+    expect(costoPactado({ costoUnit: '2.5' })).toBe(2.5);
   });
 });

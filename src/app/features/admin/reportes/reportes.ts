@@ -6,7 +6,7 @@ import { PermisosService } from '../../../core/services/permisos.service';
 import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vacio';
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
-import { Grafico, REPORTES, Seccion, errorRango, graficoDe, parametrosDe, rangoInicial, seccionesDe, usaRango } from './reportes.logic';
+import { Grafico, REPORTES, Seccion, Tarjeta, errorRango, parametrosDe, presentar, rangoInicial, usaRango } from './reportes.logic';
 
 /** `/admin/reportes` (admin-reportes.controller.js): reporte por tipo y rango, gráfico de barras con etiquetas y CSV. */
 @Component({
@@ -60,14 +60,31 @@ import { Grafico, REPORTES, Seccion, errorRango, graficoDe, parametrosDe, rangoI
       @if (cargando()) {
         <div class="placeholder-glow" aria-hidden="true"><span class="placeholder col-12 mb-2"></span><span class="placeholder col-10 mb-2"></span><span class="placeholder col-8"></span></div>
       } @else if (seccion(); as s) {
+        @if (tarjetas().length) {
+          <div class="row g-3 mb-3">
+            @for (t of tarjetas(); track t.etiqueta) {
+              <div class="col-12 col-md-4">
+                <div class="card h-100 border-{{ t.tono }}-subtle">
+                  <div class="card-body d-flex align-items-center gap-3">
+                    <i class="bi bi-{{ t.icono }} fs-2 text-{{ t.tono }}-emphasis" aria-hidden="true"></i>
+                    <div><div class="fs-3 fw-bold lh-1">{{ t.valor }}</div><div class="small text-body-secondary">{{ t.etiqueta }}</div></div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
         @if (grafico(); as g) {
           <figure class="mb-3" [attr.aria-label]="'Gráfico: ' + titulo()">
-            <figcaption class="small text-body-secondary mb-1">{{ g.valor }} por {{ g.etiqueta }} (los datos están en la tabla)</figcaption>
+            <figcaption class="small text-body-secondary mb-1">{{ g.valor }} por {{ g.etiqueta }}</figcaption>
             @for (b of g.barras; track $index) {
-              <div class="d-flex align-items-center gap-2 small mb-1" aria-hidden="true">
-                <span class="text-truncate" style="min-width: 7rem; max-width: 10rem">{{ b.texto }}</span>
-                <span class="bg-primary border border-dark-subtle rounded-1" style="height: .9rem" [style.width.%]="b.pct * 0.7"></span>
-                <span class="fw-semibold">{{ b.valor }}</span>
+              <div class="d-flex align-items-center gap-2 small mb-1">
+                <span class="text-truncate" style="min-width: 7rem; max-width: 12rem">
+                  @if (b.icono) { <i class="bi bi-{{ b.icono }} text-{{ b.tono }}-emphasis" aria-hidden="true"></i> }
+                  {{ b.texto }}
+                </span>
+                <span class="border border-dark-subtle rounded-1" [class]="'bg-' + (b.tono || 'primary')" style="height: .9rem" [style.width.%]="b.pct * 0.7" aria-hidden="true"></span>
+                <span class="fw-semibold">{{ g.dinero ? '$' + b.valor.toFixed(2) : b.valor }}</span>
               </div>
             }
           </figure>
@@ -83,7 +100,17 @@ import { Grafico, REPORTES, Seccion, errorRango, graficoDe, parametrosDe, rangoI
             <table class="table table-sm table-striped align-middle">
               <caption class="visually-hidden">{{ t.titulo }}</caption>
               <thead><tr>@for (c of t.columnas; track $index) { <th scope="col">{{ c }}</th> }</tr></thead>
-              <tbody>@for (f of t.filas; track $index) { <tr>@for (v of f; track $index) { <td>{{ v }}</td> }</tr> }</tbody>
+              <tbody>
+                @for (f of t.filas; track $index; let i = $index) {
+                  <tr>
+                    @for (v of f; track $index) {
+                      <td>
+                        @if ($index === t.colInsignia) { <span class="badge text-bg-{{ t.tonos?.[i] }}">{{ v }}</span> } @else { {{ v }} }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
             </table>
           </div>
         }
@@ -106,6 +133,7 @@ export class Reportes {
   protected readonly titulo = signal('Resultado');
   protected readonly seccion = signal<Seccion | null>(null);
   protected readonly grafico = signal<Grafico | null>(null);
+  protected readonly tarjetas = signal<Tarjeta[]>([]);
   protected readonly cargando = signal(false);
   protected readonly descargando = signal(false);
   protected readonly listoCsv = signal(false);
@@ -133,12 +161,15 @@ export class Reportes {
     try {
       const r = (await firstValueFrom(this.api.ver(this.tipo(), parametrosDe(this.tipo(), this.desde(), this.hasta())))) as { data?: unknown } | null;
       const datos = r?.data ?? r;
-      this.grafico.set(graficoDe(datos));
-      this.seccion.set(seccionesDe(datos));
+      const p = presentar(this.tipo(), datos);
+      this.tarjetas.set(p.tarjetas);
+      this.grafico.set(p.grafico);
+      this.seccion.set(p.seccion);
       this.exito.set(`Reporte «${titulo}» cargado.`);
       this.listoCsv.set(true);
     } catch (e) {
       this.grafico.set(null);
+      this.tarjetas.set([]);
       this.seccion.set(null);
       this.error.set(mensajeDe(e, 'No se pudo cargar el reporte.'));
     } finally {

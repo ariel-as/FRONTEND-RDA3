@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { ReportesApi } from '../../../core/api/fase2.api';
 import { PermisosService } from '../../../core/services/permisos.service';
 import { Reportes } from './reportes';
-import { errorRango, graficoDe, parametros, parametrosDe, rangoInicial, seccionesDe } from './reportes.logic';
+import { errorRango, graficoDe, graficoReporte, parametros, parametrosDe, presentarClientes, rangoInicial, seccionesDe } from './reportes.logic';
 
 describe('reportes.logic', () => {
   it('rango inicial de un mes, validación y parámetros', () => {
@@ -65,5 +65,37 @@ describe('reporte de inventario sin rango de fechas', () => {
     await c.csv();
     expect(crear).toHaveBeenCalled();
     expect(api.csv).toHaveBeenCalledWith('inventario', {});
+  });
+});
+
+describe('reportes legibles', () => {
+  const fila = (clienteId: string, nombre: string, plan: string, fechaFin: string, extra: Record<string, unknown> = {}) => ({ clienteId, nombre, plan, membresiaId: 'TRI', fechaInicio: '2026-01-01', fechaFin, esTitular: true, inscripcionId: 7, ...extra });
+  const datos = {
+    dias: 7,
+    activos: [fila('1', 'Ana Paz', 'Trimestral', '2026-12-12'), fila('2', 'Luis Mora', 'Anual', '2027-06-01'), fila('9999999999', 'CONSUMIDOR FINAL', 'Anual', '2027-06-01'), fila('3', 'Pase Uno', 'Pase diario', '2026-12-10', { membresiaId: 'PDI' })],
+    vencidos: [fila('4', 'Eva Rey', 'Mensual', '2026-11-01')],
+  };
+
+  it('clientes: tarjetas, barras semánticas y tabla sin ids ni excluidos', () => {
+    const p = presentarClientes(datos, '2026-12-09');
+    expect(p.tarjetas.map((t) => [t.etiqueta.split(' ')[0], t.valor, t.tono])).toEqual([['Activos', 1, 'success'], ['Por', 1, 'warning'], ['Vencidos', 1, 'danger']]);
+    expect(p.grafico?.barras.map((b) => [b.valor, b.tono, !!b.icono])).toEqual([[1, 'success', true], [1, 'warning', true], [1, 'danger', true]]);
+    const t = p.seccion.tablas[0];
+    expect(t.columnas).toEqual(['Cliente', 'Plan', 'Inicio', 'Fin', 'Días restantes', 'Estado']);
+    expect(t.filas.map((f) => [f[0], f[4], f[5]])).toEqual([['Ana Paz · 1', '3', 'Por vencer'], ['Eva Rey · 4', '—', 'Vencido'], ['Luis Mora · 2', '174', 'Activo']]);
+    expect(JSON.stringify(t.filas)).not.toMatch(/CONSUMIDOR|Pase diario/);
+  });
+
+  it('las tablas ocultan ids y códigos y muestran Sí/No', () => {
+    const s = seccionesDe({ cuadres: [{ id: 5, turnoId: 1, turno: 'Mañana', cerrado: true, diferencia: 1.5 }] });
+    expect(s.tablas[0].columnas).toEqual(['Turno', 'Cerrado', 'Diferencia']);
+    expect(s.tablas[0].filas).toEqual([['Mañana', 'Sí', '$1.50']]);
+  });
+
+  it('los gráficos usan montos o cantidades, nunca ids', () => {
+    const g = graficoReporte('ganancia', { productos: [{ productoId: 'P1', nombre: 'Agua', ganancia: 5 }, { productoId: 'P2', nombre: 'Barra', ganancia: 10 }] });
+    expect(g?.barras.map((b) => b.texto)).toEqual(['Agua', 'Barra']);
+    expect(g?.dinero).toBe(true);
+    expect(graficoDe([{ productoId: 'P1', clienteId: 'x', monto: 3 }])).toBeNull();
   });
 });
