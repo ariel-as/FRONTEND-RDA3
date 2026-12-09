@@ -28,7 +28,10 @@ let contador = 0;
   template: `
     <div class="position-relative">
       <label class="form-label" [attr.for]="idCampo()" [id]="id + '-etiqueta'">{{ etiqueta() }}</label>
-      <div class="input-group">
+      <div class="input-group" [class.pf-con-icono]="icono()">
+        @if (icono()) {
+          <i class="bi pf-icono-campo" [class]="'bi-' + icono()" aria-hidden="true"></i>
+        }
         <input
           #entrada
           type="text"
@@ -82,6 +85,8 @@ export class ComboboxBusqueda implements ControlValueAccessor {
   readonly opciones = input<OpcionCombo[]>([]);
   readonly placeholder = input('Escribe para buscar o abre la lista');
   readonly ayuda = input('');
+  /** Ícono a la izquierda del campo (buscar, usuario, dinero). */
+  readonly icono = input('');
   readonly obligatorio = input(false);
   /** Id propio del campo de texto (por defecto uno generado). */
   readonly idEntrada = input('');

@@ -29,8 +29,8 @@ export interface OpcionSelect {
   imports: [ReactiveFormsModule, RouterLink, CampoFormulario, BotonAccion, Mensaje, ResumenErroresFormulario, AyudaInfo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="card card-body mb-4" [formGroup]="form" (ngSubmit)="guardar()" novalidate aria-labelledby="titulo-form">
-      <h2 id="titulo-form" class="h5">{{ titulo() }}</h2>
+    <form class="mb-4" [formGroup]="form" (ngSubmit)="guardar()" novalidate aria-labelledby="titulo-form">
+      <h2 id="titulo-form" class="h5 mb-1">{{ titulo() }}</h2>
       <p class="small text-body-secondary">Los campos con * son obligatorios.</p>
       @if (modo() === 'proveedor') {
         <div class="alert alert-info" role="status">

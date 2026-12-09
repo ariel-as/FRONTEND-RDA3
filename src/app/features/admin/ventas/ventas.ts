@@ -13,9 +13,12 @@ import { PermisosService } from '../../../core/services/permisos.service';
 import { AccionFila, AccionesFila } from '../../../shared/acciones-fila/acciones-fila';
 import { BotonAccion } from '../../../shared/components/boton-accion/boton-accion';
 import { ComboboxBusqueda, OpcionCombo } from '../../../shared/components/combobox-busqueda/combobox-busqueda';
+import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vacio';
 import { InsigniaEstado } from '../../../shared/components/insignia-estado/insignia-estado';
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { PanelResumen } from '../../../shared/components/panel-resumen/panel-resumen';
+import { TarjetaSeccion } from '../../../shared/components/tarjeta-seccion/tarjeta-seccion';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
 import { DetalleDialogoService } from '../../../shared/detalle-dialogo/detalle-dialogo.service';
 import { fechaLocal } from '../../../shared/etiquetas';
@@ -31,7 +34,7 @@ type Fila = Record<string, unknown>;
 /** `/admin/ventas` (admin-ventas.controller.js): venta de mostrador, cobro, factura y lista con anulación. */
 @Component({
   selector: 'app-ventas',
-  imports: [ReactiveFormsModule, CurrencyPipe, PageHeader, Mensaje, BotonAccion, ComboboxBusqueda, TablaDatos, AccionesFila, InsigniaEstado],
+  imports: [ReactiveFormsModule, CurrencyPipe, PageHeader, Mensaje, BotonAccion, ComboboxBusqueda, TablaDatos, AccionesFila, InsigniaEstado, EstadoVacio, PanelResumen, TarjetaSeccion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header titulo="Ventas en mostrador" [migas]="[{ texto: 'Panel', ruta: '/admin' }, { texto: 'Ventas en mostrador' }]" />
@@ -39,95 +42,90 @@ type Fila = Record<string, unknown>;
     <app-mensaje tipo="exito" [texto]="exito()" />
 
     @if (puedeCrear()) {
-      <section class="card card-body mb-4" aria-labelledby="titulo-nueva-venta">
-        <h2 id="titulo-nueva-venta" class="h5">Nueva venta</h2>
-        <form [formGroup]="formLinea" (ngSubmit)="agregar()" novalidate>
-          <fieldset class="mb-3">
-            <legend class="fs-6"><i class="bi bi-person" aria-hidden="true"></i> Cliente</legend>
-            <app-combobox-busqueda etiqueta="Cliente" [opciones]="opcionesClientes()" [formControl]="cliente" ayuda="Elige al cliente o deja CONSUMIDOR FINAL." [obligatorio]="true" (elegido)="alCambiarCliente()" (busqueda)="buscarCliente($event)" />
-          </fieldset>
-          <fieldset class="mb-2">
-            <legend class="fs-6"><i class="bi bi-bag" aria-hidden="true"></i> Productos</legend>
-            <div class="row g-2 align-items-start">
-              <div class="col-12 col-md-6">
-                <app-combobox-busqueda etiqueta="Producto" [opciones]="opcionesProductos()" formControlName="producto" [obligatorio]="true" />
-              </div>
-              <div class="col-6 col-md-2">
-                <label class="form-label" for="venta-cantidad">Cantidad</label>
-                <div class="input-group"><input id="venta-cantidad" class="form-control" type="number" min="1" step="1" inputmode="numeric" formControlName="cantidad" [attr.max]="maximoAgregar()" /><span class="input-group-text" aria-hidden="true">u</span></div>
-              </div>
-              <div class="col-6 col-md-2">
-                <label class="form-label" for="venta-descuento">Descuento ($)</label>
-                <input id="venta-descuento" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" formControlName="descuento" />
-              </div>
-              <div class="col-12 col-md-2 pf-accion-campo">
-                <button type="submit" class="btn btn-outline-secondary w-100" [disabled]="!puedeAgregar()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
-              </div>
-            </div>
-            <p class="small text-body-secondary mt-1 mb-0" aria-live="polite">{{ textoStock() }}</p>
-          </fieldset>
-        </form>
-
-        <div class="table-responsive">
-          <table class="table align-middle">
-            <caption class="visually-hidden">Líneas de la venta</caption>
-            <thead>
-              <tr><th scope="col">Producto</th><th scope="col" class="text-end">Precio con IVA</th><th scope="col">Cantidad</th><th scope="col" class="text-end">Descuento</th><th scope="col" class="text-end">Subtotal</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr>
-            </thead>
-            <tbody>
-              @for (l of lineas(); track l.producto['id']) {
-                @let id = '' + l.producto['id'];
-                <tr>
-                  <td>
-                    {{ l.producto['nombre'] }}
-                    <span class="small d-block text-body-secondary">{{ stock(l.producto) > 0 ? 'Quedan ' + stock(l.producto) : 'Sin stock' }}</span>
-                    @if (erroresStock()[id]; as e) {
-                      <span class="small d-block text-danger fw-semibold" [id]="'error-linea-' + id" role="alert"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ e }}</span>
-                    }
-                  </td>
-                  <td class="text-end">{{ precio(l.producto) | currency: 'USD' }}</td>
-                  <td>
-                    <label class="visually-hidden" [for]="'cant-' + id">Cantidad de {{ l.producto['nombre'] }}, máximo {{ stock(l.producto) }}</label>
-                    <input class="form-control form-control-sm" style="max-width: 6rem" type="number" min="1" step="1" inputmode="numeric" [id]="'cant-' + id" [max]="stock(l.producto)" [value]="l.cantidad" [attr.aria-invalid]="erroresStock()[id] ? 'true' : null" [attr.aria-describedby]="erroresStock()[id] ? 'error-linea-' + id : null" (change)="cambiarCantidad(l, $any($event.target))" />
-                  </td>
-                  <td class="text-end">{{ l.descuento | currency: 'USD' }}</td>
-                  <td class="text-end">
-                    @if (subtotal(id); as s) {
-                      {{ s | currency: 'USD' }}
-                    } @else {
-                      <span class="text-body-secondary">—</span>
-                    }
-                  </td>
-                  <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" [attr.aria-label]="'Quitar ' + l.producto['nombre']" (click)="quitar(id)"><i class="bi bi-trash" aria-hidden="true"></i> Quitar</button></td>
-                </tr>
-              } @empty {
-                <tr><td colspan="6" class="text-center text-body-secondary">Aún no agregaste productos. Elige uno arriba y pulsa «Agregar».</td></tr>
+      <section class="mb-4" aria-labelledby="titulo-nueva-venta">
+        <h2 id="titulo-nueva-venta" class="h5 mb-3">Nueva venta</h2>
+        <div class="pf-pasos">
+          <div>
+            <app-tarjeta-seccion [paso]="1" titulo="Cliente" ayuda="¿A quién se le vende?">
+              <app-combobox-busqueda etiqueta="Cliente" icono="person" [opciones]="opcionesClientes()" [formControl]="cliente" ayuda="Elige al cliente o deja CONSUMIDOR FINAL." [obligatorio]="true" (elegido)="alCambiarCliente()" (busqueda)="buscarCliente($event)" />
+              @if (superaTope()) {
+                <p class="pf-insignia-aviso mt-3" role="alert">
+                  <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                  <span>Consumidor final no puede superar {{ tope | currency: 'USD' }} (SRI). Elige un cliente identificado para poder cobrar.</span>
+                </p>
               }
-            </tbody>
-          </table>
-        </div>
+            </app-tarjeta-seccion>
 
-        @if (superaTope()) {
-          <div class="alert alert-warning d-flex gap-2 align-items-start" role="alert">
-            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-            <span>Una venta a CONSUMIDOR FINAL no puede superar {{ tope | currency: 'USD' }} (SRI). Elige un cliente identificado en «Cliente» para poder cobrar.</span>
+            <app-tarjeta-seccion [paso]="2" titulo="Productos" ayuda="Busca, elige y agrega">
+              <form [formGroup]="formLinea" (ngSubmit)="agregar()" novalidate>
+                <div class="row g-2 align-items-start">
+                  <div class="col-12 col-md-6">
+                    <app-combobox-busqueda etiqueta="Producto" icono="search" [opciones]="opcionesProductos()" formControlName="producto" [obligatorio]="true" />
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label" for="venta-cantidad">Cantidad</label>
+                    <div class="input-group"><input id="venta-cantidad" class="form-control" type="number" min="1" step="1" inputmode="numeric" formControlName="cantidad" [attr.max]="maximoAgregar()" /><span class="input-group-text" aria-hidden="true">u</span></div>
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label" for="venta-descuento">Descuento</label>
+                    <div class="input-group pf-con-icono"><i class="bi bi-currency-dollar pf-icono-campo" aria-hidden="true"></i><input id="venta-descuento" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" formControlName="descuento" /></div>
+                  </div>
+                  <div class="col-12 col-md-2 pf-accion-campo">
+                    <button type="submit" class="btn w-100" [class]="puedeAgregar() ? 'btn-primary' : 'btn-outline-secondary'" [disabled]="!puedeAgregar()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
+                  </div>
+                </div>
+                <p class="small text-body-secondary mt-1 mb-3" aria-live="polite">{{ textoStock() }}</p>
+              </form>
+
+              @if (lineas().length) {
+                <div class="table-responsive mb-3">
+                  <table class="table align-middle mb-0">
+                    <caption class="visually-hidden">Líneas de la venta</caption>
+                    <thead>
+                      <tr><th scope="col">Producto</th><th scope="col" class="text-end">Precio con IVA</th><th scope="col">Cantidad</th><th scope="col" class="text-end">Descuento</th><th scope="col" class="text-end">Subtotal</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr>
+                    </thead>
+                    <tbody>
+                      @for (l of lineas(); track l.producto['id']) {
+                        @let id = '' + l.producto['id'];
+                        <tr>
+                          <td>
+                            {{ l.producto['nombre'] }}
+                            <span class="small d-block text-body-secondary">{{ stock(l.producto) > 0 ? 'Quedan ' + stock(l.producto) : 'Sin stock' }}</span>
+                            @if (erroresStock()[id]; as e) {
+                              <span class="small d-block text-danger fw-semibold" [id]="'error-linea-' + id" role="alert"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ e }}</span>
+                            }
+                          </td>
+                          <td class="text-end">{{ precio(l.producto) | currency: 'USD' }}</td>
+                          <td>
+                            <label class="visually-hidden" [for]="'cant-' + id">Cantidad de {{ l.producto['nombre'] }}, máximo {{ stock(l.producto) }}</label>
+                            <input class="form-control form-control-sm" style="max-width: 6rem" type="number" min="1" step="1" inputmode="numeric" [id]="'cant-' + id" [max]="stock(l.producto)" [value]="l.cantidad" [attr.aria-invalid]="erroresStock()[id] ? 'true' : null" [attr.aria-describedby]="erroresStock()[id] ? 'error-linea-' + id : null" (change)="cambiarCantidad(l, $any($event.target))" />
+                          </td>
+                          <td class="text-end">{{ l.descuento | currency: 'USD' }}</td>
+                          <td class="text-end">
+                            @if (subtotal(id); as s) {
+                              {{ s | currency: 'USD' }}
+                            } @else {
+                              <span class="text-body-secondary">—</span>
+                            }
+                          </td>
+                          <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" [attr.aria-label]="'Quitar ' + l.producto['nombre']" (click)="quitar(id)"><i class="bi bi-trash" aria-hidden="true"></i> Quitar</button></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <div class="mb-3"><app-estado-vacio [punteado]="true" icono="bag-plus" titulo="Agrega productos para armar la venta" mensaje="Elige uno arriba y pulsa «Agregar»." /></div>
+              }
+            </app-tarjeta-seccion>
           </div>
-        }
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-          <div aria-live="polite" [attr.aria-busy]="cotizando()">
-            @if (!lineas().length) {
-              <p class="fw-bold fs-5 mb-0">Total: {{ 0 | currency: 'USD' }}</p>
-            } @else if (cotizando()) {
-              <p class="fw-bold fs-5 mb-0">Total: <span class="fw-normal">Calculando…</span></p>
-            } @else if (cotizacion(); as c) {
-              <p class="fw-bold fs-5 mb-0">Total: {{ c.total | currency: 'USD' }}</p>
-              <p class="small text-body-secondary mb-0">Incluye IVA {{ c.iva | currency: 'USD' }}</p>
-            } @else {
-              <p class="fw-bold fs-5 mb-0">Total: —</p>
-              <p class="small text-danger mb-0" role="alert">{{ errorCotizacion() }}</p>
+
+          <app-panel-resumen [subtotal]="subtotalVenta()" [iva]="cotizacion()?.iva ?? null" [descuento]="descuentoVenta()" [total]="lineas().length ? (cotizacion()?.total ?? null) : 0" [calculando]="cotizando()">
+            @if (!cotizando() && !cotizacion() && errorCotizacion()) {
+              <p class="small text-danger" role="alert" aviso>{{ errorCotizacion() }}</p>
             }
-          </div>
-          <app-boton-accion icono="cash-coin" [deshabilitado]="!cobrable()" [motivo]="motivoCobro()" (pulsado)="cobrar()">Cobrar</app-boton-accion>
+            <app-boton-accion icono="cash-coin" [deshabilitado]="!cobrable()" [motivo]="motivoCobro()" (pulsado)="cobrar()">Cobrar</app-boton-accion>
+          </app-panel-resumen>
         </div>
       </section>
     }
@@ -242,6 +240,11 @@ export class Ventas implements OnInit, OnDestroy {
     return Boolean(p) && stockDe(p) > 0 && cantidadEnLineas(this.lineas(), p?.['id']) < stockDe(p);
   });
   protected readonly superaTope = computed(() => excedeTopeConsumidorFinal(this.clienteElegido(), this.cotizacion()?.total));
+  protected readonly subtotalVenta = computed(() => {
+    const c = this.cotizacion();
+    return c ? c.total - c.iva : null;
+  });
+  protected readonly descuentoVenta = computed(() => (this.lineas().length ? this.lineas().reduce((t, l) => t + l.descuento, 0) : null));
   protected readonly cobrable = computed(() => puedeCobrar(this.clienteElegido(), this.lineas(), this.cotizacion(), this.cotizando()) && !this.superaTope());
   protected readonly motivoCobro = computed(() => (this.superaTope() ? `Elige un cliente identificado: consumidor final no puede superar $${TOPE_CONSUMIDOR_FINAL}.` : 'Agrega al menos un producto y espera el total para cobrar.'));
 

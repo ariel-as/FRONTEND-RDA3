@@ -13,9 +13,11 @@ import { AyudaInfo } from '../../../shared/components/ayuda-info/ayuda-info';
 import { BotonAccion } from '../../../shared/components/boton-accion/boton-accion';
 import { ComboboxBusqueda, OpcionCombo } from '../../../shared/components/combobox-busqueda/combobox-busqueda';
 import { DialogoService } from '../../../shared/components/dialogo-confirmacion/dialogo.service';
+import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vacio';
 import { InsigniaEstado } from '../../../shared/components/insignia-estado/insignia-estado';
 import { Mensaje } from '../../../shared/components/mensaje/mensaje';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { TarjetaSeccion } from '../../../shared/components/tarjeta-seccion/tarjeta-seccion';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
 import { DetalleDialogoService } from '../../../shared/detalle-dialogo/detalle-dialogo.service';
 import { fechaLocal } from '../../../shared/etiquetas';
@@ -40,7 +42,7 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
 /** `/admin/compras` (admin-compras.controller.js): órdenes, recepción en tabla, proveedores y su catálogo. */
 @Component({
   selector: 'app-compras',
-  imports: [ReactiveFormsModule, CurrencyPipe, PageHeader, Mensaje, BotonAccion, ComboboxBusqueda, TablaDatos, AccionesFila, InsigniaEstado, CatalogoProveedor, AyudaInfo, CuentasPorPagar, PagoProveedorDialogo],
+  imports: [ReactiveFormsModule, CurrencyPipe, PageHeader, Mensaje, BotonAccion, ComboboxBusqueda, TablaDatos, AccionesFila, InsigniaEstado, CatalogoProveedor, AyudaInfo, CuentasPorPagar, PagoProveedorDialogo, EstadoVacio, TarjetaSeccion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header titulo="Compras" [migas]="[{ texto: 'Panel', ruta: '/admin' }, { texto: 'Compras' }]">
@@ -69,11 +71,12 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
     @if (pestana() === 'ordenes') {
       <div id="panel-ordenes" role="tabpanel" aria-labelledby="tab-ordenes">
         @if (nuevaAbierta()) {
-          <section class="card card-body mb-4" aria-labelledby="titulo-nueva-orden">
-            <h2 id="titulo-nueva-orden" class="h5">Nueva orden de compra</h2>
+          <section class="mb-4" aria-labelledby="titulo-nueva-orden">
+            <h2 id="titulo-nueva-orden" class="h5 mb-3">Nueva orden de compra</h2>
+            <app-tarjeta-seccion [paso]="1" titulo="Proveedor" ayuda="¿A quién se le compra?">
             <div class="row g-2 mb-2">
               <div class="col-12 col-md-6">
-                <app-combobox-busqueda etiqueta="Proveedor" [opciones]="opcionesProveedor()" [formControl]="proveedorOrden" [obligatorio]="true" ayuda="Elige al proveedor: solo podrás pedirle lo de su catálogo." (elegido)="cambiarProveedor()" />
+                <app-combobox-busqueda etiqueta="Proveedor" icono="truck" [opciones]="opcionesProveedor()" [formControl]="proveedorOrden" [obligatorio]="true" ayuda="Elige al proveedor: solo podrás pedirle lo de su catálogo." (elegido)="cambiarProveedor()" />
               </div>
               <div class="col-12 col-md-4">
                 <label class="form-label" for="orden-entrega">Fecha de entrega esperada</label>
@@ -83,9 +86,11 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
             @if (avisoCatalogo()) {
               <p class="small text-body-secondary" role="status">{{ avisoCatalogo() }}</p>
             }
+            </app-tarjeta-seccion>
+            <app-tarjeta-seccion [paso]="2" titulo="Productos" ayuda="Del catálogo del proveedor">
             @if (catalogoOrden().length) {
               <div class="mb-3">
-                <app-combobox-busqueda etiqueta="Agregar producto del catálogo" [opciones]="opcionesCatalogo()" [formControl]="productoOrden" ayuda="El costo sale del catálogo del proveedor y no se edita." (elegido)="agregarLinea($event)" />
+                <app-combobox-busqueda etiqueta="Agregar producto del catálogo" icono="search" [opciones]="opcionesCatalogo()" [formControl]="productoOrden" ayuda="El costo sale del catálogo del proveedor y no se edita." (elegido)="agregarLinea($event)" />
               </div>
             }
             @if (lineasOrden().length) {
@@ -120,13 +125,14 @@ const desenvolver = (r: unknown): Fila => ((r as { data?: Fila } | null)?.data ?
                 </table>
               </div>
               <p class="fw-semibold">Total de referencia: {{ total() | currency: 'USD' }} <span class="small fw-normal text-body-secondary">(el servidor recalcula con el costo del catálogo)</span></p>
-            } @else if (proveedorOrden.value) {
-              <p class="text-body-secondary small">La orden está vacía. Agrega productos del catálogo.</p>
+            } @else {
+              <div class="mb-3"><app-estado-vacio [punteado]="true" icono="cart-plus" titulo="Agrega productos para armar la orden" [mensaje]="proveedorOrden.value ? 'Elige productos del catálogo del proveedor.' : 'Primero elige al proveedor.'" /></div>
             }
+            </app-tarjeta-seccion>
             <app-mensaje tipo="error" [texto]="errorOrden()" />
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap justify-content-end gap-2">
               <app-boton-accion icono="check-lg" [cargando]="guardando()" [deshabilitado]="!lineasOrden().length || !proveedorOrden.value" motivo="Elige un proveedor y agrega al menos un producto." (pulsado)="crearOrden()">Crear orden</app-boton-accion>
-              <button type="button" class="btn btn-outline-secondary" (click)="cerrarNueva()">Cancelar</button>
+              <button type="button" class="btn btn-outline-secondary order-first" (click)="cerrarNueva()">Cancelar</button>
             </div>
           </section>
         }

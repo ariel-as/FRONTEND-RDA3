@@ -810,21 +810,3 @@ app-admin-layout main .d-flex.align-items-end {
   --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23111'/%3e%3c/svg%3e");
 }
 
-// Secciones de formulario en pantallas: tarjeta interna con título e ícono.
-form.card > fieldset:not(.row):has(> legend.fs-6) {
-  border: 1px solid var(--color-borde-suave);
-  border-radius: 0.75rem;
-  padding: 0.25rem 1rem 0.5rem;
-  background: color-mix(in srgb, var(--color-superficie-2) 35%, var(--color-superficie));
-
-  > legend.fs-6 {
-    float: none;
-    width: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0 0.4rem;
-    margin: 0 0 0.5rem -0.4rem;
-    border-bottom: 0;
-  }
-}

@@ -8,6 +8,9 @@ import { Registro } from '../../../core/models/dominio.models';
 import { BotonAccion } from '../../../shared/components/boton-accion/boton-accion';
 import { CampoFormulario } from '../../../shared/components/campo-formulario/campo-formulario';
 import { ComboboxBusqueda, OpcionCombo } from '../../../shared/components/combobox-busqueda/combobox-busqueda';
+import { EstadoVacio } from '../../../shared/components/estado-vacio/estado-vacio';
+import { PanelResumen } from '../../../shared/components/panel-resumen/panel-resumen';
+import { TarjetaSeccion } from '../../../shared/components/tarjeta-seccion/tarjeta-seccion';
 import { ResumenErroresFormulario } from '../../../shared/components/resumen-errores-formulario/resumen-errores-formulario';
 import { aplicarErroresServidor } from '../../../shared/errores-servidor';
 import { opcionesDeClientes } from '../../../shared/opciones-clientes';
@@ -22,98 +25,106 @@ const NOMBRES_TABLA: Record<string, string> = { membresia_promocion: 'las promoc
 /** Nueva inscripción en el local (`data-nueva-inscripcion` de admin-inscripciones.controller.js), con cobro incluido. */
 @Component({
   selector: 'app-inscripcion-nueva',
-  imports: [ReactiveFormsModule, BotonAccion, CampoFormulario, ComboboxBusqueda, ResumenErroresFormulario, Pagos],
+  imports: [ReactiveFormsModule, BotonAccion, CampoFormulario, ComboboxBusqueda, ResumenErroresFormulario, Pagos, EstadoVacio, PanelResumen, TarjetaSeccion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card card-body mb-4" aria-labelledby="titulo-nueva-inscripcion">
-      <h2 id="titulo-nueva-inscripcion" class="h5">Nueva inscripción en el local</h2>
+    <section class="mb-4" aria-labelledby="titulo-nueva-inscripcion">
+      <h2 id="titulo-nueva-inscripcion" class="h5 mb-3">Nueva inscripción en el local</h2>
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate [attr.aria-busy]="guardando() ? 'true' : null">
         <app-resumen-errores-formulario [form]="form" [intentos]="intentos()" [etiquetas]="{ clienteId: 'Titular', membresiaId: 'Plan' }" [ids]="{ clienteId: 'ni-clienteId-entrada', membresiaId: 'ni-membresiaId' }" />
-        <fieldset class="mb-3">
-          <legend class="fs-6"><i class="bi bi-person-vcard" aria-hidden="true"></i> Titular y plan</legend>
-          <div class="mb-3">
-            <app-combobox-busqueda etiqueta="Titular *" [opciones]="opcionesClientes()" formControlName="clienteId" ayuda="Si no está registrado, créalo antes en Clientes." [obligatorio]="true" (busqueda)="buscarCliente($event)" />
-          </div>
-          <div class="row g-2">
-            <div class="col-12 col-md-6">
-              <app-campo-formulario etiqueta="Plan" idCampo="ni-membresiaId" [obligatorio]="true" [control]="form.controls.membresiaId">
-                <select id="ni-membresiaId" class="form-select" formControlName="membresiaId" (change)="alCambiarPlan()">
-                  <option value="">Selecciona el plan</option>
-                  @for (o of planesOpciones(); track o.valor) {
-                    <option [value]="o.valor">{{ o.texto }}</option>
-                  }
-                </select>
-              </app-campo-formulario>
-            </div>
-            <div class="col-12 col-md-6">
-              <app-campo-formulario etiqueta="Fecha de inicio" idCampo="ni-fechaInicio" ayuda="Déjala vacía y empieza hoy." [control]="form.controls.fechaInicio">
-                <input id="ni-fechaInicio" type="date" class="form-control" formControlName="fechaInicio" />
-              </app-campo-formulario>
-            </div>
-          </div>
-          @if (promociones().length) {
-            <div class="mt-2">
-              <label class="form-label" for="ni-promocionId">Promoción vigente para el plan</label>
-              <select id="ni-promocionId" class="form-select" formControlName="promocionId" (change)="alCambiarPromocion()">
-                <option value="">Sin promoción</option>
-                @for (p of promociones(); track p['id']) {
-                  <option [value]="p['id']">{{ p['descripcion'] || p['nombre'] || p['id'] }} ({{ p['porcentaje'] ?? '' }} %)</option>
-                }
-              </select>
-            </div>
-          }
-          @if (pideAutorizacion()) {
-            <div class="mt-2">
-              <label class="form-label" for="ni-empAutorizaId">ADM que autoriza la promoción *</label>
-              <select id="ni-empAutorizaId" class="form-select" formControlName="empAutorizaId">
-                <option value="">Selecciona quién autoriza</option>
-                @for (a of autorizan(); track a.valor) {
-                  <option [value]="a.valor">{{ a.texto }}</option>
-                }
-              </select>
-            </div>
-          }
-        </fieldset>
+        <div class="pf-pasos">
+          <div>
+            <app-tarjeta-seccion [paso]="1" titulo="Cliente" ayuda="¿Quién se inscribe?">
+              <app-combobox-busqueda etiqueta="Titular *" icono="person" [opciones]="opcionesClientes()" formControlName="clienteId" ayuda="Si no está registrado, créalo antes en Clientes." [obligatorio]="true" (busqueda)="buscarCliente($event)" />
+            </app-tarjeta-seccion>
 
-        @if (limite() > 0) {
-          <fieldset class="mb-3">
-            <legend class="fs-6"><i class="bi bi-people" aria-hidden="true"></i> Acompañantes <span class="small text-body-secondary">(hasta {{ limite() }})</span></legend>
-            <div class="row g-2 align-items-start">
-              <div class="col-12 col-md">
-                <app-combobox-busqueda etiqueta="Acompañante" [opciones]="opcionesClientes()" [formControl]="acompanante" (busqueda)="buscarCliente($event)" />
+            <app-tarjeta-seccion [paso]="2" titulo="Plan" ayuda="Elige plan y fecha de inicio">
+              <div class="row g-2">
+                <div class="col-12 col-md-6">
+                  <app-campo-formulario etiqueta="Plan" idCampo="ni-membresiaId" [obligatorio]="true" [control]="form.controls.membresiaId">
+                    <select id="ni-membresiaId" class="form-select" formControlName="membresiaId" (change)="alCambiarPlan()">
+                      <option value="">Selecciona el plan</option>
+                      @for (o of planesOpciones(); track o.valor) {
+                        <option [value]="o.valor">{{ o.texto }}</option>
+                      }
+                    </select>
+                  </app-campo-formulario>
+                </div>
+                <div class="col-12 col-md-6">
+                  <app-campo-formulario etiqueta="Fecha de inicio" idCampo="ni-fechaInicio" ayuda="Déjala vacía y empieza hoy." [control]="form.controls.fechaInicio">
+                    <input id="ni-fechaInicio" type="date" class="form-control" formControlName="fechaInicio" />
+                  </app-campo-formulario>
+                </div>
               </div>
-              <div class="col-12 col-md-auto pf-accion-campo">
-                <button type="button" class="btn btn-outline-secondary" (click)="agregarAcompanante()"><i class="bi bi-person-plus" aria-hidden="true"></i> Agregar</button>
-              </div>
-            </div>
-            <ul class="list-unstyled mt-2 mb-0">
-              @for (a of acompanantes(); track a.valor) {
-                <li class="d-flex justify-content-between align-items-center gap-2 py-1">
-                  <span>{{ a.texto }} ({{ a.valor }})</span>
-                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="quitarAcompanante(a.valor)">Quitar<span class="visually-hidden"> a {{ a.texto }}</span></button>
-                </li>
+              @if (!planId()) {
+                <div class="mb-3"><app-estado-vacio [punteado]="true" icono="card-checklist" titulo="Elige un plan para ver el total" mensaje="El resumen se completa al seleccionar el plan." /></div>
               }
-            </ul>
-            <p class="small mb-0" role="status" aria-live="polite">{{ estadoAcompanantes() }}</p>
-          </fieldset>
-        }
+              @if (promociones().length) {
+                <div class="mb-3">
+                  <label class="form-label" for="ni-promocionId">Promoción vigente para el plan</label>
+                  <select id="ni-promocionId" class="form-select" formControlName="promocionId" (change)="alCambiarPromocion()">
+                    <option value="">Sin promoción</option>
+                    @for (p of promociones(); track p['id']) {
+                      <option [value]="p['id']">{{ p['descripcion'] || p['nombre'] || p['id'] }} ({{ p['porcentaje'] ?? '' }} %)</option>
+                    }
+                  </select>
+                </div>
+              }
+              @if (pideAutorizacion()) {
+                <div class="mb-3">
+                  <label class="form-label" for="ni-empAutorizaId">ADM que autoriza la promoción *</label>
+                  <select id="ni-empAutorizaId" class="form-select" formControlName="empAutorizaId">
+                    <option value="">Selecciona quién autoriza</option>
+                    @for (a of autorizan(); track a.valor) {
+                      <option [value]="a.valor">{{ a.texto }}</option>
+                    }
+                  </select>
+                </div>
+              }
+            </app-tarjeta-seccion>
 
-        @if (listoParaCobrar()) {
-          <p class="small mb-2">Total estimado según el plan: {{ total() }}. Si hay promoción o cambio de IVA, el servidor indicará el total exacto.</p>
-          <app-pagos [total]="totalNumero()" [clienteId]="form.controls.clienteId.value" />
-        } @else {
-          <p class="small text-body-secondary">Elige el titular y el plan para ver el total y registrar el pago.</p>
-        }
+            @if (limite() > 0) {
+              <app-tarjeta-seccion icono="people" [titulo]="'Acompañantes (hasta ' + limite() + ')'">
+                <div class="row g-2 align-items-start">
+                  <div class="col-12 col-md">
+                    <app-combobox-busqueda etiqueta="Acompañante" icono="search" [opciones]="opcionesClientes()" [formControl]="acompanante" (busqueda)="buscarCliente($event)" />
+                  </div>
+                  <div class="col-12 col-md-auto pf-accion-campo">
+                    <button type="button" class="btn btn-outline-secondary" (click)="agregarAcompanante()"><i class="bi bi-person-plus" aria-hidden="true"></i> Agregar</button>
+                  </div>
+                </div>
+                <ul class="list-unstyled mt-2 mb-0">
+                  @for (a of acompanantes(); track a.valor) {
+                    <li class="d-flex justify-content-between align-items-center gap-2 py-1">
+                      <span>{{ a.texto }} ({{ a.valor }})</span>
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="quitarAcompanante(a.valor)">Quitar<span class="visually-hidden"> a {{ a.texto }}</span></button>
+                    </li>
+                  }
+                </ul>
+                <p class="small mb-2" role="status" aria-live="polite">{{ estadoAcompanantes() }}</p>
+              </app-tarjeta-seccion>
+            }
 
-        @if (aviso(); as a) {
-          <div class="alert alert-warning" role="status"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> {{ a }}</div>
-        }
-        @if (errorGeneral(); as e) {
-          <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {{ e }}</div>
-        }
-        <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
-          <button type="button" class="btn btn-outline-secondary" [disabled]="guardando()" (click)="cancelada.emit()">Cancelar</button>
-          <app-boton-accion type="submit" [cargando]="guardando()" textoCargando="Registrando…" [deshabilitado]="!listoParaCobrar()">Confirmar y cobrar</app-boton-accion>
+            <app-tarjeta-seccion [paso]="3" titulo="Forma de pago" ayuda="Se registra al cobrar">
+              @if (listoParaCobrar()) {
+                <p class="small mb-2">Total estimado según el plan: {{ total() }}. Si hay promoción o cambio de IVA, el servidor indicará el total exacto.</p>
+                <app-pagos [total]="totalNumero()" [clienteId]="form.controls.clienteId.value" />
+              } @else {
+                <div class="mb-3"><app-estado-vacio [punteado]="true" icono="wallet2" titulo="Elige el titular y el plan para registrar el pago" /></div>
+              }
+            </app-tarjeta-seccion>
+          </div>
+
+          <app-panel-resumen [total]="planId() ? totalNumero() : null">
+            @if (aviso(); as a) {
+              <div class="alert alert-warning small" role="status" aviso><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> {{ a }}</div>
+            }
+            @if (errorGeneral(); as e) {
+              <div class="alert alert-danger small" role="alert" aviso><i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {{ e }}</div>
+            }
+            <app-boton-accion type="submit" icono="cash-coin" [cargando]="guardando()" textoCargando="Registrando…" [deshabilitado]="!listoParaCobrar()" motivo="Elige el titular y el plan.">Confirmar y cobrar</app-boton-accion>
+            <button type="button" class="btn btn-outline-secondary mt-2" [disabled]="guardando()" (click)="cancelada.emit()">Cancelar</button>
+          </app-panel-resumen>
         </div>
       </form>
     </section>

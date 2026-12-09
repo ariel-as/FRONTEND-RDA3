@@ -74,6 +74,7 @@ export const claseAforo = (pct: number): string => (pct >= 90 ? 'bg-danger' : pc
           <div class="col-12 col-md-6">
             <app-combobox-busqueda
               etiqueta="Cédula del cliente *"
+              icono="search"
               idEntrada="cedula-entrada"
               placeholder="Cédula o nombre"
               [opciones]="sugerencias()"
