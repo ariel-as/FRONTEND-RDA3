@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
-import { InscripcionesApi, MembresiasAdminApi } from '../../../core/api/fase2.api';
+import { ClientesApi, InscripcionesApi, MembresiasAdminApi } from '../../../core/api/fase2.api';
 import { Pagina, lista, mensajeDe } from '../../../core/models/api.models';
 import { Registro } from '../../../core/models/dominio.models';
 import { fechaCorta, formatearPrecio } from '../../../core/models/presentacion';
@@ -20,7 +20,6 @@ import { FormularioDialogoService, Valores } from '../../../shared/formulario-di
 import { hoyGimnasio } from '../caja/caja.logic';
 import { InscripcionNueva } from './inscripcion-nueva';
 import {
-  CEDULA,
   aceptaAcompanantes,
   cuerpoRenovar,
   insigniaSuspension,
@@ -30,6 +29,7 @@ import {
   precioConDescuento,
   precioPlan,
   promocionDe,
+  planDeInscripcion,
   promocionesVigentes,
   puedeAgregarAcompanante,
   puedeCobrarInscripcion,
@@ -37,8 +37,22 @@ import {
   sinPasesDiarios,
 } from './inscripciones.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
+import { opcionesDeClientes } from '../../../shared/opciones-clientes';
 
 type Fila = Record<string, unknown>;
+
+/** Cédula de un integrante (el servidor puede enviarla como clienteId, cedula o id). */
+const cedulaDe = (x: Fila): string => String(x['clienteId'] ?? x['cedula'] ?? (x['cliente'] as Fila | undefined)?.['cedula'] ?? x['id'] ?? '');
+const esTitular = (x: Fila): boolean => [true, 'S', 'T', 'TITULAR'].includes((x['esTitular'] ?? x['titular'] ?? x['rol'] ?? x['tipo']) as never);
+/** Acompañantes de la inscripción: los integrantes que no son el titular. */
+export function acompanantesDe(integrantes: Fila[], titularId: string): Fila[] {
+  return integrantes.filter((x) => !esTitular(x) && cedulaDe(x) !== titularId);
+}
+const nombreIntegrante = (x: Fila): string => {
+  const c = (x['cliente'] as Fila | undefined) ?? x;
+  const nombre = `${c['nombre'] ?? ''} ${c['apellido'] ?? ''}`.trim();
+  return nombre ? `${nombre} — ${cedulaDe(x)}` : cedulaDe(x);
+};
 
 /** `/admin/inscripciones` (admin-inscripciones.controller.js): crear, cobrar las pendientes, integrantes, renovar, suspender y anular. */
 @Component({
@@ -127,6 +141,7 @@ type Fila = Record<string, unknown>;
 export class Inscripciones implements OnInit {
   private readonly api = inject(InscripcionesApi);
   private readonly membresias = inject(MembresiasAdminApi);
+  private readonly clientes = inject(ClientesApi);
   private readonly admin = inject(AdminApi);
   private readonly permisos = inject(PermisosService);
   private readonly formularios = inject(FormularioDialogoService);
@@ -354,42 +369,72 @@ export class Inscripciones implements OnInit {
     });
   }
 
+  /** Personas que admite el plan de la inscripción (titular incluido). */
+  private personasDe(i: Fila): number {
+    const plan = planDeInscripcion(this.planes(), i);
+    return Number(i['personas'] ?? i['numPersonas'] ?? plan?.['personas'] ?? plan?.['numPersonas'] ?? 1);
+  }
+
+  /** Con la lista de integrantes en la fila se sabe si hay acompañantes; con solo el conteo, si pasa de 1; sin datos se consulta al abrir el diálogo. */
+  private podriaTenerAcompanantes(i: Fila): boolean {
+    if (Array.isArray(i['integrantes'])) return acompanantesDe(i['integrantes'] as Fila[], this.titularId(i)).length > 0;
+    const n = Number(i['integrantes'] ?? i['numIntegrantes'] ?? i['totalIntegrantes']);
+    return Number.isFinite(n) && n > 0 ? n > 1 : true;
+  }
+
+  /** Integrantes de la fila o, si no los trae, del detalle (solo al abrir el diálogo). */
+  private async integrantes(i: Fila): Promise<Fila[]> {
+    if (Array.isArray(i['integrantes'])) return i['integrantes'] as Fila[];
+    const r = (await firstValueFrom(this.api.detalle(String(i['id'])))) as Fila | null;
+    const d = ((r?.['data'] as Fila | undefined) ?? r ?? {}) as Fila;
+    return Array.isArray(d['integrantes']) ? (d['integrantes'] as Fila[]) : [];
+  }
+
+  protected async agregarAcompanante(i: Fila): Promise<string | null> {
+    const id = String(i['id']);
+    const ya = new Set([this.titularId(i), ...(await this.integrantes(i)).map(cedulaDe)]);
+    const opciones = signal<{ valor: string; texto: string }[]>([]);
+    void firstValueFrom(this.clientes.listar({ limit: 200 }))
+      .then((r) => opciones.set(opcionesDeClientes(r).filter((o) => !ya.has(o.valor)).map((o) => ({ valor: o.valor, texto: o.texto === o.valor ? o.valor : `${o.texto} — ${o.valor}` }))))
+      .catch(() => opciones.set([]));
+    return this.formularios.formulario({
+      titulo: 'Agregar acompañante',
+      campos: [{ nombre: 'clienteId', etiqueta: 'Acompañante', tipo: 'select', buscable: true, requerido: true, opcionesDe: () => opciones(), ayuda: 'Busca por nombre o cédula. Si no está registrado, créalo antes en Clientes.' }],
+      alConfirmar: (v) => firstValueFrom(this.api.agregarIntegrante(id, String(v['clienteId']))),
+      exito: 'Acompañante agregado.',
+    });
+  }
+
+  protected async quitarAcompanante(i: Fila): Promise<string | null> {
+    const id = String(i['id']);
+    const lista = acompanantesDe(await this.integrantes(i), this.titularId(i));
+    if (!lista.length) return this.formularios.formulario({ titulo: 'Quitar acompañante', mensaje: 'Esta inscripción no tiene acompañantes.', campos: [], textoConfirmar: 'Entendido' }).then(() => null);
+    return this.formularios.formulario({
+      titulo: 'Quitar acompañante',
+      mensaje: 'Solo se puede quitar a un acompañante que todavía no tenga entradas.',
+      peligro: true,
+      textoConfirmar: 'Quitar',
+      campos: [{ nombre: 'cedula', etiqueta: 'Acompañante', tipo: 'select', requerido: true, opciones: lista.map((x) => ({ valor: cedulaDe(x), texto: nombreIntegrante(x) })), valor: lista.length === 1 ? cedulaDe(lista[0]) : '' }],
+      alConfirmar: (v) => firstValueFrom(this.api.quitarIntegrante(id, String(v['cedula']))),
+      exito: 'Acompañante quitado.',
+    });
+  }
+
   protected acciones(i: Fila): AccionFila[] {
     const id = String(i['id']);
     const estado = String(i['estado']);
     const acc: AccionFila[] = [{ texto: 'Detalle', permiso: 'inscripciones:leer', etiqueta: `Detalle de la inscripción ${id}`, ejecutar: () => this.detalle.ver(`Inscripción ${id}`, () => this.api.detalle(id)) }];
     if (puedeCobrarInscripcion(i)) acc.push({ texto: 'Cobrar', permiso: 'inscripciones:gestionar', etiqueta: `Cobrar la inscripción ${id}`, ejecutar: () => this.cobrar(i) });
-    if (aceptaAcompanantes(i)) {
+    if (aceptaAcompanantes(i) && this.personasDe(i) > 1) {
       if (puedeAgregarAcompanante(i, this.planes()))
-        acc.push({
-          texto: 'Agregar acompañante',
-          permiso: 'inscripciones:gestionar',
-          etiqueta: `Agregar acompañante a la inscripción ${id}`,
-          ejecutar: () =>
-            this.formularios.formulario({
-              titulo: 'Agregar acompañante',
-              campos: [{ nombre: 'clienteId', etiqueta: 'Cédula del acompañante', requerido: true, maxlength: 10, patron: CEDULA, mensajePatron: 'La cédula tiene 10 dígitos.', inputmode: 'numeric', ayuda: 'Debe estar registrado en Clientes.' }],
-              alConfirmar: (v) => firstValueFrom(this.api.agregarIntegrante(id, String(v['clienteId']))),
-              exito: 'Acompañante agregado.',
-            }),
-        });
-      acc.push({
-          texto: 'Quitar acompañante',
-          permiso: 'inscripciones:gestionar',
-          etiqueta: `Quitar acompañante de la inscripción ${id}`,
-          ejecutar: () =>
-            this.formularios.formulario({
-              titulo: 'Quitar acompañante',
-              mensaje: 'Solo se puede quitar a un acompañante que todavía no tenga entradas.',
-              peligro: true,
-              textoConfirmar: 'Quitar',
-              campos: [{ nombre: 'cedula', etiqueta: 'Cédula del acompañante', requerido: true, maxlength: 10, patron: CEDULA, mensajePatron: 'La cédula tiene 10 dígitos.', inputmode: 'numeric' }],
-              alConfirmar: (v) => firstValueFrom(this.api.quitarIntegrante(id, String(v['cedula']))),
-              exito: 'Acompañante quitado.',
-            }),
-      });
+        acc.push({ texto: 'Agregar acompañante', permiso: 'inscripciones:gestionar', etiqueta: `Agregar acompañante a la inscripción ${id}`, ejecutar: () => this.agregarAcompanante(i) });
+      if (this.podriaTenerAcompanantes(i))
+        acc.push({ texto: 'Quitar acompañante', permiso: 'inscripciones:gestionar', etiqueta: `Quitar acompañante de la inscripción ${id}`, ejecutar: () => this.quitarAcompanante(i) });
     }
     if (['A', 'V'].includes(estado)) acc.push({ texto: 'Renovar', permiso: 'inscripciones:gestionar', etiqueta: `Renovar la inscripción ${id}`, ejecutar: () => this.renovar(i) });
+    // Acción principal según el estado: Cobrar si está pendiente; si no, Renovar o Detalle (nunca las de acompañantes).
+    const principal = acc.find((a) => a.texto === 'Cobrar') ?? acc.find((a) => a.texto === 'Renovar') ?? acc[0];
+    principal.principal = true;
     if (estado === 'A') {
       acc.push({
         texto: 'Suspender',

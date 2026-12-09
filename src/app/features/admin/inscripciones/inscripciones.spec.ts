@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin.api';
-import { InscripcionesApi, MembresiasAdminApi } from '../../../core/api/fase2.api';
+import { ClientesApi, InscripcionesApi, MembresiasAdminApi } from '../../../core/api/fase2.api';
 import { PermisosService } from '../../../core/services/permisos.service';
 import { FacturaDialogoService } from '../../../shared/factura/factura-dialogo.service';
 import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
@@ -100,7 +100,7 @@ describe('listado: pases diarios y suspensiones', () => {
 
 describe('pantalla de inscripciones', () => {
   let fixture: ComponentFixture<Inscripciones>;
-  let c: { acciones(i: unknown): { texto: string }[]; cobrar(i: unknown): Promise<string | null>; renovar(i: unknown): Promise<string | null>; filasVisibles(): unknown[]; filas: { set(v: unknown[]): void }; ocultarDiarios: { set(v: boolean): void } };
+  let c: { acciones(i: unknown): { texto: string; principal?: boolean; ejecutar(): unknown }[]; cobrar(i: unknown): Promise<string | null>; renovar(i: unknown): Promise<string | null>; filasVisibles(): unknown[]; filas: { set(v: unknown[]): void }; ocultarDiarios: { set(v: boolean): void } };
   const tablas: Record<string, unknown[]> = {
     membresia_promocion: [{ membresiaId: 'P2', promocionId: 5 }],
     promocion: [{ id: 5, descripcion: 'Pareja feliz', porcentaje: 20, requiereAutoriz: 'S', fechaIni: '2020-01-01', fechaFin: '2099-12-31' }],
@@ -113,6 +113,7 @@ describe('pantalla de inscripciones', () => {
       providers: [
         provideRouter([]),
         { provide: InscripcionesApi, useValue: { listar: () => of({ data: [] }), cobrar: jest.fn(() => of({})), detalle: jest.fn() } },
+        { provide: ClientesApi, useValue: { listar: () => of({ data: [{ cedula: '1700000001', nombre: 'Luis', apellido: 'Paz' }, { cedula: '1700000009', nombre: 'Eva', apellido: 'Sol' }] }) } },
         { provide: MembresiasAdminApi, useValue: { listar: () => of({ data: planes }) } },
         { provide: AdminApi, useValue: { tablaFilas: jest.fn((t: string, p: Record<string, string> = {}) => of({ data: (tablas[t] ?? []).filter((f) => !p['membresiaId'] || (f as Record<string, unknown>)['membresiaId'] === p['membresiaId']) })) } },
         { provide: PermisosService, useValue: { puede: () => true, esAdm: () => true } },
@@ -179,5 +180,54 @@ describe('pantalla de inscripciones', () => {
     await new Promise((r) => setTimeout(r));
     expect(promo.opcionesDe?.({})).toEqual([]);
     formularios.cancelar();
+  });
+
+  describe('acciones de acompañantes', () => {
+    const titular = { clienteId: '1712345678', nombre: 'Ana' };
+    const duo = { id: 8, estado: 'A', membresiaId: 'P2', titular, integrantes: [{ clienteId: '1712345678', nombre: 'Ana', apellido: 'Ruiz', esTitular: 'S' }, { clienteId: '1700000001', nombre: 'Luis', apellido: 'Paz', esTitular: 'N' }] };
+    const textos = (i: Record<string, unknown>): string[] => c.acciones(i).map((a) => a.texto);
+
+    it('un plan individual no muestra ninguna acción de acompañante', () => {
+      const t = textos({ id: 7, estado: 'A', membresiaId: 'M1', titular });
+      expect(t).not.toContain('Agregar acompañante');
+      expect(t).not.toContain('Quitar acompañante');
+    });
+
+    it('un plan Duo con 1 acompañante muestra «Quitar» con la lista y preseleccionado', async () => {
+      const formularios = TestBed.inject(FormularioDialogoService);
+      const quitar = c.acciones(duo).find((a) => a.texto === 'Quitar acompañante')!;
+      expect(quitar).toBeDefined();
+      void quitar.ejecutar();
+      await new Promise((r) => setTimeout(r));
+      const campo = formularios.solicitud()!.campos[0];
+      expect(campo.tipo).toBe('select');
+      expect(campo.opciones).toEqual([{ valor: '1700000001', texto: 'Luis Paz — 1700000001' }]);
+      expect(formularios.solicitud()!.form.value).toEqual({ cedula: '1700000001' });
+      formularios.cancelar();
+    });
+
+    it('sin cupo no muestra «Agregar»; sin acompañantes no muestra «Quitar»', () => {
+      expect(textos(duo)).not.toContain('Agregar acompañante');
+      const solo = textos({ ...duo, integrantes: [duo.integrantes[0]] });
+      expect(solo).toContain('Agregar acompañante');
+      expect(solo).not.toContain('Quitar acompañante');
+    });
+
+    it('«Agregar» usa el combobox de clientes sin los que ya son integrantes', async () => {
+      const formularios = TestBed.inject(FormularioDialogoService);
+      void c.acciones({ ...duo, integrantes: [duo.integrantes[0]] }).find((a) => a.texto === 'Agregar acompañante')!.ejecutar();
+      await new Promise((r) => setTimeout(r));
+      const campo = formularios.solicitud()!.campos[0];
+      expect(campo.buscable).toBe(true);
+      expect(campo.opcionesDe?.({}).map((o) => o.valor)).toEqual(['1700000001', '1700000009']);
+      formularios.cancelar();
+    });
+
+    it('la acción principal es Cobrar, Renovar o Detalle, nunca la de acompañantes', () => {
+      const principal = (i: Record<string, unknown>): string | undefined => c.acciones(i).find((a) => a.principal)?.texto;
+      expect(principal({ ...duo, estado: 'P' })).toBe('Cobrar');
+      expect(principal(duo)).toBe('Renovar');
+      expect(principal({ ...duo, estado: 'S' })).toBe('Detalle');
+    });
   });
 });
