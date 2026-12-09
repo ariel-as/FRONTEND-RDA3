@@ -34,6 +34,7 @@ import {
   resumenCierreSemanal,
   resumenEfectivo,
   resumenTransferencias,
+  separarResumen,
   turnoAbierto,
 } from './caja.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
@@ -48,28 +49,37 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #detalleTurno let-t let-titulo="titulo" let-vacio="vacio" let-nivel="nivel">
-      <div aria-live="polite">
-        <p class="fw-semibold mb-1" role="heading" [attr.aria-level]="nivel"><i class="bi bi-cash-stack" aria-hidden="true"></i> Efectivo (cajón)</p>
-        <dl class="row text-center g-2 mb-3">
-          @for (r of efectivo(t); track r.etiqueta) {
-            <div class="col-6 col-md-3">
-              <div class="h-100 rounded p-2" [class.border]="r.destacado" [class.border-2]="r.destacado" [class.border-primary]="r.destacado">
-                <dt class="small text-body-secondary">{{ r.etiqueta }}@if (r.nota) {<span class="d-block fw-normal" style="font-size: .75rem">{{ r.nota }}</span>}</dt>
-                <dd class="fw-bold mb-0" [class.fs-5]="!r.destacado" [class.fs-4]="r.destacado">{{ r.valor | currency: 'USD' }}</dd>
+      <div class="pf-caja-resumen mb-3" aria-live="polite">
+        @let ef = separar(efectivo(t));
+        <section class="pf-caja-panel">
+          <p class="pf-caja-panel-titulo" role="heading" [attr.aria-level]="nivel"><i class="bi bi-cash-stack" aria-hidden="true"></i> Efectivo (cajón)</p>
+          <dl class="pf-caja-tiles">
+            @for (r of ef.tarjetas; track r.etiqueta) {
+              <div class="pf-caja-tile">
+                <dt class="pf-caja-tile-etiqueta">{{ r.etiqueta }}@if (r.nota) {<span class="pf-caja-tile-nota">{{ r.nota }}</span>}</dt>
+                <dd class="pf-caja-tile-valor">{{ r.valor | currency: 'USD' }}</dd>
               </div>
-            </div>
+            }
+          </dl>
+          @if (ef.principal; as p) {
+            <dl class="pf-caja-tile pf-caja-tile-principal">
+              <dt class="pf-caja-tile-etiqueta">{{ p.etiqueta }}</dt>
+              <dd class="pf-caja-tile-valor">{{ p.valor | currency: 'USD' }}</dd>
+            </dl>
           }
-        </dl>
-        <p class="fw-semibold mb-1" role="heading" [attr.aria-level]="nivel"><i class="bi bi-bank" aria-hidden="true"></i> Transferencias (banco)</p>
-        <dl class="row text-center g-2 mb-1">
-          @for (r of transferencias(t); track r.etiqueta) {
-            <div class="col-4 col-md-3">
-              <dt class="small text-body-secondary">{{ r.etiqueta }}</dt>
-              <dd class="fs-5 fw-bold mb-0">{{ r.valor | currency: 'USD' }}</dd>
-            </div>
-          }
-        </dl>
-        <p class="small text-body-secondary mb-3"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ nota }}</p>
+        </section>
+        <section class="pf-caja-panel">
+          <p class="pf-caja-panel-titulo" role="heading" [attr.aria-level]="nivel"><i class="bi bi-bank" aria-hidden="true"></i> Transferencias (banco)</p>
+          <dl class="pf-caja-tiles">
+            @for (r of transferencias(t); track r.etiqueta) {
+              <div class="pf-caja-tile">
+                <dt class="pf-caja-tile-etiqueta">{{ r.etiqueta }}</dt>
+                <dd class="pf-caja-tile-valor">{{ r.valor | currency: 'USD' }}</dd>
+              </div>
+            }
+          </dl>
+          <p class="small text-body-secondary mb-0 mt-2"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ nota }}</p>
+        </section>
       </div>
       <p class="h6" role="heading" [attr.aria-level]="nivel">Movimientos</p>
       <app-tabla-datos [columnas]="colMovimientos" [filas]="movimientos(t)" [titulo]="titulo" [buscable]="false" vacioTitulo="Aún no hay movimientos" [vacioMensaje]="vacio">
@@ -177,6 +187,90 @@ type Pestana = 'turno' | 'cuadres' | 'cierres';
       </section>
     }
   `,
+  styles: `
+    .pf-caja-resumen {
+      display: grid;
+      gap: 1rem;
+    }
+    .pf-caja-panel {
+      min-width: 0;
+      padding: 1rem;
+      border: 1px solid var(--color-borde-suave);
+      border-radius: 12px;
+    }
+    .pf-caja-panel-titulo {
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+    .pf-caja-tiles {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: 1fr;
+      gap: 0.75rem;
+      margin: 0;
+    }
+    .pf-caja-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      margin: 0;
+      padding: 1rem 0.75rem;
+      text-align: center;
+      background: var(--color-superficie-2);
+      border: 1px solid var(--color-borde-suave);
+      border-radius: 12px;
+      overflow-wrap: anywhere;
+    }
+    .pf-caja-tile-etiqueta {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-texto-suave);
+    }
+    .pf-caja-tile-nota {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 400;
+    }
+    .pf-caja-tile-valor {
+      margin: 0.25rem 0 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--color-texto);
+      font-variant-numeric: tabular-nums;
+    }
+    .pf-caja-tile-principal {
+      margin-top: 0.75rem;
+      padding: 1.25rem 1rem;
+      background: var(--color-superficie);
+      border: 2px solid var(--color-accion-primaria);
+    }
+    .pf-caja-tile-principal .pf-caja-tile-etiqueta {
+      font-size: 1rem;
+      color: var(--color-texto);
+    }
+    .pf-caja-tile-principal .pf-caja-tile-valor {
+      font-size: clamp(2rem, 8vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    @media (min-width: 768px) {
+      .pf-caja-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 1024px) {
+      .pf-caja-tiles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (prefers-contrast: more) {
+      .pf-caja-tile,
+      .pf-caja-panel {
+        border-color: var(--color-borde);
+      }
+    }
+  `,
 })
 export class Caja implements OnInit {
   private readonly api = inject(CajaApi);
@@ -255,6 +349,7 @@ export class Caja implements OnInit {
 
   protected readonly efectivo = resumenEfectivo;
   protected readonly transferencias = resumenTransferencias;
+  protected readonly separar = separarResumen;
   protected readonly nota = NOTA_TRANSFERENCIAS;
   protected readonly negativo = movimientoNegativo;
   protected readonly metodo = metodoMovimiento;

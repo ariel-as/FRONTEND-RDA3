@@ -18,6 +18,7 @@ import {
   resumenCierreSemanal,
   resumenEfectivo,
   resumenTransferencias,
+  separarResumen,
 } from './caja.logic';
 
 const turno = { id: 5, turno: 'Mañana', fecha: '2026-12-06', saldoInicial: 20, totalIngresos: 30, totalTransf: 0, totalEgresos: 0, saldoFinal: 50, movimientos: [] };
@@ -47,6 +48,13 @@ describe('devoluciones por transferencia', () => {
     expect(ef.map((r) => r.etiqueta)).toEqual(['Saldo inicial', 'Efectivo recibido', 'Egresos', 'Saldo esperado en caja']);
     expect(ef[2].nota).toBe('gastos y devoluciones en efectivo');
     expect(ef.filter((r) => r.destacado).map((r) => r.etiqueta)).toEqual(['Saldo esperado en caja']);
+  });
+
+  it('separa las tarjetas del saldo esperado (tarjeta principal)', () => {
+    const { tarjetas, principal } = separarResumen(resumenEfectivo({ saldoInicial: 20, totalIngresos: 30, totalEgresos: 5, saldoFinal: 45 }));
+    expect(tarjetas.map((r) => r.etiqueta)).toEqual(['Saldo inicial', 'Efectivo recibido', 'Egresos']);
+    expect(principal?.valor).toBe(45);
+    expect(separarResumen(resumenTransferencias({})).principal).toBeNull();
   });
 
   it('ordena los movimientos del más reciente al más antiguo', () => {

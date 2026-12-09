@@ -64,6 +64,11 @@ export function resumenTransferencias(t: Fila): DatoResumen[] {
   ];
 }
 
+/** Separa las tarjetas comunes del dato principal (el destacado) para pintarlo aparte. */
+export function separarResumen(datos: DatoResumen[]): { tarjetas: DatoResumen[]; principal: DatoResumen | null } {
+  return { tarjetas: datos.filter((d) => !d.destacado), principal: datos.find((d) => d.destacado) ?? null };
+}
+
 export const NOTA_TRANSFERENCIAS = 'No afectan el efectivo del cajón.';
 
 /** Devoluciones y egresos restan: se muestran con signo negativo. */
