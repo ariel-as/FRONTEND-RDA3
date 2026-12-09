@@ -20,11 +20,14 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
     dialog { background: var(--color-superficie); color: var(--color-texto); max-width: min(40rem, calc(100vw - 2rem)); width: 100%; max-height: calc(100dvh - 2rem); }
     dialog::backdrop { background: rgb(0 0 0 / 0.6); }
     dialog.fd-ancho { max-width: min(52rem, calc(100vw - 2rem)); }
+    /* La etiqueta del buscador mide igual que la de los demás campos (como inline quedaba más abajo). */
+    .fd-cuerpo ::ng-deep app-combobox-busqueda .form-label { display: block; margin-bottom: 0.25rem; }
     /* Formularios largos: 2 columnas en escritorio y 1 en móvil; grupos y textos largos a todo el ancho. */
     @media (min-width: 768px) {
-      .fd-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+      .fd-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; align-items: start; }
       .fd-dos > fieldset, .fd-dos > app-campo-formulario:has(textarea) { grid-column: 1 / -1; }
-      .fd-dos > .form-check { align-self: center; }
+      /* El interruptor baja lo que mide la etiqueta vecina para quedar a la altura del control. */
+      .fd-dos > .form-check { margin-top: var(--pf-etiqueta-espacio); }
     }
   `,
   template: `

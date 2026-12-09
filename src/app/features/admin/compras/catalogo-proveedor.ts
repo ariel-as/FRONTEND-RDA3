@@ -26,17 +26,17 @@ const camposCatalogo = (it: Fila = {}): CampoDialogo[] => [
   { nombre: 'costoUnit', etiqueta: 'Costo pactado (sin IVA)', tipo: 'number', min: 0, paso: '0.0001', requerido: true, inputmode: 'decimal', valor: (it['costoUnit'] as number | undefined) ?? '' },
   {
     nombre: 'codigoProveedor',
-    etiqueta: 'Código del producto en la lista del proveedor (opcional)',
+    etiqueta: 'Código del proveedor (opcional)',
     maxlength: 30,
     valor: String(it['codigoProveedor'] ?? ''),
-    ayuda: 'Solo si el proveedor usa su propio código, por ejemplo MON-473. Si no lo sabes, déjalo vacío.',
+    ayuda: 'Código del producto en la lista del proveedor, solo si usa uno propio (por ejemplo MON-473). Si no lo sabes, déjalo vacío.',
   },
   { nombre: 'cantidadMinima', etiqueta: 'Cantidad mínima por pedido (opcional)', tipo: 'number', paso: '1', min: 1, inputmode: 'numeric', valor: (it['cantidadMinima'] as number | undefined) ?? '' },
 ];
 
 const porEmpaque = (v: Valores): boolean => Number(v['unidadesEmpaque']) > 1;
 
-/** Campos de compra por empaque (solo al editar); nombre, sueltas y costo del empaque aparecen con factor > 1. */
+/** Campos de compra por empaque; nombre, sueltas y costo del empaque aparecen con factor > 1. */
 export function camposEmpaque(it: Fila = {}): CampoDialogo[] {
   const unidades = Number(it['unidadesEmpaque']) || 1;
   return [
@@ -231,8 +231,19 @@ export class CatalogoProveedor implements OnInit {
     const m = await this.formularios.formulario({
       titulo: `Agregar producto al catálogo de ${this.proveedor().nombre || this.proveedor().id}`,
       textoConfirmar: 'Agregar',
-      campos: [{ nombre: 'productoId', etiqueta: 'Producto', tipo: 'select', requerido: true, buscable: true, opciones }, ...camposCatalogo()],
-      alConfirmar: (v) => firstValueFrom(this.api.guardarCatalogo(this.proveedor().id, String(v['productoId']), cuerpoCatalogo(v, 'A'))),
+      campos: [
+        { nombre: 'productoId', etiqueta: 'Producto', tipo: 'select', requerido: true, buscable: true, opciones },
+        ...camposCatalogo().slice(0, 1),
+        ...camposEmpaque(),
+        ...camposCatalogo().slice(1),
+      ],
+      alCambiar: enlazarCostos(),
+      alConfirmar: (v) => {
+        const id = String(v['productoId']);
+        // Un producto quitado puede volver a agregarse: si tenía empaque y ahora queda en 1, hay que borrarlo.
+        const previas = Number(this.items().find((x) => String(x['productoId']) === id)?.['unidadesEmpaque']) || 1;
+        return firstValueFrom(this.api.guardarCatalogo(this.proveedor().id, id, cuerpoCatalogo(v, 'A', previas)));
+      },
       exito: 'Producto agregado al catálogo.',
     });
     if (m) {

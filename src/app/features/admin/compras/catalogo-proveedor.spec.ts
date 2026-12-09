@@ -1,5 +1,11 @@
-import { construirGrupo, valoresDe } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
-import { camposEmpaque, enlazarCostos } from './catalogo-proveedor';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AdminApi } from '../../../core/api/admin.api';
+import { ComprasApi } from '../../../core/api/fase2.api';
+import { PermisosService } from '../../../core/services/permisos.service';
+import { FormularioDialogoService, OpcionesFormulario, construirGrupo, valoresDe } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
+import { CatalogoProveedor, camposEmpaque, enlazarCostos } from './catalogo-proveedor';
 import { ERROR_COSTO_EMPAQUE } from './compras.logic';
 
 describe('costo por empaque en el catálogo', () => {
@@ -35,5 +41,47 @@ describe('costo por empaque en el catálogo', () => {
   it('con factor 1 los campos extra se ocultan', () => {
     const visibles = camposEmpaque().filter((c) => !c.visibleSi || c.visibleSi({ unidadesEmpaque: 1 }));
     expect(visibles.map((c) => c.nombre)).toEqual(['unidadesEmpaque']);
+  });
+});
+
+describe('agregar producto al catálogo', () => {
+  const abrir = async (items: Record<string, unknown>[] = []) => {
+    const guardarCatalogo = jest.fn(() => of({}));
+    const formulario = jest.fn<Promise<string | null>, [OpcionesFormulario]>(async () => null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ComprasApi, useValue: { catalogo: () => of(items), guardarCatalogo } },
+        { provide: AdminApi, useValue: { productos: () => of([{ id: 'P1', nombre: 'Agua' }]) } },
+        { provide: PermisosService, useValue: { puede: () => true } },
+        { provide: FormularioDialogoService, useValue: { formulario } },
+      ],
+    });
+    const f = TestBed.createComponent(CatalogoProveedor);
+    f.componentRef.setInput('proveedor', { id: 'V1', nombre: 'Proveedor' });
+    f.detectChanges();
+    await f.whenStable();
+    await (f.componentInstance as unknown as { agregar(): Promise<void> }).agregar();
+    return { opciones: formulario.mock.calls[0][0], guardarCatalogo };
+  };
+
+  it('ofrece los mismos campos de empaque que Editar y enlaza los costos', async () => {
+    const { opciones } = await abrir();
+    expect(opciones.campos.map((c) => c.nombre)).toEqual(['productoId', 'costoUnit', 'unidadesEmpaque', 'nombreEmpaque', 'permiteSueltas', 'costoEmpaque', 'codigoProveedor', 'cantidadMinima']);
+    expect(opciones.campos.find((c) => c.nombre === 'unidadesEmpaque')?.valor).toBe(1);
+    expect(opciones.campos.find((c) => c.nombre === 'codigoProveedor')?.etiqueta).toBe('Código del proveedor (opcional)');
+    expect(opciones.alCambiar).toBeDefined();
+  });
+
+  it('envía el empaque en el mismo PUT', async () => {
+    const { opciones, guardarCatalogo } = await abrir();
+    await opciones.alConfirmar!({ productoId: 'P1', costoUnit: 0.5, unidadesEmpaque: 24, nombreEmpaque: 'Paquete', permiteSueltas: true }, []);
+    expect(guardarCatalogo).toHaveBeenCalledWith('V1', 'P1', { costoUnit: 0.5, estado: 'A', unidadesEmpaque: 24, nombreEmpaque: 'Paquete', permiteSueltas: 'S' });
+  });
+
+  it('al reagregar un producto quitado que tenía empaque, factor 1 lo borra', async () => {
+    const { opciones, guardarCatalogo } = await abrir([{ productoId: 'P1', estado: 'I', unidadesEmpaque: 12 }]);
+    await opciones.alConfirmar!({ productoId: 'P1', costoUnit: 0.5, unidadesEmpaque: 1 }, []);
+    expect(guardarCatalogo).toHaveBeenCalledWith('V1', 'P1', { costoUnit: 0.5, estado: 'A', unidadesEmpaque: 1, nombreEmpaque: null, permiteSueltas: 'N' });
   });
 });
