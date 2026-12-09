@@ -4,7 +4,7 @@ import { MembresiasAdminApi } from '../../../core/api/fase2.api';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { PantallaTabla } from '../../../shared/pantalla-tabla/pantalla-tabla';
 import { ConfigPantallaTabla } from '../../../shared/pantalla-tabla/pantalla-tabla.logic';
-import { ESTADO_PLAN, ESTADO_SERVICIO, SI_NO, TIPO_PLAN, ingresosTexto, porTiempo, precioTexto, servicioInterno } from './membresias.logic';
+import { ESTADO_PLAN, ESTADO_SERVICIO, SI_NO, TIPO_PLAN, duracionTexto, ingresosTexto, normalizarPlanes, porTiempo, precioTexto, servicioInterno, siNoTexto, tipoTexto } from './membresias.logic';
 
 /** `/admin/membresias` (admin-membresias.controller.js): planes con servicios y promociones, servicios y promociones. */
 @Component({
@@ -25,11 +25,11 @@ export class Membresias {
     {
       tabla: 'membresia',
       titulo: 'Planes',
-      cargarFilas: () => firstValueFrom(this.api.listar()),
+      cargarFilas: async () => normalizarPlanes(await firstValueFrom(this.api.listar())),
       columnas: ['id', 'nombre', 'tipo', 'duracion', 'numIngresos', 'numPersonas', 'precio', 'pagaIva', 'publicarWeb', 'estado'],
-      etiquetas: { id: 'Código', numPersonas: 'Personas', numIngresos: 'Ingresos', publicarWeb: 'En la web' },
+      etiquetas: { id: 'Código', numPersonas: 'Personas', numIngresos: 'Ingresos', pagaIva: 'Paga IVA', publicarWeb: 'En la web' },
       ayudas: { precio: 'Escribe el precio sin IVA. La tabla muestra el precio con IVA calculado.' },
-      formato: { numIngresos: ingresosTexto, precio: precioTexto },
+      formato: { tipo: tipoTexto, duracion: duracionTexto, numIngresos: ingresosTexto, precio: precioTexto, pagaIva: siNoTexto, publicarWeb: siNoTexto },
       defaults: { tipo: 'T', pagaIva: 'S', incluyeRutina: 'S', esEstudiantil: 'N', publicarWeb: 'S', estado: 'A', numPersonas: 1 },
       opcionesFijas: { tipo: TIPO_PLAN, unidadDuracion: { D: 'Días', M: 'Meses calendario' }, pagaIva: SI_NO, incluyeRutina: SI_NO, esEstudiantil: SI_NO, publicarWeb: SI_NO, estado: ESTADO_PLAN },
       visibleSi: { duracion: porTiempo, unidadDuracion: porTiempo, numIngresos: (v) => !porTiempo(v) },

@@ -13,6 +13,15 @@ import { ConfigPantallaTabla, ajustarCampos, claveRelacion, columnasVista, cuerp
 
 type Fila = Record<string, unknown>;
 
+/** `GET /admin/tablas/:t/:id` puede responder el registro o `{ data: registro }`. */
+function registroDe(res: unknown): Fila {
+  const r = res as Fila | null;
+  const d = r?.['data'];
+  if (d && typeof d === 'object' && !Array.isArray(d)) return d as Fila;
+  if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('No se encontró el registro.');
+  return r;
+}
+
 /** `iniciarPantalla` de admin-generico.controller.js: una sección con su tabla, crear, editar y eliminar. */
 @Component({
   selector: 'app-pantalla-tabla',
@@ -131,13 +140,12 @@ export class PantallaTabla implements OnInit {
   }
 
   /** Casillas de cada relación con lo ya asignado (solo al editar: hace falta el id local). */
-  private async camposRelacion(fila: Fila): Promise<{ campos: CampoDialogo[]; antes: Record<string, string[]>; metas: Record<string, MetaTabla | null> }> {
+  private async camposRelacion(local: string): Promise<{ campos: CampoDialogo[]; antes: Record<string, string[]>; metas: Record<string, MetaTabla | null> }> {
     const campos: CampoDialogo[] = [];
     const antes: Record<string, string[]> = {};
     const metas: Record<string, MetaTabla | null> = {};
+    if (!local) return { campos, antes, metas };
     for (const rel of this.config().relaciones ?? []) {
-      const local = fila[rel.idLocal];
-      if (!local) continue;
       const [existentes, opciones, meta] = await Promise.all([
         firstValueFrom(this.admin.tablaFilas(rel.tabla, { [rel.idLocal]: String(local), limit: 100 })).then(filasDe),
         firstValueFrom(this.admin.tablaFilas(rel.opcionesTabla, { limit: 200 })).then((r) => normalizarOpciones(filasDe(r).filter((f) => !rel.filtrar || rel.filtrar(f)))),
@@ -164,10 +172,19 @@ export class PantallaTabla implements OnInit {
     if (!meta) return;
     const cfg = this.config();
     const clave = claveFila(meta, fila);
+    let registro: Fila = fila;
+    if (modo === 'editar') {
+      try {
+        registro = registroDe(await firstValueFrom(this.admin.tablaFila(cfg.tabla, clave)));
+      } catch (e) {
+        this.error.set(mensajeDe(e, 'No se pudo cargar el registro para editarlo.'));
+        return;
+      }
+    }
     let extra: Awaited<ReturnType<PantallaTabla['camposRelacion']>> = { campos: [], antes: {}, metas: {} };
     if (modo === 'editar' && cfg.relaciones?.length) {
       try {
-        extra = await this.camposRelacion(fila);
+        extra = await this.camposRelacion(clave);
       } catch (e) {
         this.error.set(mensajeDe(e, 'No se pudieron cargar las relaciones del registro.'));
         return;
@@ -177,7 +194,7 @@ export class PantallaTabla implements OnInit {
     const m = await this.formularios.formulario({
       titulo: modo === 'editar' ? `Editar: ${etiquetaRegistro(fila)}` : `Nuevo registro en ${cfg.titulo.toLowerCase()}`,
       mensaje: sinGuardar.trim() || undefined,
-      campos: [...ajustarCampos(camposDesdeMeta(meta, fila, modo, this.opcionesFk(), cfg.tabla), cfg, modo), ...extra.campos],
+      campos: [...ajustarCampos(camposDesdeMeta(meta, registro, modo, this.opcionesFk(), cfg.tabla), cfg, modo), ...extra.campos],
       alConfirmar: async (valores) => {
         const cuerpo = cuerpoDesdeValores(meta, valores, modo);
         const r = await firstValueFrom(modo === 'editar' ? this.admin.tablaEditar(cfg.tabla, clave, cuerpo) : this.admin.tablaCrear(cfg.tabla, cuerpo));

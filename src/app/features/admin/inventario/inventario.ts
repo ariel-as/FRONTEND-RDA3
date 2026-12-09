@@ -274,7 +274,7 @@ export class Inventario implements OnInit {
   protected readonly columnasLotes = computed<ColumnaTabla<Fila>[]>(() => [
     { clave: 'id', titulo: 'Lote', valor: (l) => nombreDe(l['id']) },
     { clave: 'producto', titulo: 'Producto', valor: (l) => this.nombreProducto(l) },
-    { clave: 'tipo', titulo: 'Tipo', valor: (l) => tipoInventarioTexto(l) },
+    { clave: 'tipo', titulo: 'Tipo', valor: (l) => tipoInventarioTexto(l, this.productos().find((x) => String(x['id']) === String(l['productoId']))) },
     { clave: 'fechaIngreso', titulo: 'Ingreso', valor: (l) => fechaLocal(l['fechaIngreso']) },
     { clave: 'fechaCaducidad', titulo: 'Caducidad', valor: (l) => (l['fechaCaducidad'] ? fechaLocal(l['fechaCaducidad']) : 'No caduca') },
     { clave: 'situacion', titulo: 'Situación', valor: (l) => situacionCaducidad(l['fechaCaducidad'], this.hoy) },

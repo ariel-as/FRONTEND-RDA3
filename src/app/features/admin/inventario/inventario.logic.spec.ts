@@ -1,5 +1,5 @@
 import { resolverEstado } from '../../../shared/estados';
-import { coincideEstado, cuerpoAjuste, cuerpoEntrada, errorAjuste, estadoParaServidor, nombreMovimiento, puedeDarseDeBaja } from './inventario.logic';
+import { coincideEstado, cuerpoAjuste, cuerpoEntrada, errorAjuste, esFefo, estadoParaServidor, nombreMovimiento, puedeDarseDeBaja, tipoInventarioTexto } from './inventario.logic';
 
 describe('inventario.logic', () => {
   it('la insignia de lote distingue los dos casos de C', () => {
@@ -49,5 +49,14 @@ describe('inventario.logic', () => {
   it('arma los cuerpos del contrato', () => {
     expect(cuerpoAjuste({ productoId: '1', cantidad: '-2', observacion: ' roto ' }, undefined)).toEqual({ productoId: '1', cantidad: -2, observacion: 'roto' });
     expect(cuerpoEntrada({ productoId: '1', cantidad: 5, costoUnit: 2, numFabricante: ' L1 ', observacion: '' })).toEqual({ productoId: '1', cantidad: 5, costoUnit: 2, numFabricante: 'L1' });
+  });
+  it('FEFO/FIFO lo decide primero el producto y luego el lote', () => {
+    const lote = { productoId: '1', fechaCaducidad: '2027-01-01' };
+    expect(esFefo(lote, { metodoSalida: 'F', controlaCaducidad: 'N' })).toBe(false);
+    expect(esFefo({ productoId: '1' }, { metodoSalida: 'E' })).toBe(true);
+    expect(esFefo({ productoId: '1' }, { controlaCaducidad: 'S' })).toBe(true);
+    expect(esFefo({ ...lote, producto: { controlaCaducidad: 'N' } })).toBe(false);
+    expect(esFefo(lote)).toBe(true);
+    expect(tipoInventarioTexto({ productoId: '1' })).toContain('FIFO');
   });
 });

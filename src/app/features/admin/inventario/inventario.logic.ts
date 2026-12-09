@@ -40,13 +40,22 @@ export const esCaducado = (l: Registro, hoy: string): boolean => Boolean(l['fech
 /** Se puede dar de baja: la fecha ya pasó y quedan unidades, sea cual sea el estado. */
 export const puedeDarseDeBaja = (l: Registro, hoy: string): boolean => esCaducado(l, hoy) && unidades(l) > 0;
 
-/** Producto con control de caducidad (FEFO). */
-export function esFefo(r: Registro | null | undefined): boolean {
-  const controla = r?.['controlaCaducidad'] ?? (r?.['producto'] as Registro | undefined)?.['controlaCaducidad'];
-  return controla === 'S' || controla === true || r?.['tipoInventario'] === 'FEFO' || Boolean(r?.['fechaCaducidad']);
+const definido = (v: unknown): boolean => v !== undefined && v !== null && v !== '';
+
+/**
+ * Producto con control de caducidad (FEFO). Manda el producto (metodoSalida 'E' o controlaCaducidad 'S');
+ * solo si no viene esa información se mira el lote (tipoInventario o fecha de caducidad).
+ */
+export function esFefo(r: Registro | null | undefined, producto?: Registro | null): boolean {
+  const anidado = r?.['producto'];
+  const fuentes = [producto, typeof anidado === 'object' && anidado ? (anidado as Registro) : undefined, r].filter(Boolean) as Registro[];
+  const p = fuentes.find((f) => definido(f['metodoSalida']) || definido(f['controlaCaducidad']));
+  if (p) return p['metodoSalida'] === 'E' || p['controlaCaducidad'] === 'S' || p['controlaCaducidad'] === true;
+  return r?.['tipoInventario'] === 'FEFO' || Boolean(r?.['fechaCaducidad']);
 }
 
-export const tipoInventarioTexto = (r: Registro): string => (esFefo(r) ? 'FEFO: sale primero lo que caduca antes' : 'FIFO: sale primero lo que entró antes');
+export const tipoInventarioTexto = (r: Registro, producto?: Registro | null): string =>
+  esFefo(r, producto) ? 'FEFO: sale primero lo que caduca antes' : 'FIFO: sale primero lo que entró antes';
 
 export function diasParaCaducar(fecha: unknown, hoy: string): number | null {
   if (!fecha) return null;
