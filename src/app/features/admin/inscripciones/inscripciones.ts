@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { AdminApi } from '../../../core/api/admin.api';
 import { InscripcionesApi, MembresiasAdminApi } from '../../../core/api/fase2.api';
 import { Pagina, lista, mensajeDe } from '../../../core/models/api.models';
 import { Registro } from '../../../core/models/dominio.models';
@@ -14,9 +15,27 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { ColumnaTabla, TablaDatos } from '../../../shared/components/tabla-datos/tabla-datos';
 import { DetalleDialogoService } from '../../../shared/detalle-dialogo/detalle-dialogo.service';
 import { FacturaDialogoService } from '../../../shared/factura/factura-dialogo.service';
-import { FormularioDialogoService } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
+import { FormGroup } from '@angular/forms';
+import { FormularioDialogoService, Valores } from '../../../shared/formulario-dialogo/formulario-dialogo.service';
+import { hoyGimnasio } from '../caja/caja.logic';
 import { InscripcionNueva } from './inscripcion-nueva';
-import { CEDULA, aceptaAcompanantes, cuerpoRenovar, opcionesPlanes, precioPlan, puedeCobrarInscripcion } from './inscripciones.logic';
+import {
+  CEDULA,
+  aceptaAcompanantes,
+  cuerpoRenovar,
+  insigniaSuspension,
+  opcionesAdministradores,
+  opcionesPlanes,
+  opcionesPromociones,
+  precioConDescuento,
+  precioPlan,
+  promocionDe,
+  promocionesVigentes,
+  puedeAgregarAcompanante,
+  puedeCobrarInscripcion,
+  requiereAutorizacion,
+  sinPasesDiarios,
+} from './inscripciones.logic';
 import { UltimaPeticion } from '../../../shared/ultima-peticion';
 
 type Fila = Record<string, unknown>;
@@ -67,12 +86,16 @@ type Fila = Record<string, unknown>;
         </div>
         <div class="col-12 col-md-auto d-flex flex-wrap gap-2 pf-accion-campo">
           <button type="button" class="btn btn-outline-secondary" (click)="limpiar()">Limpiar</button>
+          <div class="form-check form-switch pf-interruptor align-self-center mb-0">
+            <input id="filtro-inscripcion-diarios" class="form-check-input" type="checkbox" role="switch" [checked]="ocultarDiarios()" (change)="ocultarDiarios.set($any($event.target).checked)" />
+            <label class="form-check-label" for="filtro-inscripcion-diarios">Ocultar pases diarios</label>
+          </div>
           <button type="button" class="btn btn-outline-secondary" [attr.aria-pressed]="webPendientes()" [class.active]="webPendientes()" (click)="alternarWebPendientes()">Web pendientes de cobro</button>
         </div>
       </form>
       <app-tabla-datos
         [columnas]="columnas()"
-        [filas]="filas()"
+        [filas]="filasVisibles()"
         titulo="Inscripciones"
         [cargando]="cargando()"
         [buscable]="false"
@@ -88,6 +111,9 @@ type Fila = Record<string, unknown>;
           @switch (c.clave) {
             @case ('estado') {
               <app-insignia-estado tipo="inscripcion" [codigo]="i.estado" />
+              @if (suspension(i); as s) {
+                <span class="badge ms-1" [class.text-bg-warning]="s.enCurso" [class.text-bg-info]="!s.enCurso"><i class="bi bi-pause-circle" aria-hidden="true"></i> {{ s.texto }}</span>
+              }
             }
             @case ('acciones') {
               <app-acciones-fila [acciones]="acciones(i)" (hecho)="alHacer()" />
@@ -101,6 +127,7 @@ type Fila = Record<string, unknown>;
 export class Inscripciones implements OnInit {
   private readonly api = inject(InscripcionesApi);
   private readonly membresias = inject(MembresiasAdminApi);
+  private readonly admin = inject(AdminApi);
   private readonly permisos = inject(PermisosService);
   private readonly formularios = inject(FormularioDialogoService);
   private readonly facturas = inject(FacturaDialogoService);
@@ -128,6 +155,9 @@ export class Inscripciones implements OnInit {
   protected readonly canal = signal('');
   protected readonly clienteId = signal('');
   protected readonly sinFactura = signal<Set<string>>(new Set());
+  /** Oculta los pases diarios (planes de 1 día); activo por defecto y se aplica al momento. */
+  protected readonly ocultarDiarios = signal(true);
+  protected readonly filasVisibles = computed(() => (this.ocultarDiarios() ? sinPasesDiarios(this.filas(), this.planes()) : this.filas()));
   protected readonly webPendientes = computed(() => this.estado() === 'P' && this.canal() === 'W');
 
   protected readonly columnas = computed<ColumnaTabla<Fila>[]>(() => [
@@ -147,6 +177,10 @@ export class Inscripciones implements OnInit {
     void this.cargarPlanes();
     void this.listar();
     void this.actualizarSinFactura();
+  }
+
+  protected suspension(i: Fila): { texto: string; enCurso: boolean } | null {
+    return insigniaSuspension(i, hoyGimnasio());
   }
 
   private titular(i: Fila): string {
@@ -255,23 +289,65 @@ export class Inscripciones implements OnInit {
     return f ? `Inscripción cobrada. ${f}` : 'Inscripción cobrada.';
   }
 
+  private async tabla(tabla: string, params: Record<string, string>): Promise<Fila[]> {
+    try {
+      return lista<Fila>((await firstValueFrom(this.admin.tablaFilas(tabla, { limit: 100, ...params }))) as never);
+    } catch {
+      return [];
+    }
+  }
+
+  /** Promociones vigentes del plan (membresia_promocion + promocion por fechas, igual que la inscripción nueva). */
+  private async promocionesDelPlan(plan: string): Promise<Fila[]> {
+    if (!plan) return [];
+    const relaciones = await this.tabla('membresia_promocion', { membresiaId: plan });
+    const promos = relaciones.length ? await this.tabla('promocion', {}) : [];
+    return promocionesVigentes(relaciones, promos, hoyGimnasio());
+  }
+
   protected async renovar(i: Fila): Promise<string | null> {
     await this.cargarPlanes();
     const id = String(i['id']);
     const planes = this.planes();
+    const promos = signal<Fila[]>([]);
+    const administradores = signal<Fila[]>([]);
+    let planCargado: string | null = null;
+    let admCargados = false;
+    const total = (v: Valores): number => precioConDescuento(precioPlan(planes, v['membresiaId']), promocionDe(promos(), v['promocionId'])?.['porcentaje']);
+    const alCambiar = (v: Valores, form: FormGroup): void => {
+      const plan = String(v['membresiaId'] ?? '');
+      if (plan !== planCargado) {
+        planCargado = plan;
+        promos.set([]);
+        if (v['promocionId']) form.patchValue({ promocionId: '', empAutorizaId: '' });
+        void this.promocionesDelPlan(plan).then((l) => {
+          if (planCargado === plan) promos.set(l);
+        });
+      }
+      if (!admCargados && requiereAutorizacion(promos(), v['promocionId'])) {
+        admCargados = true;
+        void this.tabla('empleado', { cargoId: 'ADM', estado: 'A' }).then((l) => administradores.set(l));
+      }
+    };
     return this.formularios.formulario({
       titulo: `Renovar la inscripción ${id}`,
       textoConfirmar: 'Confirmar y cobrar',
       campos: [
         { nombre: 'membresiaId', etiqueta: 'Plan', tipo: 'select', requerido: true, opciones: opcionesPlanes(planes), valor: String(i['membresiaId'] ?? '') },
-        { nombre: 'promocionId', etiqueta: 'Número de promoción (opcional)', tipo: 'number', paso: '1', min: 1, inputmode: 'numeric' },
-        { nombre: 'empAutorizaId', etiqueta: 'Cédula del ADM que autoriza (si la promoción lo pide)', maxlength: 10, patron: CEDULA, mensajePatron: 'La cédula tiene 10 dígitos.', inputmode: 'numeric' },
+        { nombre: 'promocionId', etiqueta: 'Promoción vigente para el plan', tipo: 'select', opcionesDe: () => opcionesPromociones(promos()), ayuda: 'Solo las promociones vigentes ligadas al plan elegido.' },
+        { nombre: 'empAutorizaId', etiqueta: 'ADM que autoriza la promoción', tipo: 'select', requerido: true, opcionesDe: () => opcionesAdministradores(administradores()), visibleSi: (v) => requiereAutorizacion(promos(), v['promocionId']) },
       ],
+      alCambiar,
       pagos: {
-        total: (v) => precioPlan(planes, v['membresiaId']),
+        total,
         cliente: this.titularId(i),
         visibleSi: (v) => Boolean(v['membresiaId']),
-        nota: (v) => (v['membresiaId'] ? `Total estimado según el plan: ${formatearPrecio(precioPlan(planes, v['membresiaId']))}. Si hay promoción o cambio de IVA, el servidor indicará el total exacto.` : ''),
+        nota: (v) => {
+          if (!v['membresiaId']) return '';
+          const promo = promocionDe(promos(), v['promocionId']);
+          const desc = promo ? ` (incluye ${promo['porcentaje'] ?? 0} % de descuento)` : '';
+          return `Total estimado: ${formatearPrecio(total(v))}${desc}. Si hay cambio de IVA, el servidor indicará el total exacto.`;
+        },
       },
       alConfirmar: (v, pagos) => firstValueFrom(this.api.renovar(id, cuerpoRenovar(v, pagos))),
       exito: 'Inscripción renovada.',
@@ -284,8 +360,8 @@ export class Inscripciones implements OnInit {
     const acc: AccionFila[] = [{ texto: 'Detalle', permiso: 'inscripciones:leer', etiqueta: `Detalle de la inscripción ${id}`, ejecutar: () => this.detalle.ver(`Inscripción ${id}`, () => this.api.detalle(id)) }];
     if (puedeCobrarInscripcion(i)) acc.push({ texto: 'Cobrar', permiso: 'inscripciones:gestionar', etiqueta: `Cobrar la inscripción ${id}`, ejecutar: () => this.cobrar(i) });
     if (aceptaAcompanantes(i)) {
-      acc.push(
-        {
+      if (puedeAgregarAcompanante(i, this.planes()))
+        acc.push({
           texto: 'Agregar acompañante',
           permiso: 'inscripciones:gestionar',
           etiqueta: `Agregar acompañante a la inscripción ${id}`,
@@ -296,8 +372,8 @@ export class Inscripciones implements OnInit {
               alConfirmar: (v) => firstValueFrom(this.api.agregarIntegrante(id, String(v['clienteId']))),
               exito: 'Acompañante agregado.',
             }),
-        },
-        {
+        });
+      acc.push({
           texto: 'Quitar acompañante',
           permiso: 'inscripciones:gestionar',
           etiqueta: `Quitar acompañante de la inscripción ${id}`,
@@ -311,8 +387,7 @@ export class Inscripciones implements OnInit {
               alConfirmar: (v) => firstValueFrom(this.api.quitarIntegrante(id, String(v['cedula']))),
               exito: 'Acompañante quitado.',
             }),
-        },
-      );
+      });
     }
     if (['A', 'V'].includes(estado)) acc.push({ texto: 'Renovar', permiso: 'inscripciones:gestionar', etiqueta: `Renovar la inscripción ${id}`, ejecutar: () => this.renovar(i) });
     if (estado === 'A') {

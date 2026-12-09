@@ -78,7 +78,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
               @case ('select') {
                 @if (c.buscable) {
                   <div class="mb-3" [id]="id(c)">
-                    <app-combobox-busqueda [etiqueta]="c.etiqueta + (c.requerido ? ' *' : '')" [opciones]="c.opciones ?? []" [formControlName]="c.nombre" [ayuda]="c.ayuda ?? ''" [obligatorio]="!!c.requerido" />
+                    <app-combobox-busqueda [etiqueta]="c.etiqueta + (c.requerido ? ' *' : '')" [opciones]="opciones(c)" [formControlName]="c.nombre" [ayuda]="c.ayuda ?? ''" [obligatorio]="!!c.requerido" />
                     @if (error(s.form, c); as m) {
                       <div class="small text-danger fw-semibold"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ m }}</div>
                     }
@@ -87,7 +87,7 @@ import { CampoDialogo, FormularioDialogoService, SolicitudFormulario, Valores, v
                   <app-campo-formulario [etiqueta]="c.etiqueta" [idCampo]="id(c)" [obligatorio]="!!c.requerido" [control]="s.form.controls[c.nombre]" [ayuda]="c.ayuda ?? ''" [info]="c.info ?? ''">
                     <select class="form-select" [id]="id(c)" [formControlName]="c.nombre">
                       <option value="">{{ c.requerido ? 'Selecciona una opción' : 'Sin asignar' }}</option>
-                      @for (o of c.opciones ?? []; track o.valor) {
+                      @for (o of opciones(c); track o.valor) {
                         <option [value]="o.valor">{{ o.texto }}</option>
                       }
                     </select>
@@ -192,6 +192,9 @@ export class FormularioDialogo {
   protected visible(c: CampoDialogo): boolean {
     return c.visibleSi ? c.visibleSi(this.valores()) : true;
   }
+  protected opciones(c: CampoDialogo): { valor: string; texto: string }[] {
+    return c.opcionesDe ? c.opcionesDe(this.valores()) : (c.opciones ?? []);
+  }
   private previo: Element | null = null;
 
   constructor() {
@@ -209,6 +212,7 @@ export class FormularioDialogo {
           if (!ver && ctl?.enabled) ctl.disable({ emitEvent: false });
         }
         this.valores.set(v);
+        s.alCambiar?.(v, s.form);
       };
       leer();
       const sub = s.form.valueChanges.subscribe(leer);

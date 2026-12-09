@@ -19,6 +19,8 @@ export interface CampoDialogo {
   tipo?: TipoCampo;
   requerido?: boolean;
   opciones?: OpcionCampo[];
+  /** Opciones que dependen de los valores actuales (por ejemplo, promociones del plan elegido). */
+  opcionesDe?: (valores: Valores) => OpcionCampo[];
   min?: number;
   max?: number;
   maxlength?: number;
@@ -95,6 +97,8 @@ export interface OpcionesFormulario<R = unknown> {
   peligro?: boolean;
   /** Validación extra con todos los valores; devuelve el texto del error o null. */
   validarExtra?: (valores: Valores) => string | null;
+  /** Se llama al abrir y en cada cambio de valores (para recargar listas dependientes). */
+  alCambiar?: (valores: Valores, form: FormGroup) => void;
   alConfirmar?: (valores: Valores, pagos: PagoCobro[]) => Promise<R>;
   /** Forma de pago dentro del diálogo; los pagos llegan como segundo argumento de `alConfirmar`. */
   pagos?: ConfigPagos;
