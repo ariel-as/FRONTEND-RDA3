@@ -1,15 +1,17 @@
-import { abrir, accionFila, crearProductoE2E, dialogo, dialogoNombrado, entrarAlPanel, expect, marca, test } from './fixtures';
+import { abrir, accionFila, crearProductoE2E, dialogo, dialogoNombrado, entrarAlPanel, expect, filaPorId, marca, test } from './fixtures';
 
 test('36) compra por empaque: catálogo con factor 12 y sueltas, 2 empaques + 3 y recibir 27', async ({ page }) => {
   await entrarAlPanel(page, '/admin');
   const nombre = await crearProductoE2E(page);
 
-  // Catálogo del primer proveedor: se agrega el producto de prueba y se configura el empaque.
+  // Catálogo de un proveedor sembrado: se agrega el producto de prueba y se configura el empaque.
   await abrir(page, '/admin/compras');
   await page.getByRole('tab', { name: 'Proveedores' }).click();
   const proveedores = page.getByRole('table', { name: 'Proveedores' });
-  await expect(proveedores.locator('tbody tr td').first()).toBeVisible({ timeout: 60_000 });
-  await accionFila(proveedores.locator('tbody tr').first(), /^Productos que vende/);
+  const proveedor = filaPorId(proveedores, '1793184527001'); // Importadora Andina de Suplementos
+  // La fila ya pintada con sus acciones: la tabla terminó de cargar.
+  await expect(proveedor.getByRole('button', { name: /^Más acciones/ })).toBeVisible({ timeout: 60_000 });
+  await accionFila(proveedor, /^Productos que vende/);
   const seccion = page.locator('#catalogo-proveedor');
   const titulo = seccion.getByRole('heading', { name: /^Productos que vende/ });
   await expect(titulo).not.toHaveText(/Productos que vende \d+$/, { timeout: 30_000 });
